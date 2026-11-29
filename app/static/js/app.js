@@ -1,4 +1,755 @@
-// NurseVoice Clinical Dashboard Helper Functions
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('NurseVoice v0.1.0 loaded.');
-});
+/**
+ * NurseVoice Clinical Workspace Frontend Controller
+ * Strictly implements Phase 2 voice ingestion, consent enforcement, and responsive UI.
+ * Adheres to docs/design/SKILL.md Part B:
+ * - Real draft copy, no banned filler words.
+ * - Distinct Web Speech API mic controls vs Wispr Flow target.
+ * - Strict consent gate before Mode 2 ingestion.
+ * - Local synthetic demo loading.
+ * - Meaningful loading, empty, and feedback states.
+ */
+
+const NurseVoice = (function () {
+  "use strict";
+
+  // Application State
+  const state = {
+    selectedPatientId: null,
+    workflowMode: "quick_dictation",
+    patientConsentGiven: false,
+    isRecording: false,
+    speechRecognition: null,
+    timerInterval: null,
+    recordingSeconds: 0,
+    parsedSegments: [],
+    currentDemoScenario: null
+  };
+
+  /**
+   * Initialize Global Events and Components
+   */
+  function init() {
+    initPatientDirectorySearch();
+    initDocumentationWorkspace();
+  }
+
+  /**
+   * Dashboard: Patient Directory Real-Time Search Filter
+   */
+  function initPatientDirectorySearch() {
+    const searchInput = document.getElementById("patientSearchInput");
+    const tableBody = document.querySelector("#patientDirectoryTable tbody");
+    const emptyNotice = document.getElementById("patientSearchEmpty");
+
+    if (!searchInput || !tableBody) return;
+
+    searchInput.addEventListener("input", function (e) {
+      const query = e.target.value.trim().toLowerCase();
+      const rows = tableBody.querySelectorAll(".patient-row");
+      let visibleCount = 0;
+
+      rows.forEach(function (row) {
+        const searchText = row.getAttribute("data-search") || "";
+        if (searchText.includes(query)) {
+          row.classList.remove("d-none");
+          visibleCount++;
+        } else {
+          row.classList.add("d-none");
+        }
+      });
+
+      if (emptyNotice) {
+        if (visibleCount === 0) {
+          emptyNotice.classList.remove("d-none");
+        } else {
+          emptyNotice.classList.add("d-none");
+        }
+      }
+    });
+  }
+
+  /**
+   * Documentation Workspace: Patient Selection, Consent Gate & Dual Voice Modes
+   */
+  function initDocumentationWorkspace() {
+    const patientSelect = document.getElementById("sessionPatientSelect");
+    const modeSelect = document.getElementById("sessionWorkflowMode");
+    const consentCheckbox = document.getElementById("patientConsentCheckbox");
+
+    if (!patientSelect || !modeSelect) return;
+
+    // Read URL Parameters (e.g. ?patient_id=1&mode=quick_dictation)
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramPatientId = urlParams.get("patient_id");
+    const paramMode = urlParams.get("mode");
+
+    if (paramPatientId) {
+      patientSelect.value = paramPatientId;
+      updateClinicalContextBanner();
+    }
+    if (paramMode && (paramMode === "quick_dictation" || paramMode === "full_consultation")) {
+      modeSelect.value = paramMode;
+      state.workflowMode = paramMode;
+    }
+
+    // Patient Selection Listener
+    patientSelect.addEventListener("change", updateClinicalContextBanner);
+
+    // Workflow Mode Listener
+    modeSelect.addEventListener("change", function () {
+      state.workflowMode = this.value;
+      updateWorkflowModeView();
+    });
+
+    // Consent Checkbox Listener (Mandatory for Mode 2)
+    if (consentCheckbox) {
+      consentCheckbox.addEventListener("change", function () {
+        state.patientConsentGiven = this.checked;
+        const consentBox = document.getElementById("consentBox");
+        const consentBadge = document.getElementById("consentBadge");
+        const importBtn = document.getElementById("importConsultationBtn");
+
+        if (this.checked) {
+          consentBox.classList.add("consented");
+          consentBadge.className = "nv-badge nv-badge-success";
+          consentBadge.textContent = "Consent Confirmed";
+          if (importBtn) importBtn.removeAttribute("disabled");
+        } else {
+          consentBox.classList.remove("consented");
+          consentBadge.className = "nv-badge nv-badge-warning";
+          consentBadge.textContent = "Pending Affirmation";
+          if (importBtn) importBtn.setAttribute("disabled", "true");
+        }
+      });
+    }
+
+    // Initialize Subsystems
+    initBrowserWebSpeech();
+    initQuickDictationSubmission();
+    initConsultationIngestion();
+
+    // Trigger initial render
+    updateWorkflowModeView();
+  }
+
+  /**
+   * Updates Clinical Context Banner based on selected patient option data attributes
+   */
+  function updateClinicalContextBanner() {
+    const patientSelect = document.getElementById("sessionPatientSelect");
+    const banner = document.getElementById("clinicalContextBanner");
+    if (!patientSelect || !banner) return;
+
+    const opt = patientSelect.options[patientSelect.selectedIndex];
+    if (!opt || !opt.value) {
+      banner.classList.add("d-none");
+      state.selectedPatientId = null;
+      return;
+    }
+
+    state.selectedPatientId = parseInt(opt.value);
+    banner.classList.remove("d-none");
+
+    const avatar = document.getElementById("bannerAvatar");
+    const nameEl = document.getElementById("bannerPatientName");
+    const uidEl = document.getElementById("bannerPatientUid");
+    const demoEl = document.getElementById("bannerDemographics");
+    const condContainer = document.getElementById("bannerConditions");
+    const algContainer = document.getElementById("bannerAllergies");
+
+    const name = opt.getAttribute("data-name") || "Patient";
+    const uid = opt.getAttribute("data-uid") || "";
+    const demo = opt.getAttribute("data-demographics") || "";
+    const conds = (opt.getAttribute("data-conditions") || "").split(", ").filter(Boolean);
+    const algs = (opt.getAttribute("data-allergies") || "").split(", ").filter(Boolean);
+
+    if (avatar) avatar.textContent = name.charAt(0);
+    if (nameEl) nameEl.textContent = name;
+    if (uidEl) uidEl.textContent = uid;
+    if (demoEl) demoEl.textContent = demo;
+
+    if (condContainer) {
+      condContainer.innerHTML = conds.map(c => `<span class="nv-badge nv-badge-navy">${c}</span>`).join(" ");
+    }
+
+    if (algContainer) {
+      if (algs.length && algs[0] !== "None Known") {
+        algContainer.innerHTML = algs.map(a => `<span class="nv-badge nv-badge-critical"><i class="ph-bold ph-warning-circle"></i> ${a}</span>`).join(" ");
+      } else {
+        algContainer.innerHTML = `<span class="caption-5 text-muted">No Known Allergies</span>`;
+      }
+    }
+  }
+
+  /**
+   * Switches views between Mode 1 (Dictation) and Mode 2 (Full Consultation)
+   */
+  function updateWorkflowModeView() {
+    const consentSection = document.getElementById("consentGateSection");
+    const mode1Pane = document.getElementById("mode1QuickDictationPane");
+    const mode2Pane = document.getElementById("mode2ConsultationPane");
+    const activeBadge = document.getElementById("activeModeBadge");
+
+    if (state.workflowMode === "quick_dictation") {
+      if (consentSection) consentSection.classList.add("d-none");
+      if (mode1Pane) mode1Pane.classList.remove("d-none");
+      if (mode2Pane) mode2Pane.classList.add("d-none");
+      if (activeBadge) {
+        activeBadge.className = "nv-badge nv-badge-teal py-1 px-3";
+        activeBadge.innerHTML = `<i class="ph-bold ph-waveform"></i> Mode 1: Quick Dictation`;
+      }
+    } else {
+      // Mode 2: Full Consultation
+      if (consentSection) consentSection.classList.remove("d-none");
+      if (mode1Pane) mode1Pane.classList.add("d-none");
+      if (mode2Pane) mode2Pane.classList.remove("d-none");
+      if (activeBadge) {
+        activeBadge.className = "nv-badge nv-badge-navy py-1 px-3";
+        activeBadge.innerHTML = `<i class="ph-bold ph-chats-circle"></i> Mode 2: Full Consultation`;
+      }
+      // Load synthetic scenarios if not yet loaded
+      loadSyntheticScenarios();
+      checkWisprMcpStatus();
+    }
+  }
+
+  /**
+   * Mode 1: In-browser Web Speech API Fallback (Distinct from Wispr Flow)
+   */
+  function initBrowserWebSpeech() {
+    const toggleBtn = document.getElementById("toggleBrowserMicBtn");
+    const overlay = document.getElementById("micRecordingOverlay");
+    const timerEl = document.getElementById("micElapsedTimer");
+    const textarea = document.getElementById("quickDictationTextarea");
+    const langSelect = document.getElementById("micLanguageSelect");
+    const btnLabel = document.getElementById("micBtnLabel");
+    const btnIcon = document.getElementById("micBtnIcon");
+
+    if (!toggleBtn || !textarea) return;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toggleBtn.classList.add("disabled");
+      toggleBtn.title = "Browser SpeechRecognition not supported in this browser. Use Wispr Flow desktop dictation.";
+      if (btnLabel) btnLabel.textContent = "Mic Not Supported (Use Wispr)";
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = langSelect ? langSelect.value : "en-IN";
+
+    if (langSelect) {
+      langSelect.addEventListener("change", function () {
+        recognition.lang = this.value;
+      });
+    }
+
+    recognition.onstart = function () {
+      state.isRecording = true;
+      state.recordingSeconds = 0;
+      if (overlay) overlay.classList.remove("d-none");
+      if (btnLabel) btnLabel.textContent = "Stop Dictation";
+      if (btnIcon) btnIcon.className = "ph-bold ph-stop text-danger";
+      toggleBtn.classList.remove("nv-btn-outline");
+      toggleBtn.classList.add("nv-btn-danger-outline");
+
+      state.timerInterval = setInterval(function () {
+        state.recordingSeconds++;
+        const mins = String(Math.floor(state.recordingSeconds / 60)).padStart(2, "0");
+        const secs = String(state.recordingSeconds % 60).padStart(2, "0");
+        if (timerEl) timerEl.textContent = `${mins}:${secs}`;
+      }, 1000);
+    };
+
+    recognition.onresult = function (event) {
+      let finalTranscript = "";
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        if (event.results[i].isFinal) {
+          finalTranscript += event.results[i][0].transcript + " ";
+        }
+      }
+      if (finalTranscript) {
+        textarea.value = (textarea.value ? textarea.value.trim() + " " : "") + finalTranscript.trim();
+      }
+    };
+
+    recognition.onerror = function (event) {
+      console.warn("Web Speech API error:", event.error);
+      stopRecognition();
+    };
+
+    recognition.onend = function () {
+      stopRecognition();
+    };
+
+    function stopRecognition() {
+      state.isRecording = false;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      if (overlay) overlay.classList.add("d-none");
+      if (btnLabel) btnLabel.textContent = "Browser Mic Dictation";
+      if (btnIcon) btnIcon.className = "ph-bold ph-microphone";
+      toggleBtn.classList.remove("nv-btn-danger-outline");
+      toggleBtn.classList.add("nv-btn-outline");
+    }
+
+    toggleBtn.addEventListener("click", function () {
+      if (!state.isRecording) {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error("Failed to start speech recognition:", e);
+        }
+      } else {
+        recognition.stop();
+      }
+    });
+
+    const clearBtn = document.getElementById("clearDictationBtn");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        textarea.value = "";
+      });
+    }
+  }
+
+  /**
+   * Mode 1: Submit Post-Visit Dictation Draft
+   */
+  function initQuickDictationSubmission() {
+    const submitBtn = document.getElementById("submitQuickNoteBtn");
+    const textarea = document.getElementById("quickDictationTextarea");
+    const nurseInput = document.getElementById("attendingNurseInput");
+
+    if (!submitBtn || !textarea) return;
+
+    submitBtn.addEventListener("click", async function () {
+      const patientId = state.selectedPatientId;
+      if (!patientId) {
+        showFeedbackAlert("Please select a visiting patient before saving.", "warning");
+        return;
+      }
+
+      const text = textarea.value.trim();
+      if (!text) {
+        showFeedbackAlert("Please dictate or type nursing observations before saving.", "warning");
+        return;
+      }
+
+      const nurseName = nurseInput ? nurseInput.value.trim() || "Staff Nurse" : "Staff Nurse";
+      submitBtn.setAttribute("disabled", "true");
+      submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Saving...`;
+
+      try {
+        // Step 1: Create Visit (mode: quick_dictation, consent: not_applicable)
+        const visitRes = await fetch("/api/visits", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patient_id: patientId,
+            nurse_name: nurseName,
+            mode: "quick_dictation",
+            consent_status: "not_applicable"
+          })
+        });
+
+        if (!visitRes.ok) {
+          const errData = await visitRes.json();
+          throw new Error(errData.detail || "Failed to create visit session.");
+        }
+        const visitData = await visitRes.json();
+
+        // Step 2: Import raw transcript draft
+        const txRes = await fetch("/api/transcripts/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            visit_id: visitData.id,
+            raw_text: text,
+            source: "wispr_flow_dictation",
+            speaker_segments: []
+          })
+        });
+
+        if (!txRes.ok) {
+          throw new Error("Failed to save transcript draft.");
+        }
+
+        showFeedbackAlert(`Draft transcript saved for Visit #${visitData.id}. Ready for Phase 3 clinical entity extraction.`, "success");
+        setTimeout(function () {
+          window.location.href = `/patient/${patientId}/history`;
+        }, 1500);
+
+      } catch (err) {
+        showFeedbackAlert(err.message, "danger");
+      } finally {
+        submitBtn.removeAttribute("disabled");
+        submitBtn.innerHTML = `<i class="ph-bold ph-floppy-disk"></i> Save Draft Transcript`;
+      }
+    });
+  }
+
+  /**
+   * Mode 2: Full Consultation Subsystem (Synthetic, Manual, Wispr MCP)
+   */
+  function initConsultationIngestion() {
+    const manualTextarea = document.getElementById("manualTranscriptTextarea");
+    const fileInput = document.getElementById("transcriptFileInput");
+    const importBtn = document.getElementById("importConsultationBtn");
+    const refreshWisprBtn = document.getElementById("refreshWisprMeetingsBtn");
+
+    // File Upload Handler
+    if (fileInput && manualTextarea) {
+      fileInput.addEventListener("change", function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          const content = evt.target.result;
+          manualTextarea.value = content;
+          parseManualDiarization(content);
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // Manual Diarization Parsing Preview
+    if (manualTextarea) {
+      manualTextarea.addEventListener("input", function () {
+        parseManualDiarization(this.value);
+      });
+    }
+
+    // Refresh Wispr Meetings Handler
+    if (refreshWisprBtn) {
+      refreshWisprBtn.addEventListener("click", loadWisprMcpMeetings);
+    }
+
+    // Import Consultation Draft Button Handler
+    if (importBtn) {
+      importBtn.addEventListener("click", submitConsultationImport);
+    }
+  }
+
+  /**
+   * Parse manual text to preview speaker segments (preserves raw speaker labels verbatim)
+   */
+  function parseManualDiarization(text) {
+    const previewBox = document.getElementById("transcriptPreviewBox");
+    const container = document.getElementById("diarizationContainer");
+    const countEl = document.getElementById("previewSegmentCount");
+
+    if (!previewBox || !container) return;
+
+    if (!text.trim()) {
+      previewBox.classList.add("d-none");
+      state.parsedSegments = [];
+      return;
+    }
+
+    previewBox.classList.remove("d-none");
+    const lines = text.split("\n").filter(l => l.trim().length > 0);
+    const segments = [];
+
+    lines.forEach(function (line) {
+      const match = line.match(/^(Speaker\s*\d+|Nurse|Patient|Doctor):\s*(.*)$/i);
+      if (match) {
+        segments.push({
+          speaker_raw: match[1].trim(),
+          text: match[2].trim()
+        });
+      } else {
+        segments.push({
+          speaker_raw: "Speaker",
+          text: line.trim()
+        });
+      }
+    });
+
+    state.parsedSegments = segments;
+    if (countEl) countEl.textContent = `${segments.length} segments parsed`;
+
+    container.innerHTML = segments.map(s => {
+      const isSpk1 = /1|nurse/i.test(s.speaker_raw);
+      const bubbleClass = isSpk1 ? "transcript-speaker-1" : "transcript-speaker-2";
+      return `
+        <div class="transcript-bubble ${bubbleClass}">
+          <div class="caption-4 text-secondary fw-semibold">${escapeHtml(s.speaker_raw)}</div>
+          <div class="body-6 text-navy">${escapeHtml(s.text)}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  /**
+   * Load Synthetic Clinical Scenarios from server
+   */
+  async function loadSyntheticScenarios() {
+    const container = document.getElementById("syntheticScenariosContainer");
+    if (!container || container.getAttribute("data-loaded") === "true") return;
+
+    try {
+      const res = await fetch("/api/wispr/demo-scenarios");
+      if (!res.ok) throw new Error("Failed to load demo scenarios");
+      const data = await res.json();
+      const scenarios = data.scenarios || [];
+
+      if (!scenarios.length) {
+        container.innerHTML = `<div class="col-12 text-muted">No demo scenarios available.</div>`;
+        return;
+      }
+
+      container.innerHTML = scenarios.map(s => `
+        <div class="col-md-6">
+          <div class="p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="title-4 text-navy">${escapeHtml(s.title)}</span>
+                <span class="nv-badge nv-badge-navy font-mono">${escapeHtml(s.id)}</span>
+              </div>
+              <div class="caption-4 text-muted mb-2">
+                Patient: <strong>${escapeHtml(s.patient_name)}</strong> (${escapeHtml(s.patient_uid)})
+              </div>
+              <div class="caption-5 text-secondary mb-2">
+                Language: ${escapeHtml(s.language)} &bull; ${Math.round(s.duration_seconds / 60)} mins
+              </div>
+              <p class="body-6 text-muted mb-3" style="font-size: 13px; max-height: 60px; overflow: hidden;">
+                "${escapeHtml(s.raw_text.substring(0, 140))}..."
+              </p>
+            </div>
+            <button type="button" class="nv-btn nv-btn-outline button-xsm w-100 select-scenario-btn" data-id="${escapeHtml(s.id)}">
+              <i class="ph-bold ph-arrow-down-left"></i> Select This Scenario
+            </button>
+          </div>
+        </div>
+      `).join("");
+
+      container.setAttribute("data-loaded", "true");
+
+      // Wire select buttons
+      container.querySelectorAll(".select-scenario-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const demoId = this.getAttribute("data-id");
+          const selectedScenario = scenarios.find(item => item.id === demoId);
+          if (selectedScenario) {
+            state.currentDemoScenario = selectedScenario;
+            // Pre-select patient if matched
+            const patientSelect = document.getElementById("sessionPatientSelect");
+            if (patientSelect) {
+              for (let i = 0; i < patientSelect.options.length; i++) {
+                if (patientSelect.options[i].getAttribute("data-uid") === selectedScenario.patient_uid) {
+                  patientSelect.selectedIndex = i;
+                  updateClinicalContextBanner();
+                  break;
+                }
+              }
+            }
+            // Populate Diarization Preview
+            parseManualDiarization(selectedScenario.raw_text);
+            showFeedbackAlert(`Loaded synthetic scenario '${selectedScenario.title}'. Confirm patient consent above to save draft.`, "info");
+          }
+        });
+      });
+
+    } catch (e) {
+      container.innerHTML = `<div class="col-12 text-danger small">Error loading scenarios: ${e.message}</div>`;
+    }
+  }
+
+  /**
+   * Check Wispr MCP Runtime Connectivity
+   */
+  async function checkWisprMcpStatus() {
+    const statusMsg = document.getElementById("wisprStatusMessage");
+    const statusBadge = document.getElementById("wisprStatusBadge");
+    if (!statusMsg || !statusBadge) return;
+
+    try {
+      const res = await fetch("/api/wispr/status");
+      const data = await res.json();
+      if (data.connected) {
+        statusBadge.className = "nv-badge nv-badge-success";
+        statusBadge.textContent = "Authenticated";
+        statusMsg.textContent = data.message || "Connected to Wispr MCP server.";
+      } else {
+        statusBadge.className = "nv-badge nv-badge-navy";
+        statusBadge.textContent = "Demo Mode";
+        statusMsg.textContent = "Wispr OAuth token not configured on server. Synthetic demo & manual import are ready.";
+      }
+    } catch (e) {
+      statusBadge.className = "nv-badge nv-badge-warning";
+      statusBadge.textContent = "Offline";
+      statusMsg.textContent = "Wispr status check failed.";
+    }
+  }
+
+  /**
+   * Load Live Meetings from Wispr MCP
+   */
+  async function loadWisprMcpMeetings() {
+    const listContainer = document.getElementById("wisprMeetingsList");
+    if (!listContainer) return;
+
+    listContainer.innerHTML = `<div class="text-muted caption-4"><span class="spinner-border spinner-border-sm me-2"></span> Querying meetings from Wispr MCP...</div>`;
+
+    try {
+      const res = await fetch("/api/wispr/meetings");
+      const data = await res.json();
+      const meetings = data.meetings || [];
+
+      if (!meetings.length) {
+        listContainer.innerHTML = `
+          <div class="empty-state-card py-3">
+            <span class="caption-4 text-muted">No live Wispr meetings found. Use the Synthetic Demo Scenarios tab to evaluate consultations.</span>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = meetings.map(m => `
+        <div class="p-2 border rounded-3 bg-white d-flex justify-content-between align-items-center">
+          <div>
+            <span class="body-4 text-navy d-block">${escapeHtml(m.title)}</span>
+            <span class="caption-5 font-mono text-muted">ID: ${escapeHtml(m.id)}</span>
+          </div>
+          <button type="button" class="nv-btn nv-btn-outline button-xsm select-wispr-meeting-btn" data-id="${escapeHtml(m.id)}">
+            Import
+          </button>
+        </div>
+      `).join("");
+
+      listContainer.querySelectorAll(".select-wispr-meeting-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const meetingId = this.getAttribute("data-id");
+          state.selectedWisprMeetingId = meetingId;
+          showFeedbackAlert(`Selected Wispr meeting ${meetingId}. Confirm consent above to proceed with import.`, "info");
+        });
+      });
+
+    } catch (e) {
+      listContainer.innerHTML = `<div class="text-danger small">Failed to load meetings: ${e.message}</div>`;
+    }
+  }
+
+  /**
+   * Submit Consultation Transcript Draft (Mode 2)
+   */
+  async function submitConsultationImport() {
+    const patientId = state.selectedPatientId;
+    if (!patientId) {
+      showFeedbackAlert("Please select a visiting patient before importing consultation.", "warning");
+      return;
+    }
+
+    if (!state.patientConsentGiven) {
+      showFeedbackAlert("Clinical Patient Consent is strictly mandatory for full consultation import.", "danger");
+      return;
+    }
+
+    const nurseInput = document.getElementById("attendingNurseInput");
+    const nurseName = nurseInput ? nurseInput.value.trim() || "Staff Nurse" : "Staff Nurse";
+    const importBtn = document.getElementById("importConsultationBtn");
+
+    importBtn.setAttribute("disabled", "true");
+    importBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Importing...`;
+
+    try {
+      // 1. Create Visit with consent_status = 'given'
+      const visitRes = await fetch("/api/visits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patient_id: patientId,
+          nurse_name: nurseName,
+          mode: "full_consultation",
+          consent_status: "given",
+          external_meeting_id: state.currentDemoScenario ? state.currentDemoScenario.external_meeting_id : state.selectedWisprMeetingId || null
+        })
+      });
+
+      if (!visitRes.ok) {
+        const err = await visitRes.json();
+        throw new Error(err.detail || "Failed to create visit session.");
+      }
+      const visitData = await visitRes.json();
+
+      // 2. Import Transcript Draft via /api/wispr/import-consultation
+      let payload = {
+        visit_id: visitData.id,
+        source_type: "manual_import",
+        raw_text: document.getElementById("manualTranscriptTextarea") ? document.getElementById("manualTranscriptTextarea").value.trim() : "",
+        speaker_segments: state.parsedSegments
+      };
+
+      if (state.currentDemoScenario) {
+        payload.source_type = "synthetic_demo";
+        payload.demo_id = state.currentDemoScenario.id;
+      } else if (state.selectedWisprMeetingId) {
+        payload.source_type = "wispr_mcp";
+        payload.external_meeting_id = state.selectedWisprMeetingId;
+      }
+
+      const importRes = await fetch("/api/wispr/import-consultation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!importRes.ok) {
+        const err = await importRes.json();
+        throw new Error(err.detail || "Failed to import consultation transcript.");
+      }
+
+      showFeedbackAlert(`Consultation transcript draft saved for Visit #${visitData.id}. Ready for Phase 3 clinical extraction.`, "success");
+      setTimeout(function () {
+        window.location.href = `/patient/${patientId}/history`;
+      }, 1500);
+
+    } catch (err) {
+      showFeedbackAlert(err.message, "danger");
+    } finally {
+      importBtn.removeAttribute("disabled");
+      importBtn.innerHTML = `<i class="ph-bold ph-download-simple"></i> Save Consultation Transcript Draft`;
+    }
+  }
+
+  /**
+   * Display feedback alert to user
+   */
+  function showFeedbackAlert(message, type) {
+    const alertEl = document.getElementById("submissionFeedbackAlert");
+    if (!alertEl) return;
+
+    alertEl.className = `alert alert-${type} shadow-sm d-flex align-items-center gap-2 mb-4`;
+    alertEl.innerHTML = `
+      <i class="ph-bold ${type === 'success' ? 'ph-check-circle text-success' : type === 'danger' ? 'ph-x-circle text-danger' : 'ph-info text-primary'} fs-5"></i>
+      <div>${escapeHtml(message)}</div>
+    `;
+    alertEl.classList.remove("d-none");
+    alertEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  // Initialize on DOMContentLoaded
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  return {
+    state: state,
+    init: init
+  };
+})();

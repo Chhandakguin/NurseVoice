@@ -2,10 +2,10 @@
 
 **Project:** NurseVoice — Multilingual Voice-First Nursing Documentation Assistant  
 **Workspace:** `India Runs On Voice`  
-**Current Milestone:** Phase 1 Complete — Ready for Phase 2  
-**Current Phase:** Phase 2 (Pending)  
-**Status:** Phase 1 (FastAPI Scaffolding, 6-Table Schema & Docker) Fully Verified & Tested; Phase 0 Spike Complete with Plan A Locked  
-**Last Updated:** 2026-11-29T22:10:00+05:30  
+**Current Milestone:** Phase 2 Complete — Ready for Phase 3  
+**Current Phase:** Phase 3 (Pending)  
+**Status:** Phase 2 (Consent Gate, Clinical UI System & Dual Voice Ingestion) Fully Completed & Verified; 20/20 Pytest Tests Passing; Zero-Key Docker Verified  
+**Last Updated:** 2026-11-29T23:10:00+05:30  
 
 ---
 
@@ -15,31 +15,19 @@
 |-------|-------------|--------|
 | **Phase 0** | Wispr Remote MCP Interactive OAuth & Transcript Spike | ✅ **PLAN A LOCKED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/00-wispr-mcp-spike/OUTCOME.md)) |
 | **Phase 1** | FastAPI Scaffolding, 6-Table Schema & Docker | ✅ **COMPLETED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/01-fastapi-scaffolding-docker/OUTCOME.md)) |
-| **Phase 2** | Consent Gate, Frontend & Dual Voice Ingestion | ⏳ Ready to Plan (`/gsd-plan-phase 2`) |
-| **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ⏳ Pending |
+| **Phase 2** | Consent Gate, Frontend & Dual Voice Ingestion | ✅ **COMPLETED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/02-consent-frontend-voice-ingestion/OUTCOME.md)) |
+| **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ⏳ Ready to Plan (`/gsd-plan-phase 3`) |
 | **Phase 4** | Universal Verification & Conversational Corrections | ⏳ Pending |
 | **Phase 5** | Patient History, Handover & PDF Generation | ⏳ Pending |
 | **Phase 6** | E2E Testing, Demo Video & Submission Readiness | ⏳ Pending |
 
 ---
 
-## Phase 1 Verified Deliverables
+## Phase 2 Verified Deliverables
 
-- **FastAPI Backend:** Fully structured modular application with lifespan auto-seeding.
-- **SQLite 3 + WAL Mode:** Robust ACID compliance with PRAGMA `journal_mode=WAL` and `foreign_keys=ON`.
-- **6 SQLAlchemy Models:** `Patient`, `Visit`, `Transcript`, `ClinicalRecord`, `CareTask`, `AuditLog`.
-- **Field Evidence Traceability:** Complete `field_evidence` JSON column tracking transcript excerpt, speaker, and timestamp for every clinical finding.
-- **Duplicate Prevention:** Unique constraint and API 409 check for external Wispr meeting IDs.
-- **Docker Compose:** Zero-key startup verified with persistent `/app/instance` volume.
-- **Test Suite:** 10/10 automated tests passing (`pytest tests/`).
-- **Privacy Audit:** Git history audited and scrubbed of any personal information or sensitive meeting IDs.
-
----
-
-## Next Immediate Step
-
-Run `/gsd-plan-phase 2` to generate the detailed implementation plan for:
-1. Patient Dashboard & Selection UI with Bootstrap 5.
-2. Mode 1: Quick Dictation interface (Wispr Flow native / textarea + Web Speech fallback).
-3. Mode 2: Full Consultation interface with **Mandatory Patient Consent Gate** before recording.
-4. Wispr MCP Live Import & Manual Transcript Import Fallback.
+- **Clinical Design System (`docs/design/SKILL.md` Part B):** Geist Sans/Mono typography, Phosphor icons, Clinical Navy & Medical Teal palette, exact B2 spacing tokens, and nested radii formula.
+- **Mandatory Patient Consent Gate:** Enforced both on frontend UI and backend API (`/api/visits`, `/api/transcripts/import`, `/api/wispr/import-consultation`).
+- **Mode 1 (Quick Dictation):** High-visibility Wispr Flow dictation target textarea + functional in-browser Web Speech API fallback (`en-IN`, `hi-IN`, `bn-IN`) with live timer and audio waveform indicator.
+- **Mode 2 (Full Consultation):** Wispr MCP runtime retrieval service, manual diarization file upload & paste parser, and one-click synthetic scenario loader.
+- **Privacy & Diarization Integrity:** Verbatim preservation of raw speaker labels (`Speaker 1`, `Speaker 2`) and timestamps; no invented clinical facts.
+- **Zero-Key Compatibility:** Docker container boots and functions in demo mode without any `.env` file or API keys.

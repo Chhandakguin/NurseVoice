@@ -1,57 +1,626 @@
-/* NurseVoice Custom Healthcare Styling */
+/*
+================================================================================
+  NURSEVOICE DESIGN SYSTEM — CLINICAL WORKSPACE
+  Adheres strictly to docs/design/SKILL.md Part B
+  Typography: Geist & Geist Mono | Icons: Phosphor
+  Palette: Clinical Navy, Medical Teal, Neutral Surfaces
+  Strict Type Scale & Spacing Tokens | Weighted Deceleration Motion
+================================================================================
+*/
+
+@import url('https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/fonts/geist-sans/style.css');
+@import url('https://cdn.jsdelivr.net/npm/geist@1.3.0/dist/fonts/geist-mono/style.css');
+@import url('https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css');
+@import url('https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css');
+
 :root {
-    --color-navy: #0f2744;
-    --color-teal: #0d9488;
-    --color-teal-hover: #0f766e;
-    --color-emerald: #059669;
+  /* ========================================================================
+     B1. Typography Tokens (Geist Sans & Geist Mono)
+     ======================================================================== */
+  --nv-font-sans: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --nv-font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* ========================================================================
+     B2. Spacing Scale (Exact Tokens)
+     ======================================================================== */
+  --spacing-0: 0px;
+  --spacing-25: 2px;
+  --spacing-50: 4px;
+  --spacing-75: 8px;
+  --spacing-100: 12px;
+  --spacing-200: 16px;
+  --spacing-300: 24px;
+  --spacing-400: 32px;
+  --spacing-500: 40px;
+  --spacing-600: 48px;
+  --spacing-700: 64px;
+  --spacing-800: 80px;
+  --spacing-900: 96px;
+
+  /* ========================================================================
+     Color System (Navy, Teal, Clinical Neutrals & Status)
+     ======================================================================== */
+  /* Clinical Navy */
+  --nv-navy-950: #060b17;
+  --nv-navy-900: #0b1329;
+  --nv-navy-850: #101c38;
+  --nv-navy-800: #17254a;
+  --nv-navy-700: #233566;
+  --nv-navy-600: #3b4e85;
+  --nv-navy-500: #5567a1;
+
+  /* Medical Teal */
+  --nv-teal-700: #0f766e;
+  --nv-teal-600: #0d9488;
+  --nv-teal-500: #14b8a6;
+  --nv-teal-400: #2dd4bf;
+  --nv-teal-300: #5eead4;
+  --nv-teal-100: #ccfbf1;
+  --nv-teal-50: #f0fdfa;
+
+  /* Neutrals & Surfaces */
+  --nv-surface-bg: #f8fafc;
+  --nv-surface-card: #ffffff;
+  --nv-surface-elevated: #ffffff;
+  --nv-border-subtle: #e2e8f0;
+  --nv-border-strong: #cbd5e1;
+  --nv-text-primary: #0f172a;
+  --nv-text-secondary: #475569;
+  --nv-text-muted: #64748b;
+
+  /* Clinical Status Tokens */
+  --nv-status-success-bg: #ecfdf5;
+  --nv-status-success-border: #a7f3d0;
+  --nv-status-success-text: #065f46;
+
+  --nv-status-warning-bg: #fffbeb;
+  --nv-status-warning-border: #fde68a;
+  --nv-status-warning-text: #92400e;
+
+  --nv-status-critical-bg: #fef2f2;
+  --nv-status-critical-border: #fecaca;
+  --nv-status-critical-text: #991b1b;
+
+  --nv-status-info-bg: #eff6ff;
+  --nv-status-info-border: #bfdbfe;
+  --nv-status-info-text: #1e40af;
+
+  /* ========================================================================
+     B3. Corner Radii (Tailwind Standard)
+     ======================================================================== */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  /* ========================================================================
+     B7. Motion Base Curve (Weighted Deceleration)
+     ======================================================================== */
+  --nv-ease-base: cubic-bezier(0.22, 1, 0.36, 1);
+  --nv-duration-fast: 200ms;
+  --nv-duration-normal: 300ms;
+  --nv-duration-slow: 500ms;
+}
+
+/* Base Styles */
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #1e293b;
+  font-family: var(--nv-font-sans);
+  background-color: var(--nv-surface-bg);
+  color: var(--nv-text-primary);
+  margin: 0;
+  padding: 0;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.bg-navy {
-    background-color: var(--color-navy) !important;
+/* Copy Rules: Text wrap balancing & prevention of orphan words */
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+  color: var(--nv-navy-900);
+  font-weight: 600;
+  margin-top: 0;
 }
 
-.text-navy {
-    color: var(--color-navy) !important;
+p, span, li, label {
+  text-wrap: pretty;
 }
 
-.btn-teal {
-    background-color: var(--color-teal);
-    border-color: var(--color-teal);
-    color: #ffffff;
+/* ==========================================================================
+   B1. Text Styles (Named System Classes)
+   ========================================================================== */
+.heading-1 { font-size: 60px; line-height: 60px; font-weight: 600; }
+.heading-2 { font-size: 48px; line-height: 48px; font-weight: 600; }
+.heading-3 { font-size: 36px; line-height: 40px; font-weight: 600; }
+.heading-4 { font-size: 30px; line-height: 36px; font-weight: 600; }
+.heading-5 { font-size: 24px; line-height: 32px; font-weight: 600; }
+.heading-6 { font-size: 20px; line-height: 28px; font-weight: 600; }
+
+.title-1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+.title-2 { font-size: 18px; line-height: 28px; font-weight: 500; }
+.title-3 { font-size: 16px; line-height: 24px; font-weight: 500; }
+.title-4 { font-size: 14px; line-height: 20px; font-weight: 500; }
+.title-5 { font-size: 12px; line-height: 16px; font-weight: 500; }
+
+.body-1 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.body-2 { font-size: 16px; line-height: 24px; font-weight: 500; }
+.body-3 { font-size: 16px; line-height: 24px; font-weight: 400; }
+.body-4 { font-size: 14px; line-height: 20px; font-weight: 600; }
+.body-5 { font-size: 14px; line-height: 20px; font-weight: 500; }
+.body-6 { font-size: 14px; line-height: 20px; font-weight: 400; }
+
+.button-lg { font-size: 18px; line-height: 28px; font-weight: 600; }
+.button-md { font-size: 16px; line-height: 24px; font-weight: 600; }
+.button-sm { font-size: 14px; line-height: 20px; font-weight: 600; }
+.button-xsm { font-size: 12px; line-height: 16px; font-weight: 600; }
+
+.caption-1 { font-size: 14px; line-height: 20px; font-weight: 500; }
+.caption-2 { font-size: 14px; line-height: 20px; font-weight: 400; }
+.caption-3 { font-size: 12px; line-height: 16px; font-weight: 600; }
+.caption-4 { font-size: 12px; line-height: 16px; font-weight: 500; }
+.caption-5 { font-size: 12px; line-height: 16px; font-weight: 400; }
+
+.font-mono { font-family: var(--nv-font-mono); }
+
+/* Accessible Skip Link */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 16px;
+  background: var(--nv-teal-600);
+  color: #ffffff;
+  padding: 8px 16px;
+  z-index: 9999;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-weight: 600;
+  transition: top var(--nv-duration-fast) var(--nv-ease-base);
+}
+.skip-link:focus {
+  top: 16px;
+  outline: 2px solid #ffffff;
 }
 
-.btn-teal:hover {
-    background-color: var(--color-teal-hover);
-    border-color: var(--color-teal-hover);
-    color: #ffffff;
+/* ==========================================================================
+   B7. Floating Navigation
+   ========================================================================== */
+.nv-navbar-container {
+  padding: var(--spacing-100) var(--spacing-200);
+  position: sticky;
+  top: 0;
+  z-index: 1020;
 }
 
-.badge.bg-teal {
-    background-color: var(--color-teal) !important;
+.nv-navbar {
+  background: rgba(11, 19, 41, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-75) var(--spacing-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
-.text-teal {
-    color: var(--color-teal) !important;
+.nv-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-100);
+  text-decoration: none;
+  color: #ffffff;
 }
 
-.border-teal {
-    border-color: var(--color-teal) !important;
+.nv-brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  background: var(--nv-teal-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 20px;
 }
 
-.tracking-tight {
-    letter-spacing: -0.025em;
+.nv-nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-75);
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-/* Card hover animation */
-.table-hover tbody tr:hover {
-    background-color: #f1f5f9;
+.nv-nav-link {
+  color: #cbd5e1;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background var(--nv-duration-normal) var(--nv-ease-base),
+              color var(--nv-duration-normal) var(--nv-ease-base);
 }
 
-.card {
-    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+.nv-nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.nv-nav-link.active {
+  background: rgba(20, 184, 166, 0.2);
+  color: var(--nv-teal-300);
+  border: 1px solid rgba(20, 184, 166, 0.4);
+}
+
+/* ==========================================================================
+   B4. Cards & Nested Containers (Nested Radius Formula: inner = outer - gap)
+   ========================================================================== */
+.nv-card {
+  background: var(--nv-surface-card);
+  border: 1px solid var(--nv-border-subtle);
+  border-radius: var(--radius-2xl); /* 16px */
+  padding: var(--spacing-300);       /* 24px */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  position: relative;
+}
+
+/* Inner elements with 8px gap have 16 - 8 = 8px radius (rounded-lg) */
+.nv-card-nested {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--nv-border-subtle);
+  background: var(--nv-surface-bg);
+  padding: var(--spacing-200);
+}
+
+/* ==========================================================================
+   Buttons (B2: 8px vertical, 12px horizontal)
+   ========================================================================== */
+.nv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-75);
+  padding: 8px 12px; /* SKILL B2 mandatory */
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform var(--nv-duration-normal) var(--nv-ease-base),
+              background var(--nv-duration-normal) var(--nv-ease-base),
+              border-color var(--nv-duration-normal) var(--nv-ease-base),
+              color var(--nv-duration-normal) var(--nv-ease-base);
+}
+
+.nv-btn:active {
+  transform: scale(0.98);
+}
+
+.nv-btn:focus-visible {
+  outline: 2px solid var(--nv-teal-500);
+  outline-offset: 2px;
+}
+
+.nv-btn-teal {
+  background: var(--nv-teal-600);
+  color: #ffffff;
+}
+.nv-btn-teal:hover {
+  background: var(--nv-teal-700);
+  color: #ffffff;
+}
+
+.nv-btn-navy {
+  background: var(--nv-navy-900);
+  color: #ffffff;
+}
+.nv-btn-navy:hover {
+  background: var(--nv-navy-800);
+  color: #ffffff;
+}
+
+.nv-btn-outline {
+  background: #ffffff;
+  color: var(--nv-navy-900);
+  border-color: var(--nv-border-strong);
+}
+.nv-btn-outline:hover {
+  background: var(--nv-surface-bg);
+  border-color: var(--nv-navy-700);
+}
+
+.nv-btn-danger-outline {
+  background: #ffffff;
+  color: var(--nv-status-critical-text);
+  border-color: var(--nv-status-critical-border);
+}
+.nv-btn-danger-outline:hover {
+  background: var(--nv-status-critical-bg);
+}
+
+.nv-btn[disabled], .nv-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Clinical Status Badges
+   ========================================================================== */
+.nv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.nv-badge-success {
+  background: var(--nv-status-success-bg);
+  border-color: var(--nv-status-success-border);
+  color: var(--nv-status-success-text);
+}
+
+.nv-badge-warning {
+  background: var(--nv-status-warning-bg);
+  border-color: var(--nv-status-warning-border);
+  color: var(--nv-status-warning-text);
+}
+
+.nv-badge-critical {
+  background: var(--nv-status-critical-bg);
+  border-color: var(--nv-status-critical-border);
+  color: var(--nv-status-critical-text);
+}
+
+.nv-badge-navy {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: var(--nv-navy-900);
+}
+
+.nv-badge-teal {
+  background: var(--nv-teal-50);
+  border-color: var(--nv-teal-100);
+  color: var(--nv-teal-700);
+}
+
+/* ==========================================================================
+   Patient Context Banner
+   ========================================================================== */
+.clinical-context-banner {
+  background: #ffffff;
+  border: 1px solid var(--nv-border-subtle);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-200);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-200);
+  margin-bottom: var(--spacing-300);
+}
+
+.patient-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--nv-navy-900);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* ==========================================================================
+   Consent Gate Card
+   ========================================================================== */
+.consent-gate-card {
+  border: 1px solid var(--nv-border-strong);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-300);
+  background: #ffffff;
+  transition: border-color var(--nv-duration-normal) var(--nv-ease-base),
+              background var(--nv-duration-normal) var(--nv-ease-base);
+}
+
+.consent-gate-card.consented {
+  border-color: var(--nv-teal-500);
+  background: #f0fdfa;
+}
+
+.consent-checkbox-wrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-100);
+  cursor: pointer;
+}
+
+.consent-checkbox {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--nv-teal-600);
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Voice Engine & Waveform States
+   ========================================================================== */
+.voice-control-card {
+  border: 1px solid var(--nv-border-subtle);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-300);
+  background: #ffffff;
+}
+
+.waveform-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.waveform-bar {
+  width: 3px;
+  height: 6px;
+  background: var(--nv-teal-500);
+  border-radius: 2px;
+  transition: height 0.15s ease;
+}
+
+.recording .waveform-bar {
+  animation: pulse-wave 0.8s ease-in-out infinite alternate;
+}
+
+.recording .waveform-bar:nth-child(2) { animation-delay: 0.15s; }
+.recording .waveform-bar:nth-child(3) { animation-delay: 0.3s; }
+.recording .waveform-bar:nth-child(4) { animation-delay: 0.45s; }
+.recording .waveform-bar:nth-child(5) { animation-delay: 0.2s; }
+
+@keyframes pulse-wave {
+  0% { height: 4px; }
+  100% { height: 18px; }
+}
+
+.recording-pulse-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: live-pulse 1.2s infinite;
+}
+
+@keyframes live-pulse {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  50% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.8; }
+}
+
+/* Skeleton Loading State */
+.skeleton-box {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Empty State Component */
+.empty-state-card {
+  text-align: center;
+  padding: var(--spacing-600) var(--spacing-300);
+  border: 1px dashed var(--nv-border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--nv-surface-bg);
+}
+
+.empty-state-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-xl);
+  background: #ffffff;
+  border: 1px solid var(--nv-border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: var(--nv-text-muted);
+  margin-bottom: var(--spacing-200);
+}
+
+/* Transcript Diarization View */
+.transcript-bubble {
+  padding: var(--spacing-100) var(--spacing-200);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-100);
+  border: 1px solid var(--nv-border-subtle);
+}
+
+.transcript-speaker-1 {
+  background: #f8fafc;
+  border-left: 3px solid var(--nv-teal-500);
+}
+
+.transcript-speaker-2 {
+  background: #f1f5f9;
+  border-left: 3px solid var(--nv-navy-700);
+}
+
+/* ==========================================================================
+   Mobile Responsiveness (390px Viewport Check)
+   ========================================================================== */
+@media (max-width: 576px) {
+  .nv-navbar-container {
+    padding: var(--spacing-50) var(--spacing-75);
+  }
+  .nv-navbar {
+    padding: var(--spacing-75) var(--spacing-100);
+  }
+  .nv-card {
+    padding: var(--spacing-200);
+    border-radius: var(--radius-xl);
+  }
+  .clinical-context-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .table-responsive table {
+    font-size: 13px;
+  }
+  .heading-3 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .heading-4 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

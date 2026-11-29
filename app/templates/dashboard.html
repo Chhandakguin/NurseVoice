@@ -1,197 +1,223 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Top Header & Actions -->
+<!-- Clinical Header & Primary Mode Actions -->
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
     <div>
-        <h3 class="fw-bold mb-1 text-navy">Home Healthcare Clinical Dashboard</h3>
-        <p class="text-muted mb-0 small">Manage visiting patients, document vitals via multilingual voice, and verify structured records.</p>
+        <h1 class="heading-4 mb-1">Clinical Home Healthcare Workspace</h1>
+        <p class="body-6 text-secondary mb-0">Record visiting nurse observations, document bedside consultations, and manage verified patient records.</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="/documentation?mode=quick" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 shadow-sm">
-            <i class="bi bi-mic"></i> Quick Dictation
+        <a href="/documentation?mode=quick_dictation" class="nv-btn nv-btn-outline button-sm">
+            <i class="ph ph-microphone"></i>
+            <span>Quick Dictation</span>
         </a>
-        <a href="/documentation?mode=consultation" class="btn btn-teal btn-sm text-white d-flex align-items-center gap-1 shadow-sm">
-            <i class="bi bi-soundwave"></i> Full Consultation
+        <a href="/documentation?mode=full_consultation" class="nv-btn nv-btn-teal button-sm">
+            <i class="ph ph-chats-circle"></i>
+            <span>Full Consultation</span>
         </a>
     </div>
 </div>
 
-<!-- Metric Overview Cards -->
+<!-- Mode Overview Cards -->
 <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
-            <div class="d-flex align-items-center justify-content-between">
-                <div>
-                    <span class="text-muted small text-uppercase fw-semibold">Active Patients</span>
-                    <h3 class="fw-bold my-1 text-navy">{{ patients | length }}</h3>
-                    <span class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">Synthetic Profiles</span>
+    <div class="col-md-6">
+        <div class="nv-card h-100">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="p-2 rounded-3 bg-light text-navy">
+                        <i class="ph-bold ph-microphone fs-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="title-2 mb-0">Mode 1: Quick Dictation</h2>
+                        <span class="caption-4 text-muted">Post-visit nursing summary</span>
+                    </div>
                 </div>
-                <div class="bg-primary-subtle p-3 rounded-circle text-primary">
-                    <i class="bi bi-people-fill fs-4"></i>
-                </div>
+                <span class="nv-badge nv-badge-teal">Fast Entry</span>
+            </div>
+            <p class="body-6 text-secondary my-3">
+                Speak directly after completing care procedures. Transcribes vitals, symptoms, and administered medications into a structured nursing note in seconds.
+            </p>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <span class="caption-4 text-muted">Direct typing or microphone</span>
+                <a href="/documentation?mode=quick_dictation" class="nv-btn nv-btn-outline button-sm">
+                    <span>Start Dictation</span>
+                    <i class="ph-bold ph-arrow-right"></i>
+                </a>
             </div>
         </div>
     </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
-            <div class="d-flex align-items-center justify-content-between">
-                <div>
-                    <span class="text-muted small text-uppercase fw-semibold">Recent Visits</span>
-                    <h3 class="fw-bold my-1 text-navy">{{ recent_visits | length }}</h3>
-                    <span class="badge bg-success-subtle text-success" style="font-size: 0.7rem;">Documented</span>
+
+    <div class="col-md-6">
+        <div class="nv-card h-100">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="p-2 rounded-3 bg-light text-navy">
+                        <i class="ph-bold ph-chats-circle fs-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="title-2 mb-0">Mode 2: Full Consultation</h2>
+                        <span class="caption-4 text-muted">Bedside dialogue recording</span>
+                    </div>
                 </div>
-                <div class="bg-success-subtle p-3 rounded-circle text-success">
-                    <i class="bi bi-calendar-check-fill fs-4"></i>
-                </div>
+                <span class="nv-badge nv-badge-navy">Consent Enforced</span>
             </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
-            <div class="d-flex align-items-center justify-content-between">
-                <div>
-                    <span class="text-muted small text-uppercase fw-semibold">Voice Ingestion</span>
-                    <h5 class="fw-bold my-1 text-navy">Wispr Flow</h5>
-                    <span class="badge bg-info-subtle text-info" style="font-size: 0.7rem;">Plan A Locked</span>
-                </div>
-                <div class="bg-info-subtle p-3 rounded-circle text-info">
-                    <i class="bi bi-broadcast fs-4"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
-            <div class="d-flex align-items-center justify-content-between">
-                <div>
-                    <span class="text-muted small text-uppercase fw-semibold">Clinical Safety</span>
-                    <h5 class="fw-bold my-1 text-navy">Human-in-Loop</h5>
-                    <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 0.7rem;">Universal Verification</span>
-                </div>
-                <div class="bg-warning-subtle p-3 rounded-circle text-warning-emphasis">
-                    <i class="bi bi-shield-check fs-4"></i>
-                </div>
+            <p class="body-6 text-secondary my-3">
+                Capture natural nurse–patient conversations. Ingests Wispr Notetaker transcripts with speaker preservation, affirmative patient consent, and unit extraction.
+            </p>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                <span class="caption-4 text-muted">Wispr MCP or transcript import</span>
+                <a href="/documentation?mode=full_consultation" class="nv-btn nv-btn-teal button-sm">
+                    <span>Start Consultation</span>
+                    <i class="ph-bold ph-arrow-right"></i>
+                </a>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Main Row: Patient Directory & Recent Visits -->
+<!-- Main Section: Patient Directory & Recent Visits -->
 <div class="row g-4">
-    <!-- Patient Directory -->
+    <!-- Patient Directory (Left) -->
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
-            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                <h5 class="card-title fw-bold mb-0 text-navy">
-                    <i class="bi bi-person-lines-fill me-2 text-teal"></i>Patient Directory
-                </h5>
-                <span class="text-muted small">Select a patient to start voice documentation</span>
+        <div class="nv-card p-0 overflow-hidden">
+            <div class="p-3 border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 bg-white">
+                <div>
+                    <h2 class="title-2 mb-0">Active Patients Directory</h2>
+                    <span class="caption-4 text-muted">Select a patient to initiate clinical documentation</span>
+                </div>
+                <!-- Search Filter Box -->
+                <div class="position-relative" style="min-width: 240px;">
+                    <i class="ph ph-magnifying-glass position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                    <input type="text" id="patientSearchInput" class="form-control form-control-sm ps-5 rounded-pill" placeholder="Search by name, ID, condition...">
+                </div>
             </div>
+
+            <!-- Table -->
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light small text-uppercase">
-                        <tr>
-                            <th class="ps-3">Patient</th>
+                <table class="table table-hover align-middle mb-0" id="patientDirectoryTable">
+                    <thead class="bg-light">
+                        <tr class="caption-3 text-secondary text-uppercase">
+                            <th class="ps-3 py-3">Patient Name</th>
                             <th>Demographics</th>
                             <th>Clinical Conditions</th>
                             <th>Allergies</th>
-                            <th class="text-end pe-3">Action</th>
+                            <th class="text-end pe-3">Document</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="body-5">
                         {% for p in patients %}
-                        <tr>
-                            <td class="ps-3">
-                                <div class="fw-bold text-navy">{{ p.name }}</div>
-                                <span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.7rem;">{{ p.patient_uid }}</span>
+                        <tr class="patient-row" data-search="{{ p.name | lower }} {{ p.patient_uid | lower }} {{ p.conditions | join(' ') | lower }} {{ p.allergies | join(' ') | lower }}">
+                            <td class="ps-3 py-3">
+                                <a href="/patient/{{ p.id }}/history" class="text-decoration-none text-navy fw-semibold">
+                                    {{ p.name }}
+                                </a>
+                                <div class="caption-5 font-mono text-muted">{{ p.patient_uid }}</div>
                             </td>
-                            <td class="small">
-                                <div>{{ p.age }} yrs, {{ p.gender }}</div>
-                                <div class="text-muted" style="font-size: 0.75rem;"><i class="bi bi-geo-alt"></i> {{ p.address }}</div>
+                            <td>
+                                <span>{{ p.age }}y &bull; {{ p.gender }}</span>
                             </td>
                             <td>
                                 <div class="d-flex flex-wrap gap-1">
-                                    {% for c in p.conditions %}
-                                    <span class="badge bg-light text-dark border text-wrap small">{{ c }}</span>
+                                    {% for cond in p.conditions %}
+                                    <span class="nv-badge nv-badge-navy">{{ cond }}</span>
                                     {% endfor %}
                                 </div>
                             </td>
                             <td>
-                                {% if p.allergies %}
-                                <div class="d-flex flex-wrap gap-1">
-                                    {% for a in p.allergies %}
-                                    <span class="badge bg-danger-subtle text-danger small"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ a }}</span>
+                                {% if p.allergies and p.allergies[0] != 'None Known' %}
+                                    {% for alg in p.allergies %}
+                                    <span class="nv-badge nv-badge-critical">
+                                        <i class="ph-bold ph-warning-circle"></i> {{ alg }}
+                                    </span>
                                     {% endfor %}
-                                </div>
                                 {% else %}
-                                <span class="text-muted small">None known</span>
+                                    <span class="caption-5 text-muted">None Known</span>
                                 {% endif %}
                             </td>
                             <td class="text-end pe-3">
-                                <a href="/documentation?patient_id={{ p.id }}" class="btn btn-teal btn-sm text-white shadow-sm">
-                                    <i class="bi bi-mic-fill me-1"></i> Document
-                                </a>
-                                <a href="/patient/{{ p.id }}/history" class="btn btn-outline-secondary btn-sm ms-1" title="View History">
-                                    <i class="bi bi-clock-history"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">
-                                No synthetic patients loaded. Please run seeding script.
+                                <div class="dropdown d-inline-block">
+                                    <button class="nv-btn nv-btn-outline button-xsm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Document
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-2">
+                                        <li>
+                                            <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=quick_dictation">
+                                                <i class="ph ph-microphone text-teal"></i> Mode 1: Quick Dictation
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=full_consultation">
+                                                <i class="ph ph-chats-circle text-navy"></i> Mode 2: Full Consultation
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li>
+                                            <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2 text-muted" href="/patient/{{ p.id }}/history">
+                                                <i class="ph ph-clock-counter-clockwise"></i> View Past History
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+            <div id="patientSearchEmpty" class="p-4 text-center text-muted d-none">
+                <i class="ph ph-user-minus fs-3 mb-2 d-block"></i>
+                <span class="body-5">No patients found matching your search.</span>
+            </div>
         </div>
     </div>
 
-    <!-- Recent Visit Sessions -->
+    <!-- Recent Visits Timeline (Right) -->
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm rounded-3 overflow-hidden h-100">
-            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
-                <h5 class="card-title fw-bold mb-0 text-navy">
-                    <i class="bi bi-clock-history me-2 text-teal"></i>Recent Visits
-                </h5>
-                <span class="badge bg-light text-secondary border">{{ recent_visits | length }}</span>
+        <div class="nv-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="title-2 mb-0">Recent Visits</h2>
+                <span class="caption-4 text-muted">{{ recent_visits | length }} documented</span>
             </div>
-            <div class="card-body p-0">
-                {% if recent_visits %}
-                <ul class="list-group list-group-flush">
+
+            {% if recent_visits %}
+                <div class="d-flex flex-column gap-3">
                     {% for v in recent_visits %}
-                    <li class="list-group-item p-3 d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="fw-semibold text-navy">{{ v.patient.name }}</div>
-                            <div class="text-muted small">
-                                <i class="bi bi-calendar3 me-1"></i>{{ v.visit_date.strftime('%d %b %Y, %H:%M') }}
+                    <div class="p-3 border rounded-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <a href="/patient/{{ v.patient_id }}/history" class="body-4 text-navy text-decoration-none">
+                                    {{ v.patient.name if v.patient else "Patient #" ~ v.patient_id }}
+                                </a>
+                                <div class="caption-5 text-muted">{{ v.visit_date.strftime("%d %b %Y, %I:%M %p") }}</div>
                             </div>
-                            <div class="mt-1">
-                                <span class="badge bg-light text-secondary border small">{{ v.mode | replace('_', ' ') | title }}</span>
-                                {% if v.status == 'verified' or v.status == 'finalized' %}
-                                <span class="badge bg-success-subtle text-success small">Verified</span>
-                                {% else %}
-                                <span class="badge bg-warning-subtle text-warning-emphasis small">{{ v.status | title }}</span>
-                                {% endif %}
-                            </div>
+                            <span class="nv-badge {% if v.status == 'verified' %}nv-badge-success{% else %}nv-badge-warning{% endif %}">
+                                {{ v.status | capitalize }}
+                            </span>
                         </div>
-                        <a href="/patient/{{ v.patient_id }}/history" class="btn btn-sm btn-outline-primary">
-                            View
-                        </a>
-                    </li>
+                        <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top caption-5 text-secondary">
+                            <span>
+                                <i class="ph ph-user me-1"></i> {{ v.nurse_name }}
+                            </span>
+                            <span class="nv-badge nv-badge-navy">
+                                {{ "Quick Note" if v.mode == "quick_dictation" else "Consultation" }}
+                            </span>
+                        </div>
+                    </div>
                     {% endfor %}
-                </ul>
-                {% else %}
-                <div class="text-center py-5 text-muted">
-                    <i class="bi bi-journal-medical fs-1 text-secondary opacity-50 mb-2"></i>
-                    <p class="mb-2">No visit sessions recorded yet.</p>
-                    <a href="/documentation" class="btn btn-sm btn-teal text-white">Record First Visit</a>
                 </div>
-                {% endif %}
-            </div>
+            {% else %}
+                <div class="empty-state-card py-4">
+                    <div class="empty-state-icon">
+                        <i class="ph ph-clipboard-text"></i>
+                    </div>
+                    <h3 class="title-3 mb-1">No Recent Visits</h3>
+                    <p class="caption-4 text-muted mb-3">Start your first nursing documentation session using Quick Dictation or Full Consultation.</p>
+                    <a href="/documentation" class="nv-btn nv-btn-teal button-sm">
+                        <span>Document First Visit</span>
+                    </a>
+                </div>
+            {% endif %}
         </div>
     </div>
 </div>

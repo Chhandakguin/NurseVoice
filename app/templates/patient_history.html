@@ -2,72 +2,126 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-lg-10">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="col-xl-10">
+        <!-- Back Navigation & Header -->
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-2">
             <div>
-                <h3 class="fw-bold mb-1 text-navy">{{ patient.name }} — Patient History</h3>
-                <span class="badge bg-secondary-subtle text-secondary font-monospace">{{ patient.patient_uid }}</span>
-                <span class="text-muted small ms-2">{{ patient.age }} yrs, {{ patient.gender }}</span>
+                <a href="/" class="nv-btn nv-btn-outline button-xsm mb-2">
+                    <i class="ph-bold ph-arrow-left"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+                <h1 class="heading-4 mb-0">Patient Visit History & Clinical Records</h1>
             </div>
-            <a href="/" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
-            </a>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
-                    <h6 class="fw-bold text-navy mb-2"><i class="bi bi-clipboard-pulse text-teal me-1"></i>Clinical Conditions</h6>
-                    <ul class="list-unstyled mb-0">
-                        {% for c in patient.conditions %}
-                        <li class="small py-1 border-bottom text-muted"><i class="bi bi-dot text-teal"></i>{{ c }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
-                    <h6 class="fw-bold text-navy mb-2"><i class="bi bi-exclamation-triangle text-danger me-1"></i>Documented Allergies</h6>
-                    {% if patient.allergies %}
-                    <ul class="list-unstyled mb-0">
-                        {% for a in patient.allergies %}
-                        <li class="small py-1 text-danger"><i class="bi bi-slash-circle me-1"></i>{{ a }}</li>
-                        {% endfor %}
-                    </ul>
-                    {% else %}
-                    <p class="small text-muted mb-0">No known drug allergies.</p>
-                    {% endif %}
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
-                    <h6 class="fw-bold text-navy mb-2"><i class="bi bi-telephone text-primary me-1"></i>Care Contacts</h6>
-                    <p class="small mb-1 text-muted"><strong>Physician:</strong> {{ patient.attending_physician or 'Not assigned' }}</p>
-                    <p class="small mb-0 text-muted"><strong>Emergency:</strong> {{ patient.emergency_contact or 'None' }}</p>
-                </div>
+            <div class="d-flex gap-2">
+                <a href="/documentation?patient_id={{ patient.id }}&mode=quick_dictation" class="nv-btn nv-btn-outline button-sm">
+                    <i class="ph ph-microphone"></i> Quick Dictation
+                </a>
+                <a href="/documentation?patient_id={{ patient.id }}&mode=full_consultation" class="nv-btn nv-btn-teal button-sm">
+                    <i class="ph ph-chats-circle"></i> Full Consultation
+                </a>
             </div>
         </div>
 
-        <!-- Visit Timeline -->
-        <div class="card border-0 shadow-sm rounded-3 p-4">
-            <h5 class="fw-bold text-navy mb-3"><i class="bi bi-clock-history text-teal me-2"></i>Visit Timeline</h5>
-            {% if patient.visits %}
-            <div class="timeline">
-                {% for v in patient.visits %}
-                <div class="border-start border-2 border-teal ps-3 mb-4">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h6 class="fw-bold mb-1 text-navy">{{ v.mode | replace('_', ' ') | title }}</h6>
-                        <span class="small text-muted">{{ v.visit_date.strftime('%d %b %Y, %H:%M') }}</span>
+        <!-- Patient Demographics Card -->
+        <div class="nv-card mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="patient-avatar fs-4" style="width: 52px; height: 52px;">
+                        {{ patient.name[:1] }}
                     </div>
-                    <div class="small text-muted mb-2">Nurse: {{ v.nurse_name }} &bull; Status: <span class="badge bg-light text-dark border">{{ v.status | title }}</span></div>
-                    {% if v.transcript %}
-                    <p class="small bg-light p-2 rounded border text-secondary font-monospace mb-0">{{ v.transcript.raw_text[:200] }}...</p>
-                    {% endif %}
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h2 class="title-2 mb-0">{{ patient.name }}</h2>
+                            <span class="caption-4 font-mono text-muted">({{ patient.patient_uid }})</span>
+                        </div>
+                        <div class="caption-2 text-secondary">
+                            {{ patient.age }} years old &bull; {{ patient.gender }}
+                        </div>
+                    </div>
                 </div>
-                {% endfor %}
+                <div class="d-flex flex-wrap gap-2">
+                    <div>
+                        <span class="caption-5 text-muted d-block mb-1">Active Conditions</span>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for c in patient.conditions %}
+                            <span class="nv-badge nv-badge-navy">{{ c }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div>
+                        <span class="caption-5 text-muted d-block mb-1">Known Allergies</span>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% if patient.allergies and patient.allergies[0] != 'None Known' %}
+                                {% for a in patient.allergies %}
+                                <span class="nv-badge nv-badge-critical"><i class="ph-bold ph-warning-circle"></i> {{ a }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="caption-5 text-muted">None Known</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
             </div>
+        </div>
+
+        <!-- Visits Timeline -->
+        <div class="nv-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="title-3 text-navy mb-0">Documented Visits Timeline</h3>
+                <span class="caption-4 text-muted">{{ patient.visits | length }} total sessions</span>
+            </div>
+
+            {% if patient.visits %}
+                <div class="d-flex flex-column gap-3">
+                    {% for v in patient.visits | sort(attribute='visit_date', reverse=True) %}
+                    <div class="p-3 border rounded-3 bg-light">
+                        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-2 mb-2">
+                            <div>
+                                <span class="title-4 text-navy d-block">
+                                    {{ "Post-Visit Nursing Dictation" if v.mode == "quick_dictation" else "Bedside Consultation Dialogue" }}
+                                </span>
+                                <span class="caption-5 text-muted font-mono">
+                                    Visit #{{ v.id }} &bull; {{ v.visit_date.strftime("%d %b %Y, %I:%M %p") }} &bull; Nurse: {{ v.nurse_name }}
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="nv-badge {% if v.consent_status == 'given' %}nv-badge-success{% else %}nv-badge-navy{% endif %}">
+                                    Consent: {{ v.consent_status | capitalize }}
+                                </span>
+                                <span class="nv-badge {% if v.status == 'verified' %}nv-badge-success{% else %}nv-badge-warning{% endif %}">
+                                    {{ v.status | capitalize }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Transcript Snippet if present -->
+                        {% if v.transcript %}
+                            <div class="mt-2 pt-2 border-top">
+                                <span class="caption-4 text-muted d-block mb-1">Transcript Snippet (Source: {{ v.transcript.source }}):</span>
+                                <p class="body-6 text-secondary mb-2 fst-italic">
+                                    "{{ v.transcript.raw_text[:200] }}..."
+                                </p>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top caption-5 text-muted">
+                            <span>Status: Draft Transcript Saved</span>
+                            <span class="text-secondary">Clinical extraction ready for Phase 3</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
             {% else %}
-            <p class="text-muted small mb-0">No past visits recorded for this patient yet.</p>
+                <div class="empty-state-card py-4">
+                    <div class="empty-state-icon">
+                        <i class="ph ph-calendar-x"></i>
+                    </div>
+                    <h4 class="title-3 mb-1">No Visits on Record</h4>
+                    <p class="caption-4 text-muted mb-3">No home visits or consultation transcripts have been recorded for {{ patient.name }} yet.</p>
+                    <a href="/documentation?patient_id={{ patient.id }}&mode=quick_dictation" class="nv-btn nv-btn-teal button-sm">
+                        <span>Record First Visit</span>
+                    </a>
+                </div>
             {% endif %}
         </div>
     </div>

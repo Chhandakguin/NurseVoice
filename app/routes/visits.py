@@ -55,7 +55,15 @@ def create_visit(payload: VisitCreate, db: Session = Depends(get_db)):
                 detail=f"Wispr meeting ID '{payload.external_meeting_id}' has already been imported as Visit #{existing_meeting.id}."
             )
 
-    # 3. Create visit
+    # 3. Backend Consent Enforcement (Correction 1)
+    # For full consultation, patient consent MUST be affirmatively given
+    if payload.mode == "full_consultation" and payload.consent_status != "given":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Patient consent is strictly mandatory for full consultation recording or audio/transcript ingestion."
+        )
+
+    # 4. Create visit
     visit = Visit(
         patient_id=payload.patient_id,
         nurse_name=payload.nurse_name,

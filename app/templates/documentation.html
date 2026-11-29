@@ -2,50 +2,285 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-lg-10">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="col-xl-10">
+        <!-- Top Navigation & Header -->
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-2">
             <div>
-                <h3 class="fw-bold mb-1 text-navy">Clinical Documentation Session</h3>
-                <p class="text-muted mb-0 small">Record post-visit nursing observations or capture a full consultation.</p>
+                <a href="/" class="nv-btn nv-btn-outline button-xsm mb-2">
+                    <i class="ph-bold ph-arrow-left"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+                <h1 class="heading-4 mb-0">Clinical Documentation Session</h1>
             </div>
-            <a href="/" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
-            </a>
+            <div id="sessionModeBadgeContainer">
+                <span class="nv-badge nv-badge-teal py-1 px-3" id="activeModeBadge">
+                    <i class="ph-bold ph-waveform"></i> Mode 1: Quick Dictation
+                </span>
+            </div>
         </div>
 
-        <div class="card border-0 shadow-sm rounded-3 p-4">
-            <h5 class="fw-bold text-navy mb-3">
-                <i class="bi bi-mic text-teal me-2"></i>Select Patient & Voice Mode
-            </h5>
-            <div class="row g-3 mb-4">
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold small text-muted">Active Patient</label>
-                    <select class="form-select" id="patientSelect">
+        <!-- 1. Patient Selection & Clinical Context Banner -->
+        <div class="nv-card mb-4" id="patientSelectionCard">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-5">
+                    <label class="form-label caption-1 text-secondary mb-1">Select Visiting Patient</label>
+                    <select class="form-select form-select-sm" id="sessionPatientSelect">
                         <option value="">-- Choose Patient --</option>
                         {% for p in patients %}
-                        <option value="{{ p.id }}" {% if selected_patient and selected_patient.id == p.id %}selected{% endif %}>
-                            {{ p.name }} ({{ p.patient_uid }}) — {{ p.conditions | join(', ') }}
+                        <option value="{{ p.id }}" 
+                                data-uid="{{ p.patient_uid }}"
+                                data-name="{{ p.name }}"
+                                data-demographics="{{ p.age }}y, {{ p.gender }}"
+                                data-conditions="{{ p.conditions | join(', ') }}"
+                                data-allergies="{{ p.allergies | join(', ') }}"
+                                {% if selected_patient and selected_patient.id == p.id %}selected{% endif %}>
+                            {{ p.name }} ({{ p.patient_uid }}) — {{ p.age }}y {{ p.gender }}
                         </option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold small text-muted">Documentation Mode</label>
-                    <select class="form-select" id="modeSelect">
+                <div class="col-md-4">
+                    <label class="form-label caption-1 text-secondary mb-1">Documentation Workflow</label>
+                    <select class="form-select form-select-sm" id="sessionWorkflowMode">
                         <option value="quick_dictation">Mode 1: Quick Dictation (Post-Visit Observations)</option>
                         <option value="full_consultation">Mode 2: Full Consultation (Bedside Dialogue)</option>
                     </select>
                 </div>
+                <div class="col-md-3">
+                    <label class="form-label caption-1 text-secondary mb-1">Attending Nurse</label>
+                    <input type="text" id="attendingNurseInput" class="form-control form-control-sm" value="Staff Nurse Ananya" placeholder="Nurse name">
+                </div>
             </div>
 
-            <!-- Notice for Phase 2 implementation -->
-            <div class="alert alert-info d-flex align-items-center gap-2 mb-0">
-                <i class="bi bi-info-circle-fill fs-5"></i>
-                <div>
-                    <strong>Phase 1 Scaffolding Complete:</strong> Full interactive microphone dictation, Wispr Notetaker transcript import, and Web Speech API will be rendered in Phase 2.
+            <!-- Context Banner (Shown when patient selected) -->
+            <div id="clinicalContextBanner" class="clinical-context-banner mt-3 {% if not selected_patient %}d-none{% endif %}">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="patient-avatar" id="bannerAvatar">
+                        {{ selected_patient.name[:1] if selected_patient else "P" }}
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="title-3 text-navy" id="bannerPatientName">{{ selected_patient.name if selected_patient else "" }}</span>
+                            <span class="caption-4 font-mono text-muted" id="bannerPatientUid">{{ selected_patient.patient_uid if selected_patient else "" }}</span>
+                        </div>
+                        <div class="caption-4 text-secondary" id="bannerDemographics">
+                            {{ selected_patient.age ~ "y, " ~ selected_patient.gender if selected_patient else "" }}
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <div id="bannerConditions" class="d-flex flex-wrap gap-1">
+                        {% if selected_patient %}
+                            {% for c in selected_patient.conditions %}
+                            <span class="nv-badge nv-badge-navy">{{ c }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                    <div id="bannerAllergies">
+                        {% if selected_patient and selected_patient.allergies and selected_patient.allergies[0] != 'None Known' %}
+                            {% for a in selected_patient.allergies %}
+                            <span class="nv-badge nv-badge-critical"><i class="ph-bold ph-warning-circle"></i> {{ a }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>
+
+        <!-- 2. Mandatory Patient Consent Gate (Mode 2 Only) -->
+        <div id="consentGateSection" class="nv-card mb-4 d-none">
+            <div class="d-flex align-items-start gap-3">
+                <div class="p-2 rounded-3 bg-light text-navy mt-1">
+                    <i class="ph-bold ph-shield-check fs-4"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h2 class="title-3 text-navy mb-0">Patient Recording Consent Required</h2>
+                        <span class="nv-badge nv-badge-warning" id="consentBadge">Pending Affirmation</span>
+                    </div>
+                    <p class="body-6 text-secondary mb-3">
+                        Indian clinical ethics and patient privacy require informed affirmative consent before recording or processing full bedside conversations.
+                    </p>
+
+                    <div class="consent-gate-card" id="consentBox">
+                        <label class="consent-checkbox-wrapper mb-0">
+                            <input type="checkbox" id="patientConsentCheckbox" class="consent-checkbox">
+                            <div>
+                                <span class="body-4 text-navy d-block">Affirmative Clinical Consent Confirmed</span>
+                                <span class="caption-4 text-secondary">
+                                    The visiting nurse has explained the documentation purpose in the patient's primary language, and the patient (or legal guardian) has explicitly consented to audio recording or consultation transcript analysis.
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Workflow Panes -->
+
+        <!-- Mode 1 Pane: Quick Dictation -->
+        <div id="mode1QuickDictationPane" class="nv-card mb-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center pb-3 mb-3 border-bottom gap-2">
+                <div>
+                    <h2 class="title-3 text-navy mb-0">Wispr Flow Dictation & Spoken Observations</h2>
+                    <span class="caption-4 text-muted">Dictate directly via Wispr Flow desktop app or browser microphone fallback</span>
+                </div>
+                <!-- Mic Fallback Language Select -->
+                <div class="d-flex align-items-center gap-2">
+                    <span class="caption-4 text-secondary">Language:</span>
+                    <select id="micLanguageSelect" class="form-select form-select-sm" style="width: auto;">
+                        <option value="en-IN">English (India)</option>
+                        <option value="hi-IN">Hindi (hi-IN)</option>
+                        <option value="bn-IN">Bengali (bn-IN)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Dictation Target Textarea -->
+            <div class="position-relative mb-3">
+                <textarea id="quickDictationTextarea" 
+                          class="form-control font-sans" 
+                          rows="7" 
+                          placeholder="Type or dictate nursing observations here... (e.g. Ramesh ji blood pressure 138/86 mmHg, pulse 82 bpm, right foot dressing changed with povidone iodine, administered 10 units Lantus insulin)."></textarea>
+                
+                <!-- Live Mic Recording Waveform Overlay -->
+                <div id="micRecordingOverlay" class="position-absolute bottom-0 start-0 m-3 px-3 py-2 bg-white border rounded-pill shadow-sm d-flex align-items-center gap-2 d-none">
+                    <div class="waveform-indicator recording">
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                        <div class="waveform-bar"></div>
+                    </div>
+                    <span class="caption-3 text-danger">Listening (<span id="micElapsedTimer">00:00</span>)</span>
+                </div>
+            </div>
+
+            <!-- Functional Voice Controls (External Wispr vs Browser Mic Clearly Distinguished) -->
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 pt-2">
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Browser Web Speech API Trigger -->
+                    <button type="button" id="toggleBrowserMicBtn" class="nv-btn nv-btn-outline button-sm">
+                        <i class="ph-bold ph-microphone" id="micBtnIcon"></i>
+                        <span id="micBtnLabel">Browser Mic Dictation</span>
+                    </button>
+                    <!-- External Wispr Flow App Hint -->
+                    <span class="caption-4 text-muted d-none d-md-inline">
+                        <i class="ph ph-keyboard me-1"></i> Or click inside box and speak with Wispr Flow
+                    </span>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="clearDictationBtn" class="nv-btn nv-btn-outline button-sm">
+                        <i class="ph ph-trash"></i> Clear
+                    </button>
+                    <button type="button" id="submitQuickNoteBtn" class="nv-btn nv-btn-teal button-sm">
+                        <i class="ph-bold ph-floppy-disk"></i> Save Draft Transcript
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mode 2 Pane: Full Consultation -->
+        <div id="mode2ConsultationPane" class="nv-card mb-4 d-none">
+            <div class="pb-3 mb-3 border-bottom">
+                <h2 class="title-3 text-navy mb-0">Consultation Transcript Ingestion</h2>
+                <span class="caption-4 text-muted">Retrieve from Wispr Notetaker MCP, import external transcript, or load synthetic clinical scenarios</span>
+            </div>
+
+            <!-- Sub-Tabs for Ingestion Options -->
+            <ul class="nav nav-pills mb-3 gap-2" id="consultationIngestTabs" role="tablist">
+                <li class="nav-item">
+                    <button class="nav-link active caption-2 py-2 px-3 border rounded-3" id="tab-synthetic-btn" data-bs-toggle="pill" data-bs-target="#tab-synthetic">
+                        <i class="ph ph-sparkle me-1"></i> Synthetic Demo Scenarios
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link caption-2 py-2 px-3 border rounded-3" id="tab-manual-btn" data-bs-toggle="pill" data-bs-target="#tab-manual">
+                        <i class="ph ph-file-text me-1"></i> Manual Text / File Import
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link caption-2 py-2 px-3 border rounded-3" id="tab-wispr-btn" data-bs-toggle="pill" data-bs-target="#tab-wispr">
+                        <i class="ph ph-plugs-connected me-1"></i> Wispr Notetaker MCP (Live)
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="consultationTabsContent">
+                <!-- 1. Synthetic Demo Scenarios Tab -->
+                <div class="tab-pane fade show active" id="tab-synthetic" role="tabpanel">
+                    <div class="alert alert-light border small text-muted mb-3 d-flex align-items-center gap-2">
+                        <i class="ph ph-info fs-5 text-secondary"></i>
+                        <div>
+                            <strong>Evaluation Notice:</strong> These clinical scenarios use 100% synthetic patient dialogues. Select a scenario to test transcript parsing and speaker preservation.
+                        </div>
+                    </div>
+                    <div class="row g-3" id="syntheticScenariosContainer">
+                        <!-- Loaded dynamically via JS -->
+                        <div class="col-12 text-center py-4 text-muted">
+                            <span class="spinner-border spinner-border-sm me-2"></span> Loading synthetic scenarios...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Manual Text / File Import Tab -->
+                <div class="tab-pane fade" id="tab-manual" role="tabpanel">
+                    <div class="mb-3">
+                        <label class="form-label caption-1 text-secondary">Upload Transcript File (.txt, .json)</label>
+                        <input type="file" id="transcriptFileInput" class="form-control form-control-sm" accept=".txt,.json">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label caption-1 text-secondary">Or Paste Diarized Conversation</label>
+                        <textarea id="manualTranscriptTextarea" class="form-control font-mono body-6" rows="8" placeholder="Speaker 1: Namaste Ramesh ji...&#10;Speaker 2: Namaste sister. Thoda dard hai..."></textarea>
+                    </div>
+                </div>
+
+                <!-- 3. Wispr Notetaker MCP Tab -->
+                <div class="tab-pane fade" id="tab-wispr" role="tabpanel">
+                    <div id="wisprStatusBox" class="p-3 border rounded-3 bg-light mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="body-4 text-navy d-block">Wispr MCP Server Connection</span>
+                                <span class="caption-4 text-muted" id="wisprStatusMessage">Checking runtime authentication...</span>
+                            </div>
+                            <span class="nv-badge nv-badge-navy" id="wisprStatusBadge">Checking</span>
+                        </div>
+                    </div>
+                    <div id="wisprMeetingsContainer">
+                        <button type="button" id="refreshWisprMeetingsBtn" class="nv-btn nv-btn-outline button-sm mb-3">
+                            <i class="ph ph-arrows-clockwise"></i> Refresh Consultation Meetings
+                        </button>
+                        <div id="wisprMeetingsList" class="d-flex flex-column gap-2">
+                            <div class="text-muted caption-4">Click refresh to query available meetings from Wispr MCP.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diarization Preview Box -->
+            <div id="transcriptPreviewBox" class="mt-4 pt-3 border-top d-none">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="title-4 text-navy mb-0">Transcript Diarization Preview</h3>
+                    <span class="caption-4 font-mono text-muted" id="previewSegmentCount">0 segments</span>
+                </div>
+                <div id="diarizationContainer" class="p-3 border rounded-3 bg-light" style="max-height: 250px; overflow-y: auto;">
+                    <!-- Segments rendered here -->
+                </div>
+            </div>
+
+            <!-- Ingest Action Button -->
+            <div class="d-flex justify-content-end align-items-center gap-2 mt-4 pt-3 border-top">
+                <button type="button" id="importConsultationBtn" class="nv-btn nv-btn-teal button-sm" disabled>
+                    <i class="ph-bold ph-download-simple"></i> Save Consultation Transcript Draft
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. Outcome & Notification Feedback Toast/Alert -->
+        <div id="submissionFeedbackAlert" class="alert d-none mb-4" role="alert"></div>
+
     </div>
 </div>
 {% endblock %}

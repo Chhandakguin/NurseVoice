@@ -17,6 +17,13 @@ def import_transcript(payload: TranscriptCreate, db: Session = Depends(get_db)):
     if not visit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Visit {payload.visit_id} not found")
 
+    # Backend Consent Enforcement (Correction 1)
+    if visit.mode == "full_consultation" and visit.consent_status != "given":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot import consultation transcript: Patient consent was not granted for this session."
+        )
+
     # If transcript already exists for this visit, update or reject
     existing_tx = db.query(Transcript).filter(Transcript.visit_id == payload.visit_id).first()
     if existing_tx:
