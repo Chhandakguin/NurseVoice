@@ -1,0 +1,63 @@
+from fastapi import APIRouter, Request, Depends, HTTPException
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+import os
+
+from app.database import get_db
+from app.models.patient import Patient
+from app.models.visit import Visit
+
+templates_dir = os.path.join(os.path.dirname(__file__), "..", "templates")
+templates = Jinja2Templates(directory=templates_dir)
+
+router = APIRouter(include_in_schema=False)
+
+
+@router.get("/")
+def dashboard_page(request: Request, db: Session = Depends(get_db)):
+    """Render the primary NurseVoice clinical dashboard."""
+    patients = db.query(Patient).all()
+    recent_visits = db.query(Visit).order_by(Visit.visit_date.desc()).limit(10).all()
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={
+            "patients": patients,
+            "recent_visits": recent_visits,
+            "page_title": "Dashboard — NurseVoice"
+        }
+    )
+
+
+@router.get("/documentation")
+def documentation_page(request: Request, patient_id: int = None, db: Session = Depends(get_db)):
+    """Render the dual-mode voice documentation interface."""
+    patients = db.query(Patient).all()
+    selected_patient = None
+    if patient_id:
+        selected_patient = db.query(Patient).filter(Patient.id == patient_id).first()
+    return templates.TemplateResponse(
+        request=request,
+        name="documentation.html",
+        context={
+            "patients": patients,
+            "selected_patient": selected_patient,
+            "page_title": "Voice Documentation — NurseVoice"
+        }
+    )
+
+
+@router.get("/patient/{patient_id}/history")
+def patient_history_page(request: Request, patient_id: int, db: Session = Depends(get_db)):
+    """Render the patient timeline, past visits, and trends."""
+    patient = db.query(Patient).filter(Patient.id == patient_id).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    return templates.TemplateResponse(
+        request=request,
+        name="patient_history.html",
+        context={
+            "patient": patient,
+            "page_title": f"{patient.name} — Visit History"
+        }
+    )

@@ -1,0 +1,26 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nursevoice-web
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENV=production
+      - PORT=8000
+      - DATABASE_URL=sqlite:///./instance/nursevoice.db
+      # Optional: GEMINI_API_KEY can be passed via environment or left blank for demo fallback
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - WISPR_MCP_URL=${WISPR_MCP_URL:-https://api.wisprflow.ai/connect/mcp}
+      - WISPR_MCP_OAUTH_TOKEN=${WISPR_MCP_OAUTH_TOKEN:-}
+    volumes:
+      # Persistent SQLite database storage
+      - ./instance:/app/instance
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

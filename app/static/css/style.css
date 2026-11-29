@@ -1,0 +1,57 @@
+/* NurseVoice Custom Healthcare Styling */
+:root {
+    --color-navy: #0f2744;
+    --color-teal: #0d9488;
+    --color-teal-hover: #0f766e;
+    --color-emerald: #059669;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #1e293b;
+}
+
+.bg-navy {
+    background-color: var(--color-navy) !important;
+}
+
+.text-navy {
+    color: var(--color-navy) !important;
+}
+
+.btn-teal {
+    background-color: var(--color-teal);
+    border-color: var(--color-teal);
+    color: #ffffff;
+}
+
+.btn-teal:hover {
+    background-color: var(--color-teal-hover);
+    border-color: var(--color-teal-hover);
+    color: #ffffff;
+}
+
+.badge.bg-teal {
+    background-color: var(--color-teal) !important;
+}
+
+.text-teal {
+    color: var(--color-teal) !important;
+}
+
+.border-teal {
+    border-color: var(--color-teal) !important;
+}
+
+.tracking-tight {
+    letter-spacing: -0.025em;
+}
+
+/* Card hover animation */
+.table-hover tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+.card {
+    transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}

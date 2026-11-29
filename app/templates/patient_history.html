@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1 text-navy">{{ patient.name }} — Patient History</h3>
+                <span class="badge bg-secondary-subtle text-secondary font-monospace">{{ patient.patient_uid }}</span>
+                <span class="text-muted small ms-2">{{ patient.age }} yrs, {{ patient.gender }}</span>
+            </div>
+            <a href="/" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
+                    <h6 class="fw-bold text-navy mb-2"><i class="bi bi-clipboard-pulse text-teal me-1"></i>Clinical Conditions</h6>
+                    <ul class="list-unstyled mb-0">
+                        {% for c in patient.conditions %}
+                        <li class="small py-1 border-bottom text-muted"><i class="bi bi-dot text-teal"></i>{{ c }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
+                    <h6 class="fw-bold text-navy mb-2"><i class="bi bi-exclamation-triangle text-danger me-1"></i>Documented Allergies</h6>
+                    {% if patient.allergies %}
+                    <ul class="list-unstyled mb-0">
+                        {% for a in patient.allergies %}
+                        <li class="small py-1 text-danger"><i class="bi bi-slash-circle me-1"></i>{{ a }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="small text-muted mb-0">No known drug allergies.</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
+                    <h6 class="fw-bold text-navy mb-2"><i class="bi bi-telephone text-primary me-1"></i>Care Contacts</h6>
+                    <p class="small mb-1 text-muted"><strong>Physician:</strong> {{ patient.attending_physician or 'Not assigned' }}</p>
+                    <p class="small mb-0 text-muted"><strong>Emergency:</strong> {{ patient.emergency_contact or 'None' }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visit Timeline -->
+        <div class="card border-0 shadow-sm rounded-3 p-4">
+            <h5 class="fw-bold text-navy mb-3"><i class="bi bi-clock-history text-teal me-2"></i>Visit Timeline</h5>
+            {% if patient.visits %}
+            <div class="timeline">
+                {% for v in patient.visits %}
+                <div class="border-start border-2 border-teal ps-3 mb-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-1 text-navy">{{ v.mode | replace('_', ' ') | title }}</h6>
+                        <span class="small text-muted">{{ v.visit_date.strftime('%d %b %Y, %H:%M') }}</span>
+                    </div>
+                    <div class="small text-muted mb-2">Nurse: {{ v.nurse_name }} &bull; Status: <span class="badge bg-light text-dark border">{{ v.status | title }}</span></div>
+                    {% if v.transcript %}
+                    <p class="small bg-light p-2 rounded border text-secondary font-monospace mb-0">{{ v.transcript.raw_text[:200] }}...</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">No past visits recorded for this patient yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

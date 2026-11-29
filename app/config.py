@@ -1,0 +1,25 @@
+import os
+from typing import Optional
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    ENV: str = "development"
+    PORT: int = 8000
+    DATABASE_URL: str = "sqlite:///./instance/nursevoice.db"
+    
+    # AI Clinical Extraction (Optional - falls back to Regex engine if None)
+    GEMINI_API_KEY: Optional[str] = None
+    
+    # Wispr MCP Integration
+    WISPR_MCP_URL: str = "https://api.wisprflow.ai/connect/mcp"
+    WISPR_MCP_OAUTH_TOKEN: Optional[str] = None
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+
+settings = Settings()

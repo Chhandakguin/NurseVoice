@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Top Header & Actions -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1 text-navy">Home Healthcare Clinical Dashboard</h3>
+        <p class="text-muted mb-0 small">Manage visiting patients, document vitals via multilingual voice, and verify structured records.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/documentation?mode=quick" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 shadow-sm">
+            <i class="bi bi-mic"></i> Quick Dictation
+        </a>
+        <a href="/documentation?mode=consultation" class="btn btn-teal btn-sm text-white d-flex align-items-center gap-1 shadow-sm">
+            <i class="bi bi-soundwave"></i> Full Consultation
+        </a>
+    </div>
+</div>
+
+<!-- Metric Overview Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-semibold">Active Patients</span>
+                    <h3 class="fw-bold my-1 text-navy">{{ patients | length }}</h3>
+                    <span class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">Synthetic Profiles</span>
+                </div>
+                <div class="bg-primary-subtle p-3 rounded-circle text-primary">
+                    <i class="bi bi-people-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-semibold">Recent Visits</span>
+                    <h3 class="fw-bold my-1 text-navy">{{ recent_visits | length }}</h3>
+                    <span class="badge bg-success-subtle text-success" style="font-size: 0.7rem;">Documented</span>
+                </div>
+                <div class="bg-success-subtle p-3 rounded-circle text-success">
+                    <i class="bi bi-calendar-check-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-semibold">Voice Ingestion</span>
+                    <h5 class="fw-bold my-1 text-navy">Wispr Flow</h5>
+                    <span class="badge bg-info-subtle text-info" style="font-size: 0.7rem;">Plan A Locked</span>
+                </div>
+                <div class="bg-info-subtle p-3 rounded-circle text-info">
+                    <i class="bi bi-broadcast fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small text-uppercase fw-semibold">Clinical Safety</span>
+                    <h5 class="fw-bold my-1 text-navy">Human-in-Loop</h5>
+                    <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 0.7rem;">Universal Verification</span>
+                </div>
+                <div class="bg-warning-subtle p-3 rounded-circle text-warning-emphasis">
+                    <i class="bi bi-shield-check fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Row: Patient Directory & Recent Visits -->
+<div class="row g-4">
+    <!-- Patient Directory -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-navy">
+                    <i class="bi bi-person-lines-fill me-2 text-teal"></i>Patient Directory
+                </h5>
+                <span class="text-muted small">Select a patient to start voice documentation</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small text-uppercase">
+                        <tr>
+                            <th class="ps-3">Patient</th>
+                            <th>Demographics</th>
+                            <th>Clinical Conditions</th>
+                            <th>Allergies</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in patients %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-bold text-navy">{{ p.name }}</div>
+                                <span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.7rem;">{{ p.patient_uid }}</span>
+                            </td>
+                            <td class="small">
+                                <div>{{ p.age }} yrs, {{ p.gender }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;"><i class="bi bi-geo-alt"></i> {{ p.address }}</div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for c in p.conditions %}
+                                    <span class="badge bg-light text-dark border text-wrap small">{{ c }}</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td>
+                                {% if p.allergies %}
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for a in p.allergies %}
+                                    <span class="badge bg-danger-subtle text-danger small"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ a }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <span class="text-muted small">None known</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/documentation?patient_id={{ p.id }}" class="btn btn-teal btn-sm text-white shadow-sm">
+                                    <i class="bi bi-mic-fill me-1"></i> Document
+                                </a>
+                                <a href="/patient/{{ p.id }}/history" class="btn btn-outline-secondary btn-sm ms-1" title="View History">
+                                    <i class="bi bi-clock-history"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                No synthetic patients loaded. Please run seeding script.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Visit Sessions -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-navy">
+                    <i class="bi bi-clock-history me-2 text-teal"></i>Recent Visits
+                </h5>
+                <span class="badge bg-light text-secondary border">{{ recent_visits | length }}</span>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_visits %}
+                <ul class="list-group list-group-flush">
+                    {% for v in recent_visits %}
+                    <li class="list-group-item p-3 d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-semibold text-navy">{{ v.patient.name }}</div>
+                            <div class="text-muted small">
+                                <i class="bi bi-calendar3 me-1"></i>{{ v.visit_date.strftime('%d %b %Y, %H:%M') }}
+                            </div>
+                            <div class="mt-1">
+                                <span class="badge bg-light text-secondary border small">{{ v.mode | replace('_', ' ') | title }}</span>
+                                {% if v.status == 'verified' or v.status == 'finalized' %}
+                                <span class="badge bg-success-subtle text-success small">Verified</span>
+                                {% else %}
+                                <span class="badge bg-warning-subtle text-warning-emphasis small">{{ v.status | title }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <a href="/patient/{{ v.patient_id }}/history" class="btn btn-sm btn-outline-primary">
+                            View
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-journal-medical fs-1 text-secondary opacity-50 mb-2"></i>
+                    <p class="mb-2">No visit sessions recorded yet.</p>
+                    <a href="/documentation" class="btn btn-sm btn-teal text-white">Record First Visit</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

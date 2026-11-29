@@ -1,0 +1,62 @@
+[
+  {
+    "patient_uid": "SYN-PAT-101",
+    "name": "Ramesh Sharma",
+    "age": 72,
+    "gender": "Male",
+    "phone": "+91 98101 23456",
+    "address": "B-42, Sector 15, Rohini, New Delhi",
+    "conditions": ["Type 2 Diabetes Mellitus", "Hypertension", "Diabetic Foot Ulcer (Right Foot)"],
+    "allergies": ["Penicillin"],
+    "attending_physician": "Dr. V. K. Gupta (Endocrinology)",
+    "emergency_contact": "Alok Sharma (Son) - +91 98101 65432"
+  },
+  {
+    "patient_uid": "SYN-PAT-102",
+    "name": "Maya Banerjee",
+    "age": 68,
+    "gender": "Female",
+    "phone": "+91 98300 87654",
+    "address": "Flat 3B, Lake View Enclave, Salt Lake Sector 2, Kolkata",
+    "conditions": ["Chronic Bronchitis", "Essential Hypertension", "Mild Bronchial Asthma"],
+    "allergies": ["Sulfa Drugs", "Aspirin"],
+    "attending_physician": "Dr. Subhashish Sengupta (Pulmonology)",
+    "emergency_contact": "Debashis Banerjee (Son) - +91 98300 11223"
+  },
+  {
+    "patient_uid": "SYN-PAT-103",
+    "name": "Kavita Krishnan",
+    "age": 81,
+    "gender": "Female",
+    "phone": "+91 94440 98765",
+    "address": "12/4, 4th Cross Road, Indira Nagar, Bengaluru",
+    "conditions": ["Post-Operative Right Hip Replacement", "Urinary Retention (Indwelling Foley Catheter)", "Osteoporosis"],
+    "allergies": ["None Known"],
+    "attending_physician": "Dr. R. Ramanathan (Orthopedics)",
+    "emergency_contact": "Lakshmi Krishnan (Daughter) - +91 94440 54321"
+  },
+  {
+    "patient_uid": "SYN-PAT-104",
+    "name": "Mohammad Rafiq",
+    "age": 64,
+    "gender": "Male",
+    "phone": "+91 98220 54321",
+    "address": "House 18, Gulshan Colony, Aurangabad",
+    "conditions": ["Ischemic Stroke Recovery (Right-Sided Hemiparesis)", "Dysphagia", "Hypertension"],
+    "allergies": ["Ibuprofen / NSAIDs"],
+    "attending_physician": "Dr. Farooq Qureshi (Neurology)",
+    "emergency_contact": "Zainab Rafiq (Wife) - +91 98220 12345"
+  },
+  {
+    "patient_uid": "SYN-PAT-105",
+    "name": "Sunita Deshmukh",
+    "age": 58,
+    "gender": "Female",
+    "phone": "+91 97654 32109",
+    "address": "204, Shanti Heights, Model Colony, Shivajinagar, Pune",
+    "conditions": ["Chronic Kidney Disease Stage 3b", "Systemic Hypertension", "Secondary Anemia"],
+    "allergies": ["Ciprofloxacin"],
+    "attending_physician": "Dr. Anand Joshi (Nephrology)",
+    "emergency_contact": "Vikram Deshmukh (Husband) - +91 97654 99887"
+  }
+]

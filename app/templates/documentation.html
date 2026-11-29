@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1 text-navy">Clinical Documentation Session</h3>
+                <p class="text-muted mb-0 small">Record post-visit nursing observations or capture a full consultation.</p>
+            </div>
+            <a href="/" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3 p-4">
+            <h5 class="fw-bold text-navy mb-3">
+                <i class="bi bi-mic text-teal me-2"></i>Select Patient & Voice Mode
+            </h5>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-muted">Active Patient</label>
+                    <select class="form-select" id="patientSelect">
+                        <option value="">-- Choose Patient --</option>
+                        {% for p in patients %}
+                        <option value="{{ p.id }}" {% if selected_patient and selected_patient.id == p.id %}selected{% endif %}>
+                            {{ p.name }} ({{ p.patient_uid }}) — {{ p.conditions | join(', ') }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-muted">Documentation Mode</label>
+                    <select class="form-select" id="modeSelect">
+                        <option value="quick_dictation">Mode 1: Quick Dictation (Post-Visit Observations)</option>
+                        <option value="full_consultation">Mode 2: Full Consultation (Bedside Dialogue)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Notice for Phase 2 implementation -->
+            <div class="alert alert-info d-flex align-items-center gap-2 mb-0">
+                <i class="bi bi-info-circle-fill fs-5"></i>
+                <div>
+                    <strong>Phase 1 Scaffolding Complete:</strong> Full interactive microphone dictation, Wispr Notetaker transcript import, and Web Speech API will be rendered in Phase 2.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
