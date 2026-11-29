@@ -61,3 +61,25 @@ def patient_history_page(request: Request, patient_id: int, db: Session = Depend
             "page_title": f"{patient.name} — Visit History"
         }
     )
+
+
+@router.get("/visit/{visit_id}/extraction")
+def visit_extraction_preview_page(request: Request, visit_id: int, db: Session = Depends(get_db)):
+    """Render the clinical extraction preview with field evidence and ambiguity flags."""
+    visit = db.query(Visit).filter(Visit.id == visit_id).first()
+    if not visit:
+        raise HTTPException(status_code=404, detail="Visit not found")
+    
+    record = visit.clinical_record
+    if not record:
+        raise HTTPException(status_code=404, detail="Clinical record has not been extracted for this visit yet.")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="extraction_preview.html",
+        context={
+            "visit": visit,
+            "record": record,
+            "page_title": f"Visit #{visit.id} Extraction Preview — NurseVoice"
+        }
+    )

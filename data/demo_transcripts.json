@@ -116,6 +116,68 @@
           "text": "Completed routine home nursing visit for patient Kavita Krishnan. Vitals recorded: Blood pressure 124 over 80 mmHg, pulse 76 beats per minute, oxygen saturation 98% on room air, temperature 98.2 Fahrenheit. Foley catheter bag emptied, 450 mL clear yellow urine output observed, no sediment or hematuria. Perineal hygiene care completed. No new medications administered during visit. Instructed patient to maintain daily fluid intake of 2 liters. Next catheter change scheduled for Thursday."
         }
       ]
+    },
+    {
+      "id": "DEMO-TX-004",
+      "external_meeting_id": "notetaker-meet-5510294",
+      "title": "Home Visit: Stroke Rehabilitation & Dysphagia Review",
+      "patient_uid": "SYN-PAT-104",
+      "patient_name": "Mohammad Rafiq",
+      "language": "hi-IN / en-IN (Hinglish)",
+      "source": "wispr_notetaker",
+      "duration_seconds": 210,
+      "raw_text": "Speaker 1: Adaab Rafiq sahab, aaj right side movement kaisa hai? Speaker 2: Adaab sister. Haath mein thoda stiffness hai lekin chalne mein behtar lag raha hai. Speaker 1: Pehle vitals check karte hain. Blood pressure 134 by 82 mmHg, pulse rate 74 bpm, oxygen 98% room air pe, temperature 98.0 F normal hai. Passive range of motion exercises for right upper extremity complete kar diye hain. Khana khane ke time choking ya coughing to nahi hui? Speaker 2: Nahi sister, soft diet mein aasan hai. Speaker 1: Bahut achha. Thickened fluids continue karna hai. Routine follow-up next Tuesday.",
+      "speaker_segments": [
+        {
+          "speaker_raw": "Speaker 1",
+          "timestamp_start": "00:00:01",
+          "timestamp_end": "00:00:45",
+          "text": "Adaab Rafiq sahab, aaj right side movement kaisa hai?"
+        },
+        {
+          "speaker_raw": "Speaker 2",
+          "timestamp_start": "00:00:46",
+          "timestamp_end": "00:01:10",
+          "text": "Adaab sister. Haath mein thoda stiffness hai lekin chalne mein behtar lag raha hai."
+        },
+        {
+          "speaker_raw": "Speaker 1",
+          "timestamp_start": "00:01:11",
+          "timestamp_end": "00:02:10",
+          "text": "Pehle vitals check karte hain. Blood pressure 134 by 82 mmHg, pulse rate 74 bpm, oxygen 98% room air pe, temperature 98.0 F normal hai. Passive range of motion exercises for right upper extremity complete kar diye hain. Khana khane ke time choking ya coughing to nahi hui?"
+        }
+      ]
+    },
+    {
+      "id": "DEMO-TX-005",
+      "external_meeting_id": "notetaker-meet-6619082",
+      "title": "Home Visit: CKD Anemia Review & Subcutaneous Injection",
+      "patient_uid": "SYN-PAT-105",
+      "patient_name": "Sunita Deshmukh",
+      "language": "en-IN / hi-IN",
+      "source": "wispr_notetaker",
+      "duration_seconds": 180,
+      "raw_text": "Speaker 1: Good morning Sunita ji. How are you feeling today? Any fatigue or dizziness? Speaker 2: Good morning. Thoda weak lag raha hai. Speaker 1: Let me check vitals first. Blood pressure is 142 by 88 mmHg. Pulse is 80 beats per minute. SpO2 is 97% on ambient air. Temperature is 98.6 F. Administering Erythropoietin 4000 units subcutaneous injection in left abdominal wall. Injection site clean, no bleeding or hematoma. Drink water regularly and report any headache.",
+      "speaker_segments": [
+        {
+          "speaker_raw": "Speaker 1",
+          "timestamp_start": "00:00:01",
+          "timestamp_end": "00:00:40",
+          "text": "Good morning Sunita ji. How are you feeling today? Any fatigue or dizziness?"
+        },
+        {
+          "speaker_raw": "Speaker 2",
+          "timestamp_start": "00:00:41",
+          "timestamp_end": "00:01:00",
+          "text": "Good morning. Thoda weak lag raha hai."
+        },
+        {
+          "speaker_raw": "Speaker 1",
+          "timestamp_start": "00:01:01",
+          "timestamp_end": "00:02:50",
+          "text": "Let me check vitals first. Blood pressure is 142 by 88 mmHg. Pulse is 80 beats per minute. SpO2 is 97% on ambient air. Temperature is 98.6 F. Administering Erythropoietin 4000 units subcutaneous injection in left abdominal wall. Injection site clean, no bleeding or hematoma. Drink water regularly and report any headache."
+        }
+      ]
     }
   ]
 }

@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     
     # AI Clinical Extraction (Optional - falls back to Regex engine if None)
     GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    EXTRACTION_TIMEOUT_SECONDS: float = 15.0
     
     # Wispr MCP Integration
     WISPR_MCP_URL: str = "https://api.wisprflow.ai/connect/mcp"

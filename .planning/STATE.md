@@ -2,10 +2,10 @@
 
 **Project:** NurseVoice — Multilingual Voice-First Nursing Documentation Assistant  
 **Workspace:** `India Runs On Voice`  
-**Current Milestone:** Phase 2 Complete — Ready for Phase 3  
-**Current Phase:** Phase 3 (Pending)  
-**Status:** Phase 2 (Consent Gate, Clinical UI System & Dual Voice Ingestion) Fully Completed & Verified; 20/20 Pytest Tests Passing; Zero-Key Docker Verified  
-**Last Updated:** 2026-11-29T23:10:00+05:30  
+**Current Milestone:** Phase 3 Complete — Ready for Phase 4  
+**Current Phase:** Phase 4 (Pending)  
+**Status:** Phase 3 (Multilingual Clinical Extraction & Ambiguity Flagging) Completed & Fully Verified; 31/31 Pytest Tests Passing  
+**Last Updated:** 2026-11-30T00:17:00+05:30  
 
 ---
 
@@ -15,19 +15,19 @@
 |-------|-------------|--------|
 | **Phase 0** | Wispr Remote MCP Interactive OAuth & Transcript Spike | ✅ **PLAN A LOCKED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/00-wispr-mcp-spike/OUTCOME.md)) |
 | **Phase 1** | FastAPI Scaffolding, 6-Table Schema & Docker | ✅ **COMPLETED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/01-fastapi-scaffolding-docker/OUTCOME.md)) |
-| **Phase 2** | Consent Gate, Frontend & Dual Voice Ingestion | ✅ **COMPLETED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/02-consent-frontend-voice-ingestion/OUTCOME.md)) |
-| **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ⏳ Ready to Plan (`/gsd-plan-phase 3`) |
-| **Phase 4** | Universal Verification & Conversational Corrections | ⏳ Pending |
+| **Phase 2** | Consent Gate, Frontend & Dual Voice Ingestion | ✅ **COMPLETED & REDESIGNED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/02-consent-frontend-voice-ingestion/OUTCOME.md)) |
+| **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ✅ **COMPLETED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/03-multilingual-extraction-ambiguity/OUTCOME.md)) |
+| **Phase 4** | Universal Verification & Conversational Corrections | ⏳ Ready to Plan (`/gsd-plan-phase 4`) |
 | **Phase 5** | Patient History, Handover & PDF Generation | ⏳ Pending |
 | **Phase 6** | E2E Testing, Demo Video & Submission Readiness | ⏳ Pending |
 
 ---
 
-## Phase 2 Verified Deliverables
+## Phase 3 Verified Deliverables
 
-- **Clinical Design System (`docs/design/SKILL.md` Part B):** Geist Sans/Mono typography, Phosphor icons, Clinical Navy & Medical Teal palette, exact B2 spacing tokens, and nested radii formula.
-- **Mandatory Patient Consent Gate:** Enforced both on frontend UI and backend API (`/api/visits`, `/api/transcripts/import`, `/api/wispr/import-consultation`).
-- **Mode 1 (Quick Dictation):** High-visibility Wispr Flow dictation target textarea + functional in-browser Web Speech API fallback (`en-IN`, `hi-IN`, `bn-IN`) with live timer and audio waveform indicator.
-- **Mode 2 (Full Consultation):** Wispr MCP runtime retrieval service, manual diarization file upload & paste parser, and one-click synthetic scenario loader.
-- **Privacy & Diarization Integrity:** Verbatim preservation of raw speaker labels (`Speaker 1`, `Speaker 2`) and timestamps; no invented clinical facts.
-- **Zero-Key Compatibility:** Docker container boots and functions in demo mode without any `.env` file or API keys.
+- **Dual Clinical Extraction Engine:** Configurable Gemini model (`gemini-2.5-flash`) with bounded timeouts + robust deterministic regex fallback demo engine for offline, zero-key hackathon execution.
+- **Evidence Traceability:** Every vital, symptom, procedure, and medication links to exact verbatim transcript substrings, preserving raw speaker labels (`Speaker 1`, `Speaker 2`) and timestamps.
+- **Clinical Safety Guardrails:** Configurable review thresholds flag biological extremes for nurse review (no "normal/safe" claims); flags missing units and unstated glucose context; detects omitted standard vitals.
+- **Medication Separation:** Administered medications strictly partitioned from patient home instructions.
+- **Record Immutability & Revisions:** Finalized visits return HTTP 409; re-extractions increment revision, reset verification status to `unverified`, and log audit events.
+- **Clinical Extraction Preview UI:** `app/templates/extraction_preview.html` with Geist/Phosphor design tokens, evidence quotes, ambiguity alerts, and care tasks.

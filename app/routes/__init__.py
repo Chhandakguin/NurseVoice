@@ -3,6 +3,7 @@ from app.routes.patients import router as patients_router
 from app.routes.visits import router as visits_router
 from app.routes.transcripts import router as transcripts_router
 from app.routes.wispr import router as wispr_router
+from app.routes.extraction import router as extraction_router
 
 __all__ = [
     "pages_router",
@@ -10,4 +11,5 @@ __all__ = [
     "visits_router",
     "transcripts_router",
     "wispr_router",
+    "extraction_router",
 ]

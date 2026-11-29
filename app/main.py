@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import init_db, get_db
-from app.routes import pages_router, patients_router, visits_router, transcripts_router, wispr_router
+from app.routes import pages_router, patients_router, visits_router, transcripts_router, wispr_router, extraction_router
 from scripts.seed_database import seed_patients
 
 
@@ -54,6 +54,7 @@ app.include_router(patients_router)
 app.include_router(visits_router)
 app.include_router(transcripts_router)
 app.include_router(wispr_router)
+app.include_router(extraction_router)
 
 
 @app.get("/health", tags=["System"])

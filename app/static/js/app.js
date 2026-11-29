@@ -386,10 +386,20 @@ const NurseVoice = (function () {
           throw new Error("Failed to save transcript draft.");
         }
 
-        showFeedbackAlert(`Draft transcript saved for Visit #${visitData.id}. Ready for Phase 3 clinical entity extraction.`, "success");
-        setTimeout(function () {
-          window.location.href = `/patient/${patientId}/history`;
-        }, 1500);
+        // Step 3: Trigger Clinical Extraction immediately
+        submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Extracting Vitals...`;
+        const extractRes = await fetch(`/api/visits/${visitData.id}/extract`, { method: "POST" });
+        if (extractRes.ok) {
+          showFeedbackAlert(`Observations saved and clinical vitals extracted! Redirecting to review...`, "success");
+          setTimeout(function () {
+            window.location.href = `/visit/${visitData.id}/extraction`;
+          }, 1200);
+        } else {
+          showFeedbackAlert(`Draft transcript saved for Visit #${visitData.id}.`, "success");
+          setTimeout(function () {
+            window.location.href = `/patient/${patientId}/history`;
+          }, 1500);
+        }
 
       } catch (err) {
         showFeedbackAlert(err.message, "danger");
@@ -712,10 +722,20 @@ const NurseVoice = (function () {
         throw new Error(err.detail || "Failed to import consultation transcript.");
       }
 
-      showFeedbackAlert(`Consultation transcript draft saved for Visit #${visitData.id}. Ready for Phase 3 clinical extraction.`, "success");
-      setTimeout(function () {
-        window.location.href = `/patient/${patientId}/history`;
-      }, 1500);
+      // Step 3: Trigger Clinical Extraction on imported consultation
+      importBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Extracting Clinical Entities...`;
+      const extractRes = await fetch(`/api/visits/${visitData.id}/extract`, { method: "POST" });
+      if (extractRes.ok) {
+        showFeedbackAlert(`Consultation imported & clinical entities extracted! Redirecting to review...`, "success");
+        setTimeout(function () {
+          window.location.href = `/visit/${visitData.id}/extraction`;
+        }, 1200);
+      } else {
+        showFeedbackAlert(`Consultation transcript draft saved for Visit #${visitData.id}.`, "success");
+        setTimeout(function () {
+          window.location.href = `/patient/${patientId}/history`;
+        }, 1500);
+      }
 
     } catch (err) {
       showFeedbackAlert(err.message, "danger");
