@@ -3,9 +3,9 @@
 **Project:** NurseVoice (Voice-First Nursing Documentation Assistant)  
 **Workspace:** `India Runs On Voice`  
 **Current Milestone:** Phase 1 — FastAPI Scaffolding, 6-Table Schema & Docker  
-**Current Phase:** Phase 1 (Ready)  
-**Status:** Phase 0 (Remote Wispr MCP Feasibility Spike) Verified; Plan B Activated; Ready for Phase 1  
-**Last Updated:** 2026-11-29T20:42:58+05:30  
+**Current Phase:** Phase 1 (Planned)  
+**Status:** Phase 1 Plan Created (`.planning/phases/01-fastapi-scaffolding-docker/PLAN.md`)  
+**Last Updated:** 2026-11-29T21:45:45+05:30  
 
 ---
 
@@ -13,8 +13,8 @@
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| **Phase 0** | Pre-Phase 1 Wispr MCP Feasibility Spike (30 min) | ✅ Verified ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/00-wispr-mcp-spike/OUTCOME.md)) |
-| **Phase 1** | FastAPI Scaffolding, 6-Table Schema & Docker | ⏳ Pending (`/gsd-plan-phase 1`) |
+| **Phase 0** | Wispr Remote MCP Interactive OAuth & Transcript Spike | ✅ **PLAN A LOCKED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/00-wispr-mcp-spike/OUTCOME.md)) |
+| **Phase 1** | FastAPI Scaffolding, 6-Table Schema & Docker | 📋 Planned (`/gsd-execute-phase 1`) |
 | **Phase 2** | Consent Gate, Frontend & Dual Voice Ingestion | ⏳ Pending |
 | **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ⏳ Pending |
 | **Phase 4** | Universal Verification & Conversational Voice Corrections | ⏳ Pending |
@@ -23,22 +23,17 @@
 
 ---
 
-## Phase 0 Remote Probe Findings & Decisions
+## Active Plan & Implementation Precautions
 
-- **Remote MCP Endpoint:** `https://api.wisprflow.ai/connect/mcp` (Streamable HTTP, Uvicorn server).
-- **OAuth Server:** `https://mcp-auth.wisprflow.com` (Scopes: `openid`, `offline_access`; Bearer in Header).
-- **Decision:** Plan B locked as primary ingestion path (live transcript retrieval requires user interactive OAuth session).
-- **Consultation Ingestion Strategy:**
-  - Mode 1: Wispr Flow dictation into textarea (+ browser Web Speech fallback).
-  - Mode 2: Manual import of Wispr Notetaker transcripts (copy-paste / text file upload) + verified synthetic dialogues.
-  - Live MCP client service in `app/services/wispr_mcp.py` remains available for dynamic bearer tokens via `WISPR_MCP_OAUTH_TOKEN`.
-- **Synthetic Dataset Cleaned:**
-  - Unsupported annotations stripped from `data/demo_transcripts.json`.
-  - Raw speaker labels (`Speaker 1`, `Speaker 2`) preserved.
-  - Dialogues strictly distinguish between **administered medications** (given by nurse during visit) and **medication instructions** (advice given to patient to take independently later).
+- **Plan:** [`.planning/phases/01-fastapi-scaffolding-docker/PLAN.md`](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/01-fastapi-scaffolding-docker/PLAN.md)
+- **Security Guardrail:** `.wispr_token.json` and `.wispr_client.json` strictly excluded via `.gitignore` and `.dockerignore`.
+- **Privacy Guardrail:** 100% synthetic patient records only (`SYN-PAT-101` to `SYN-PAT-105`). No personal names or meeting IDs in docs or seeds.
+- **Retrieval Guardrail:** Wispr client will use explicit `search_meetings` and `get_meeting` tool calls without dynamic name guessing.
+- **Clinical Accuracy Guardrail:** Raw speaker labels preserved; inferred roles kept distinct; meeting timestamps maintained without inventing fake sentence timestamps; administered medications distinguished from medication instructions.
+- **Docker Environment:** Verified Docker Desktop (v29.9.3) and Compose (v5.7.1) active via WSL 2.
 
 ---
 
 ## Next Step
 
-Run `/gsd-plan-phase 1` to plan and execute Phase 1: FastAPI Scaffolding, 6-Table Schema & Docker.
+Run `/gsd-execute-phase 1` to execute Phase 1: FastAPI Scaffolding, 6-Table Schema & Docker.

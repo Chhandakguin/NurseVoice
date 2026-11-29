@@ -1,0 +1,33 @@
+# Environment & Secrets (Plaintext Tokens - Must Never Enter Docker Images)
+.wispr_token.json
+.wispr_client.json
+.env
+*.env
+!.env.example
+
+# Git
+.git/
+.gitignore
+
+# Python Virtual Environments & Cache
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite databases (prevent baking local DB into image)
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
