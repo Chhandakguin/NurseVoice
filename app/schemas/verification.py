@@ -32,6 +32,10 @@ class CorrectionApplyPayload(BaseModel):
     preview_confirmed: bool = Field(True, description="Nurse affirmative confirmation of previewed change")
 
 
+class CareTaskCompletePayload(BaseModel):
+    expected_revision: int = Field(..., description="Current record revision for atomic concurrency check")
+
+
 class FinalizePayload(BaseModel):
     expected_revision: int = Field(..., description="Affirmative confirmation of exact current revision")
     nurse_notes: Optional[str] = Field(None, description="Closing summary notes")

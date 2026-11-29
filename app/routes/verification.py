@@ -10,6 +10,7 @@ Provides:
 6. POST /api/visits/{id}/finalize: Enforce verification gateway, actual item-level verification, and lock finalized record.
 """
 
+import hashlib
 import logging
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Tuple
@@ -29,6 +30,7 @@ from app.schemas.verification import (
     ClarificationPayload,
     CorrectionPreviewPayload,
     CorrectionApplyPayload,
+    CareTaskCompletePayload,
     FinalizePayload
 )
 from app.services.correction_parser import (
@@ -39,6 +41,64 @@ from app.services.clinical_rules import evaluate_vitals_thresholds, evaluate_uni
 
 logger = logging.getLogger("nursevoice.verification")
 router = APIRouter(prefix="/api/visits", tags=["Clinical Verification"])
+
+SUPPORTED_CLARIFICATION_FIELDS = {
+    "pulse": {"kind": "number", "field": "pulse", "flag_fields": ["pulse"]},
+    "temperature": {"kind": "number", "field": "temperature", "flag_fields": ["temperature"]},
+    "spo2": {"kind": "number", "field": "spo2", "flag_fields": ["spo2"]},
+    "blood_glucose": {"kind": "number", "field": "blood_glucose", "flag_fields": ["blood_glucose"]},
+    "respiratory_rate": {"kind": "number", "field": "respiratory_rate", "flag_fields": ["respiratory_rate"]},
+    "systolic_bp": {"kind": "integer", "field": "systolic_bp", "flag_fields": ["systolic_bp", "blood_pressure"]},
+    "diastolic_bp": {"kind": "integer", "field": "diastolic_bp", "flag_fields": ["diastolic_bp", "blood_pressure"]},
+    "glucose_context": {"kind": "glucose_context", "field": "glucose_context", "flag_fields": ["glucose_context"]},
+    "temperature_unit": {"kind": "temperature_unit", "field": None, "flag_fields": ["temperature_unit", "temperature"]},
+    "glucose_unit": {"kind": "glucose_unit", "field": None, "flag_fields": ["glucose_unit", "blood_glucose"]},
+    "blood_pressure": {"kind": "blood_pressure", "field": None, "flag_fields": ["blood_pressure", "systolic_bp", "diastolic_bp"]}
+}
+
+
+def _preview_signature(visit_id: int, revision: int, command_text: str, preview: CorrectionPreviewResult) -> str:
+    serial = f"{visit_id}|{revision}|{command_text.strip()}|{preview.target_field}|{preview.action}|{preview.target_category}|{preview.proposed_value}|{preview.current_value}"
+    return hashlib.sha256(serial.encode("utf-8")).hexdigest()
+
+
+def _clear_matching_flags(record: ClinicalRecord, field_names: List[str]):
+    names = {name.lower() for name in field_names}
+    record.flagged_ambiguities = [
+        f for f in (record.flagged_ambiguities or [])
+        if (f.get("field") or "").lower() not in names
+    ]
+    flag_modified(record, "flagged_ambiguities")
+
+
+def _reset_record_verification_state(record: ClinicalRecord, care_tasks: List[CareTask]):
+    record.verification_status = "unverified"
+    record.confirmed_by_nurse = False
+    record.verified_vitals = {}
+    flag_modified(record, "verified_vitals")
+
+    for s in record.symptoms or []:
+        s["verified"] = False
+    flag_modified(record, "symptoms")
+
+    for o in record.observations or []:
+        o["verified"] = False
+    flag_modified(record, "observations")
+
+    for p in record.procedures or []:
+        p["verified"] = False
+    flag_modified(record, "procedures")
+
+    for m in record.medications_administered or []:
+        m["verified"] = False
+    flag_modified(record, "medications_administered")
+
+    for mi in record.medication_instructions or []:
+        mi["verified"] = False
+    flag_modified(record, "medication_instructions")
+
+    for ct in care_tasks:
+        ct.is_verified = False
 
 
 def _get_active_record_or_fail(visit_id: int, db: Session, expected_rev: int) -> Tuple[Visit, ClinicalRecord]:
@@ -326,6 +386,23 @@ def preview_conversational_correction(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=preview.explanation
         )
+    signature = _preview_signature(visit_id, record.record_revision, payload.command_text, preview)
+    corr_ev = dict(record.correction_evidence or {})
+    corr_ev["pending_preview"] = {
+        "visit_id": visit_id,
+        "revision": record.record_revision,
+        "command_text": payload.command_text.strip(),
+        "target_field": preview.target_field,
+        "action": preview.action,
+        "target_category": preview.target_category,
+        "proposed_value": preview.proposed_value,
+        "current_value": preview.current_value,
+        "signature": signature,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    record.correction_evidence = corr_ev
+    flag_modified(record, "correction_evidence")
+    db.commit()
     return preview
 
 
@@ -354,38 +431,29 @@ def apply_conversational_correction(
     if not preview.is_valid:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=preview.explanation)
 
+    pending_preview = (record.correction_evidence or {}).get("pending_preview")
+    expected_signature = _preview_signature(visit_id, record.record_revision, payload.command_text, preview)
+    if not pending_preview:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Clinical correction apply failed: no valid preview is bound to this visit, revision, command, and proposed change."
+        )
+    if (
+        pending_preview.get("visit_id") != visit_id
+        or pending_preview.get("revision") != record.record_revision
+        or pending_preview.get("command_text") != payload.command_text.strip()
+        or pending_preview.get("signature") != expected_signature
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Clinical correction apply failed: preview does not match the current visit, revision, command, or proposed change."
+        )
+
     new_rev = record.record_revision + 1
     record.record_revision = new_rev
 
-    # Reset all verification flags immediately
-    record.verification_status = "unverified"
-    record.confirmed_by_nurse = False
-    record.verified_vitals = {}
-    flag_modified(record, "verified_vitals")
-
-    for s in record.symptoms or []:
-        s["verified"] = False
-    flag_modified(record, "symptoms")
-
-    for o in record.observations or []:
-        o["verified"] = False
-    flag_modified(record, "observations")
-
-    for p in record.procedures or []:
-        p["verified"] = False
-    flag_modified(record, "procedures")
-
-    for m in record.medications_administered or []:
-        m["verified"] = False
-    flag_modified(record, "medications_administered")
-
-    for mi in record.medication_instructions or []:
-        mi["verified"] = False
-    flag_modified(record, "medication_instructions")
-
     care_tasks = db.query(CareTask).filter(CareTask.visit_id == visit_id).all()
-    for ct in care_tasks:
-        ct.is_verified = False
+    _reset_record_verification_state(record, care_tasks)
 
     # Apply parsed change
     prev_val = getattr(record, preview.target_field, None)
@@ -431,10 +499,12 @@ def apply_conversational_correction(
 
     # Store separate Nurse Correction Evidence (Preserves original field_evidence intact)
     corr_ev = dict(record.correction_evidence or {})
+    corr_ev.pop("pending_preview", None)
     corr_ev[preview.target_field] = {
         "corrected_value": preview.proposed_value,
         "previous_value": prev_val,
         "command_text": payload.command_text,
+        "excerpt": payload.command_text,
         "revision": new_rev,
         "source": "nurse_correction",
         "timestamp": datetime.now(timezone.utc).isoformat()
@@ -500,6 +570,13 @@ def clarify_missing_or_ambiguous_field(
     visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
     field = payload.field
 
+    spec = SUPPORTED_CLARIFICATION_FIELDS.get(field)
+    if not spec:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported clarification field '{field}'."
+        )
+
     if payload.not_measured:
         if not payload.clinical_rationale or not payload.clinical_rationale.strip():
             raise HTTPException(
@@ -507,8 +584,12 @@ def clarify_missing_or_ambiguous_field(
                 detail="A clinical rationale is strictly required when marking a field as 'Not Measured'."
             )
         # Remove from missing fields; annotate rationale
-        missing = [m for m in record.missing_fields or [] if field not in m]
+        missing = [m for m in record.missing_fields or [] if m != field]
         record.missing_fields = missing
+        not_measured = dict(getattr(record, "not_measured_fields", {}) or {})
+        not_measured[field] = True
+        setattr(record, "not_measured_fields", not_measured)
+        flag_modified(record, "not_measured_fields")
         obs = list(record.observations or [])
         obs.append({
             "text": f"{field.replace('_', ' ').title()} not measured during visit: {payload.clinical_rationale.strip()}.",
@@ -518,8 +599,7 @@ def clarify_missing_or_ambiguous_field(
         record.observations = obs
         flag_modified(record, "observations")
         flag_modified(record, "missing_fields")
-        record.flagged_ambiguities = [f for f in record.flagged_ambiguities or [] if field not in f.get("field", "")]
-        flag_modified(record, "flagged_ambiguities")
+        _clear_matching_flags(record, spec["flag_fields"])
     else:
         if not payload.value or not str(payload.value).strip():
             raise HTTPException(
@@ -528,8 +608,13 @@ def clarify_missing_or_ambiguous_field(
             )
         val_str = str(payload.value).strip()
         val_lower = val_str.lower()
+        not_measured = dict(getattr(record, "not_measured_fields", {}) or {})
+        if field in not_measured:
+            del not_measured[field]
+            setattr(record, "not_measured_fields", not_measured)
+            flag_modified(record, "not_measured_fields")
 
-        if "context" in field.lower() or ("glucose" in field.lower() and "unit" not in field.lower() and val_lower in ["fasting", "postprandial", "random", "pp", "invalid"]):
+        if spec["kind"] == "glucose_context":
             if val_lower not in ["fasting", "postprandial", "random", "pp"]:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
@@ -540,10 +625,9 @@ def clarify_missing_or_ambiguous_field(
             elif val_lower in ["postprandial", "pp"]:
                 record.glucose_context = "Postprandial"
             elif val_lower == "random":
-                # Verification Integrity: Random remains Random, NOT Postprandial!
                 record.glucose_context = "Random"
 
-        elif "temp" in field.lower() and "unit" in field.lower():
+        elif spec["kind"] == "temperature_unit":
             units = dict(record.measurement_units or {})
             if val_lower in ["°f", "fahrenheit", "f"]:
                 units["temperature"] = "°F"
@@ -557,7 +641,7 @@ def clarify_missing_or_ambiguous_field(
             record.measurement_units = units
             flag_modified(record, "measurement_units")
 
-        elif "glucose" in field.lower() and "unit" in field.lower():
+        elif spec["kind"] == "glucose_unit":
             units = dict(record.measurement_units or {})
             if val_lower == "mg/dl":
                 units["glucose"] = "mg/dL"
@@ -571,28 +655,37 @@ def clarify_missing_or_ambiguous_field(
             record.measurement_units = units
             flag_modified(record, "measurement_units")
 
+        elif spec["kind"] == "blood_pressure":
+            bp_match = None
+            import re
+            bp_match = re.match(r"^\s*(\d{2,3})\s*(?:/|by|over|-)+\s*(\d{2,3})\s*$", val_str, re.IGNORECASE)
+            if not bp_match:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Blood pressure clarification must be formatted as systolic/diastolic."
+                )
+            record.systolic_bp = int(bp_match.group(1))
+            record.diastolic_bp = int(bp_match.group(2))
+
         else:
-            # Numeric vital sign clarification
             try:
                 num_val = float(val_str)
-                setattr(record, field, num_val)
+                if spec["kind"] == "integer":
+                    num_val = int(num_val)
+                setattr(record, spec["field"], num_val)
             except (ValueError, TypeError):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Invalid value '{val_str}' for clinical field '{field}'."
                 )
 
-        # Clear resolved ambiguity
-        record.flagged_ambiguities = [f for f in record.flagged_ambiguities or [] if field not in f.get("field", "")]
-        flag_modified(record, "flagged_ambiguities")
+        _clear_matching_flags(record, spec["flag_fields"])
 
     # Increment revision and reset verification upon clarification mutation
     new_rev = record.record_revision + 1
     record.record_revision = new_rev
-    record.verification_status = "unverified"
-    record.confirmed_by_nurse = False
-    record.verified_vitals = {}
-    flag_modified(record, "verified_vitals")
+    care_tasks = db.query(CareTask).filter(CareTask.visit_id == visit_id).all()
+    _reset_record_verification_state(record, care_tasks)
 
     audit = AuditLog(
         visit_id=visit_id,
@@ -611,6 +704,33 @@ def clarify_missing_or_ambiguous_field(
     db.refresh(record)
 
     return {"status": "clarification_recorded", "new_revision": new_rev, "field": field}
+
+
+@router.post("/{visit_id}/care-tasks/{task_id}/complete")
+def complete_care_task(
+    visit_id: int,
+    task_id: int,
+    payload: CareTaskCompletePayload,
+    db: Session = Depends(get_db)
+):
+    """Marks a care task completed without auto-verifying the task or altering finalized records."""
+    visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
+    task = db.query(CareTask).filter(CareTask.id == task_id, CareTask.visit_id == visit_id).first()
+    if not task:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Care task not found for this visit.")
+
+    task.is_completed = True
+    audit = AuditLog(
+        visit_id=visit.id,
+        action="care_task_completed",
+        actor="Nurse",
+        revision=record.record_revision,
+        details={"task_id": task.id, "description": task.description, "is_verified": task.is_verified, "is_completed": True}
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(task)
+    return {"status": "care_task_completed", "task_id": task.id, "visit_id": visit.id, "is_verified": task.is_verified, "is_completed": task.is_completed}
 
 
 @router.post("/{visit_id}/finalize")

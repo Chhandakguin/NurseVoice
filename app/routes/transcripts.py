@@ -5,6 +5,8 @@ from app.database import get_db
 from app.models.visit import Visit
 from app.models.transcript import Transcript
 from app.models.audit_log import AuditLog
+from app.models.clinical_record import ClinicalRecord
+from sqlalchemy.orm.attributes import flag_modified
 from app.schemas.transcript import TranscriptCreate, TranscriptRead
 
 router = APIRouter(prefix="/api/transcripts", tags=["Transcripts"])
@@ -38,6 +40,12 @@ def import_transcript(payload: TranscriptCreate, db: Session = Depends(get_db)):
         existing_tx.source = payload.source
         existing_tx.detected_language = payload.detected_language
         existing_tx.speaker_segments = [s.model_dump() for s in payload.speaker_segments]
+        record = db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == payload.visit_id).first()
+        if record:
+            record.verification_status = "unverified"
+            record.confirmed_by_nurse = False
+            record.verified_vitals = {}
+            flag_modified(record, "verified_vitals")
         db.commit()
         db.refresh(existing_tx)
         return existing_tx

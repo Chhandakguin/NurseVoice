@@ -56,6 +56,9 @@ def init_db():
                 if cols and "correction_evidence" not in cols:
                     conn.execute(text("ALTER TABLE clinical_records ADD COLUMN correction_evidence JSON DEFAULT '{}'"))
                     conn.commit()
+                if cols and "not_measured_fields" not in cols:
+                    conn.execute(text("ALTER TABLE clinical_records ADD COLUMN not_measured_fields JSON DEFAULT '{}'"))
+                    conn.commit()
 
                 # care_tasks migrations
                 t_res = conn.execute(text("PRAGMA table_info(care_tasks)"))

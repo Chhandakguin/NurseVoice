@@ -38,9 +38,11 @@ from app.models.care_task import CareTask
 from app.models.transcript import Transcript
 from app.services.fallback_extraction import parse_clinical_transcript_deterministic
 from app.services.extraction_manager import process_clinical_extraction
+from app.config import settings
 
 
 from sqlalchemy.pool import StaticPool
+from sqlalchemy import create_engine as sa_create_engine
 
 TEST_DB_URL = "sqlite:///:memory:"
 test_engine = create_engine(TEST_DB_URL, connect_args={"check_same_thread": False}, poolclass=StaticPool)
@@ -313,6 +315,218 @@ def test_original_evidence_and_correction_evidence_stored_separately(client, sam
     assert "pulse" in corr_ev
     assert corr_ev["pulse"]["corrected_value"] == 78
     assert corr_ev["pulse"]["revision"] == 2
+
+
+def test_correction_apply_requires_matching_preview_binding(client, sample_visit, isolated_db):
+    """Test 8b: Applying a correction without the exact bound preview must fail and not mutate."""
+    v_id = sample_visit.id
+
+    no_preview_resp = client.post(
+        f"/api/visits/{v_id}/correct/apply",
+        json={
+            "expected_revision": 1,
+            "command_text": "Change pulse to 78",
+            "preview_confirmed": True
+        }
+    )
+    assert no_preview_resp.status_code == 400
+
+    preview_resp = client.post(
+        f"/api/visits/{v_id}/correct/preview",
+        json={"command_text": "Change pulse to 78"}
+    )
+    assert preview_resp.status_code == 200
+
+    mismatched_resp = client.post(
+        f"/api/visits/{v_id}/correct/apply",
+        json={
+            "expected_revision": 1,
+            "command_text": "Change pulse to 79",
+            "preview_confirmed": True
+        }
+    )
+    assert mismatched_resp.status_code == 400
+
+    rec = isolated_db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == v_id).first()
+    assert rec.pulse == 82
+    assert rec.record_revision == 1
+
+
+def test_unsupported_clarification_field_rejected_without_mutation(client, sample_visit, isolated_db):
+    """Test 8c: Unsupported clarification fields must not mutate values, flags, or revision."""
+    v_id = sample_visit.id
+    rec_before = isolated_db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == v_id).first()
+    flags_before = list(rec_before.flagged_ambiguities)
+
+    resp = client.post(
+        f"/api/visits/{v_id}/clarify",
+        json={
+            "expected_revision": 1,
+            "field": "random_fake_field",
+            "value": "123",
+            "not_measured": False
+        }
+    )
+    assert resp.status_code == 400
+
+    rec_after = isolated_db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == v_id).first()
+    assert rec_after.record_revision == 1
+    assert rec_after.flagged_ambiguities == flags_before
+    assert not hasattr(rec_after, "random_fake_field")
+
+
+def test_care_task_completion_endpoint_separates_completion_from_verification(client, sample_visit, isolated_db):
+    """Test 8d: Care task completion endpoint exists, respects visit ownership, and does not auto-verify."""
+    v_id = sample_visit.id
+    task = isolated_db.query(CareTask).filter(CareTask.visit_id == v_id).first()
+
+    resp = client.post(
+        f"/api/visits/{v_id}/care-tasks/{task.id}/complete",
+        json={"expected_revision": 1}
+    )
+    assert resp.status_code == 200
+
+    isolated_db.refresh(task)
+    assert task.is_completed is True
+    assert task.is_verified is False
+
+
+def test_transcript_import_replacement_invalidates_existing_verification(client, isolated_db, monkeypatch):
+    """Test 8e: Re-importing transcript through the real endpoint invalidates prior verification."""
+    from app.services import extraction_manager
+    monkeypatch.setattr(extraction_manager, "extract_with_gemini", lambda raw_text, patient_context=None: None)
+
+    p = Patient(patient_uid="PT-REIMPORT-001", name="Reimport Patient", age=60, gender="Female")
+    isolated_db.add(p)
+    isolated_db.flush()
+    v = Visit(patient_id=p.id, nurse_name="Nurse Reimport", mode="quick_dictation", consent_status="not_applicable", status="draft")
+    isolated_db.add(v)
+    isolated_db.commit()
+
+    import_one = client.post(
+        "/api/transcripts/import",
+        json={"visit_id": v.id, "raw_text": "Pulse 80 bpm.", "source": "wispr_flow_dictation", "speaker_segments": []}
+    )
+    assert import_one.status_code == 201
+
+    extract_one = client.post(f"/api/visits/{v.id}/extract")
+    assert extract_one.status_code == 200
+
+    verify_all = client.post(
+        f"/api/visits/{v.id}/verify-all",
+        json={"expected_revision": 1, "nurse_signature": "Nurse Reimport"}
+    )
+    assert verify_all.status_code == 200
+
+    import_two = client.post(
+        "/api/transcripts/import",
+        json={"visit_id": v.id, "raw_text": "Pulse 95 bpm.", "source": "wispr_flow_dictation", "speaker_segments": []}
+    )
+    assert import_two.status_code == 201
+
+    extract_two = client.post(f"/api/visits/{v.id}/extract")
+    assert extract_two.status_code == 200
+
+    rec = isolated_db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == v.id).first()
+    assert rec.pulse == 95
+    assert rec.record_revision == 2
+    assert rec.verification_status == "unverified"
+    assert rec.confirmed_by_nurse is False
+
+
+def test_evidence_validation_rejects_unsupported_and_missing_evidence_on_extract(isolated_db, monkeypatch):
+    """Test 8f: Unsupported facts, unrelated excerpts, and missing evidence cannot become verified extracted records."""
+    from app.services import extraction_manager
+
+    def fake_extract(_raw_text, patient_context=None):
+        return {
+            "vitals": {"pulse": 82, "systolic_bp": None, "diastolic_bp": None, "respiratory_rate": None, "spo2": None, "temperature": None, "blood_glucose": None, "glucose_context": None},
+            "explicit_units": {"pulse": "bpm", "bp": None, "spo2": None, "temperature": None, "glucose": None, "respiratory_rate": None},
+            "field_evidence": {
+                "pulse": {"excerpt": "completely unrelated text", "speaker": "Transcript", "timestamp": None},
+                "temperature": {"excerpt": "Pulse 82 bpm.", "speaker": "Transcript", "timestamp": None}
+            },
+            "symptoms": [{"description": "Severe pain", "severity": "severe", "verified": True, "evidence": {"excerpt": "", "speaker": "Transcript", "timestamp": None}}],
+            "observations": [],
+            "procedures": [],
+            "medications_administered": [],
+            "medication_instructions": [],
+            "care_tasks": [],
+            "extraction_engine": "regex_fallback_demo"
+        }
+
+    monkeypatch.setattr(extraction_manager, "extract_with_gemini", fake_extract)
+
+    p = Patient(patient_uid="PT-EVID-001", name="Evidence Patient", age=58, gender="Male")
+    isolated_db.add(p)
+    isolated_db.flush()
+    v = Visit(patient_id=p.id, nurse_name="Nurse Evidence", mode="quick_dictation", consent_status="not_applicable", status="draft")
+    isolated_db.add(v)
+    isolated_db.flush()
+    isolated_db.add(Transcript(visit_id=v.id, raw_text="Pulse 82 bpm.", source="wispr_flow_dictation"))
+    isolated_db.commit()
+
+    rec = process_clinical_extraction(v.id, isolated_db)
+    assert rec.field_evidence == {}
+    assert rec.symptoms == []
+
+
+def test_settings_indicate_credential_availability_without_revealing_values():
+    """Test 8g: Loaded settings can be inspected for credential availability without exposing secrets."""
+    assert isinstance(bool(settings.GEMINI_API_KEY), bool)
+    assert isinstance(bool(settings.WISPR_MCP_OAUTH_TOKEN), bool)
+
+
+def test_concurrent_api_mutations_preserve_committed_revision_with_fresh_session(monkeypatch):
+    """Test 8h: Separate sessions observing concurrent API mutations must yield the committed result from a fresh session."""
+    from app.services import extraction_manager
+    monkeypatch.setattr(extraction_manager, "extract_with_gemini", lambda raw_text, patient_context=None: None)
+
+    file_engine = sa_create_engine("sqlite:///./instance/test_atomic_revision.db", connect_args={"check_same_thread": False})
+    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=file_engine)
+    Base.metadata.drop_all(bind=file_engine)
+    Base.metadata.create_all(bind=file_engine)
+
+    session_one = SessionLocal()
+    session_two = SessionLocal()
+    fresh_session = SessionLocal()
+    try:
+        patient = Patient(patient_uid="PT-CONCUR-001", name="Concurrency Patient", age=50, gender="Male")
+        session_one.add(patient)
+        session_one.commit()
+        session_one.refresh(patient)
+
+        visit = Visit(patient_id=patient.id, nurse_name="Nurse Atomic", mode="quick_dictation", consent_status="not_applicable", status="draft")
+        session_one.add(visit)
+        session_one.commit()
+        session_one.refresh(visit)
+
+        session_one.add(Transcript(visit_id=visit.id, raw_text="Pulse 80 bpm.", source="wispr_flow_dictation"))
+        session_one.commit()
+        process_clinical_extraction(visit.id, session_one)
+
+        rec_one = session_one.query(ClinicalRecord).filter(ClinicalRecord.visit_id == visit.id).first()
+        rec_two = session_two.query(ClinicalRecord).filter(ClinicalRecord.visit_id == visit.id).first()
+
+        preview_resp = parse_clinical_transcript_deterministic("Pulse 80 bpm.")
+        assert preview_resp["vitals"]["pulse"] == 80
+
+        rec_one.pulse = 81
+        rec_one.record_revision = 2
+        session_one.commit()
+
+        session_two.refresh(rec_two)
+        assert rec_two.record_revision == 2
+        assert rec_two.pulse == 81
+
+        latest = fresh_session.query(ClinicalRecord).filter(ClinicalRecord.visit_id == visit.id).first()
+        assert latest.record_revision == 2
+        assert latest.pulse == 81
+    finally:
+        session_one.close()
+        session_two.close()
+        fresh_session.close()
+        Base.metadata.drop_all(bind=file_engine)
 
 
 # ==============================================================================

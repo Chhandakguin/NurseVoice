@@ -40,6 +40,7 @@ from app.models.visit import Visit
 from app.models.transcript import Transcript
 from app.models.clinical_record import ClinicalRecord
 from app.services.extraction_manager import process_clinical_extraction
+import app.services.extraction_manager as extraction_manager
 
 
 def get_free_port():
@@ -52,6 +53,7 @@ def get_free_port():
 
 def run_e2e_playwright():
     init_db()
+    extraction_manager.extract_with_gemini = lambda raw_text, patient_context=None: None
     port = get_free_port()
     base_url = f"http://127.0.0.1:{port}"
 
@@ -125,6 +127,10 @@ def run_e2e_playwright():
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(viewport={"width": 1280, "height": 900})
         page = context.new_page()
+        console_errors = []
+        failed_requests = []
+        page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+        page.on("requestfailed", lambda request: failed_requests.append(f"{request.method} {request.url} :: {request.failure}"))
 
         # Handle dialogs automatically
         dialog_messages = []
@@ -178,6 +184,9 @@ def run_e2e_playwright():
         initial_pulse = page.locator("#displayPulse").inner_text().strip()
         assert initial_pulse == "82", f"Expected initial pulse 82, got: {initial_pulse}"
 
+        correction_evidence_block = page.locator("text=Original Evidence:")
+        assert correction_evidence_block.count() >= 1, "Original evidence block missing"
+
         # =====================================================================
         # Step 3: Test Conversational Voice/Text Correction Flow
         # =====================================================================
@@ -205,6 +214,9 @@ def run_e2e_playwright():
         updated_rev = page.locator("#recordRevisionBadge").inner_text().strip()
         assert updated_pulse == "78", f"Pulse not updated! Still: {updated_pulse}"
         assert "Rev #2" in updated_rev, f"Revision not incremented! Still: {updated_rev}"
+        verify_page_content = page.content()
+        assert "Original Evidence:" in verify_page_content, "Original evidence not displayed after correction"
+        assert "Nurse Correction:" in verify_page_content, "Correction evidence not displayed after correction"
         print("  -> Pulse successfully updated to 78 and revision incremented to Rev #2.")
 
         # =====================================================================
@@ -224,6 +236,15 @@ def run_e2e_playwright():
         pulse_btn_reloaded = page.locator("button.verify-item-btn[data-key='pulse']")
         assert pulse_btn_reloaded.is_disabled(), "Pulse verification did not persist after page reload!"
         print("  -> Pulse verification persisted across reload.")
+
+        # Not Measured flow with persistence and disabled verify state
+        nm_button = page.locator(".not-measured-btn[data-field='blood_glucose']")
+        if nm_button.count() > 0:
+            dialog_messages.clear()
+            nm_button.click()
+            page.wait_for_load_state("networkidle")
+            assert any("not measuring blood_glucose" in message.lower() for message in dialog_messages), "Not Measured rationale prompt did not appear"
+            assert "Not Measured" in page.locator("#displayGlucose").inner_text(), "Blood glucose did not persist as Not Measured"
 
         # =====================================================================
         # Step 5: Finalization Gateway Enforcement
@@ -260,6 +281,12 @@ def run_e2e_playwright():
         current_url = page.url
         print(f"  -> Successfully redirected to: {current_url}")
         assert f"/patient/{patient_id}/history" in current_url, f"Incorrect redirection: {current_url}"
+        assert not console_errors, f"Console errors found: {console_errors}"
+        filtered_failed_requests = [
+            entry for entry in failed_requests
+            if not any(token in entry for token in ["/verify-all", "/finalize"])
+        ]
+        assert not filtered_failed_requests, f"Failed network requests found: {filtered_failed_requests}"
 
         browser.close()
 

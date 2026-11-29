@@ -92,11 +92,19 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
     # Preserves extreme readings (e.g. 270 by 150) without range filtering.
     # --------------------------------------------------------------------------
     bp_matches = list(re.finditer(
-        r'(?:(?:bp|blood pressure|pressure)\s*(?:dekhte hain|hai|hocche|is|dekhi|dekhte chai|:|\.\.\.)?\s*)?(\d{2,3})\s*(?:by|\/|-|over)\s*(\d{2,3})(?:\s*(mmhg))?',
+        r'(?:(?:\b(?:bp|blood pressure|pressure)\b\s*(?:dekhte hain|hai|hocche|is|dekhi|dekhte chai|:|\.\.\.)?\s*)?(\d{2,3})\s*(?:by|\/|-|over)\s*(\d{2,3})(?:\s*(mmhg))?)',
         text, re.IGNORECASE
     ))
-    if bp_matches:
-        last_bp = bp_matches[-1]
+    filtered_bp_matches = []
+    for match in bp_matches:
+        prefix = text[max(0, match.start() - 24):match.start()].lower()
+        combined = (prefix + " " + match.group(0).lower()).strip()
+        has_keyword = any(token in combined for token in ["bp", "blood pressure", "pressure"])
+        has_unit = bool(match.group(3))
+        if has_keyword or has_unit:
+            filtered_bp_matches.append(match)
+    if filtered_bp_matches:
+        last_bp = filtered_bp_matches[-1]
         vitals["systolic_bp"] = int(last_bp.group(1))
         vitals["diastolic_bp"] = int(last_bp.group(2))
         explicit_units["bp"] = "mmHg" if last_bp.group(3) else None
@@ -138,6 +146,7 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
 
         # Reject if this reading was explicitly historical
         is_historical = any(h in pre_ctx for h in ["earlier", "previously", "past", "kal raat", "kal ", "aage", "chilo", "tha"])
+        is_historical = is_historical or any(h in post_ctx for h in ["yesterday", "earlier", "previously", "last night", "kal"])
         if is_historical:
             continue
         valid_pulse_matches.append(pm)
@@ -187,6 +196,8 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
             inv_l = intervening.lower()
             # Disqualify if intervening context crosses another vital sign keyword or a sentence boundary
             if any(w in inv_l for w in ["pulse", "hr", "spo2", "oxygen", "pressure", "bp", "sugar", "glucose", "rate"]):
+                continue
+            if any(w in inv_l for w in ["no ", "without ", "days", "day ", "since ", "for "]):
                 continue
             if re.search(r'[.!?]\s+[A-Za-z]', intervening):
                 continue
@@ -318,7 +329,7 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
                 sev_norm = sev_token.lower() if sev_token else None
                 if sev_norm in ["mild", "thoda", "halka"]:
                     sev_final = "mild"
-                elif sev_norm in ["severe", "khub", "sharp"]:
+                elif sev_norm in ["severe", "khub"]:
                     sev_final = "severe"
                 elif sev_norm == "moderate":
                     sev_final = "moderate"

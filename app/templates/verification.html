@@ -1,5 +1,26 @@
 {% extends "base.html" %}
 
+{% macro render_vital_evidence(record, field_key, correction_key=None) %}
+{% set original = (record.field_evidence or {}).get(field_key) %}
+{% set correction_lookup = correction_key or field_key %}
+{% set corrected = (record.correction_evidence or {}).get(correction_lookup) %}
+{% if original or corrected %}
+<div class="pt-1 border-top mb-2 d-flex flex-column gap-1">
+    {% if original and original.get('excerpt') %}
+    <div class="caption-5 text-secondary fst-italic">
+        <i class="ph ph-quotes me-1"></i> Original Evidence: "{{ original.get('excerpt') }}"
+    </div>
+    {% endif %}
+    {% if corrected and corrected.get('command_text') %}
+    <div class="caption-5 text-teal fst-italic">
+        <i class="ph ph-note-pencil me-1"></i> Nurse Correction: "{{ corrected.get('command_text') }}" (Rev #{{
+        corrected.get('revision') }})
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-xl-11">
@@ -12,12 +33,15 @@
                 </a>
                 <div class="d-flex align-items-center gap-2">
                     <h1 class="heading-4 mb-0">Clinical Verification Workspace</h1>
-                    <span id="recordRevisionBadge" class="nv-badge nv-badge-navy font-mono">Rev #{{ record.record_revision }}</span>
+                    <span id="recordRevisionBadge" class="nv-badge nv-badge-navy font-mono">Rev #{{
+                        record.record_revision }}</span>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <span id="verificationStatusBadge" class="nv-badge {% if record.verification_status == 'verified' %}nv-badge-success{% else %}nv-badge-warning{% endif %} py-1 px-3">
-                    <i class="ph-bold {% if record.verification_status == 'verified' %}ph-check-circle{% else %}ph-warning-circle{% endif %}"></i>
+                <span id="verificationStatusBadge"
+                    class="nv-badge {% if record.verification_status == 'verified' %}nv-badge-success{% else %}nv-badge-warning{% endif %} py-1 px-3">
+                    <i
+                        class="ph-bold {% if record.verification_status == 'verified' %}ph-check-circle{% else %}ph-warning-circle{% endif %}"></i>
                     Status: <span id="verificationStatusText">{{ record.verification_status | capitalize }}</span>
                 </span>
                 <button type="button" id="ttsReadAlertsBtn" class="nv-btn nv-btn-outline button-xsm">
@@ -37,31 +61,35 @@
                     <div class="d-flex align-items-center gap-2">
                         <span class="title-3 text-heading">{{ visit.patient.name }}</span>
                         <span class="caption-4 font-mono text-muted">({{ visit.patient.patient_uid }})</span>
-                        <span class="caption-4 text-secondary">&bull; {{ visit.patient.age }} yrs &bull; {{ visit.patient.gender }}</span>
+                        <span class="caption-4 text-secondary">&bull; {{ visit.patient.age }} yrs &bull; {{
+                            visit.patient.gender }}</span>
                     </div>
                     <div class="caption-4 text-secondary">
-                        Visit #{{ visit.id }} &bull; {{ visit.visit_date.strftime("%d %b %Y, %I:%M %p") }} &bull; Nurse: {{ visit.nurse_name }}
+                        Visit #{{ visit.id }} &bull; {{ visit.visit_date.strftime("%d %b %Y, %I:%M %p") }} &bull; Nurse:
+                        {{ visit.nurse_name }}
                     </div>
                 </div>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 {% if visit.patient and visit.patient.conditions %}
-                    {% for c in visit.patient.conditions %}
-                    <span class="nv-badge nv-badge-navy">{{ c }}</span>
-                    {% endfor %}
+                {% for c in visit.patient.conditions %}
+                <span class="nv-badge nv-badge-navy">{{ c }}</span>
+                {% endfor %}
                 {% endif %}
                 {% if visit.patient and visit.patient.allergies and visit.patient.allergies[0] != 'None Known' %}
-                    {% for a in visit.patient.allergies %}
-                    <span class="nv-badge nv-badge-danger"><i class="ph-bold ph-warning-circle"></i> Allergy: {{ a }}</span>
-                    {% endfor %}
+                {% for a in visit.patient.allergies %}
+                <span class="nv-badge nv-badge-danger"><i class="ph-bold ph-warning-circle"></i> Allergy: {{ a }}</span>
+                {% endfor %}
                 {% endif %}
             </div>
         </div>
 
         <!-- Verification Progress Banner -->
-        <div id="unverifiedBanner" class="alert {% if record.verification_status == 'verified' %}alert-success border-success-subtle{% else %}alert-warning border-warning-subtle{% endif %} p-3 mb-4 rounded-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div id="unverifiedBanner"
+            class="alert {% if record.verification_status == 'verified' %}alert-success border-success-subtle{% else %}alert-warning border-warning-subtle{% endif %} p-3 mb-4 rounded-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
-                <i class="ph-bold {% if record.verification_status == 'verified' %}ph-check-circle text-teal{% else %}ph-shield-warning text-warning{% endif %} fs-4"></i>
+                <i
+                    class="ph-bold {% if record.verification_status == 'verified' %}ph-check-circle text-teal{% else %}ph-shield-warning text-warning{% endif %} fs-4"></i>
                 <div>
                     <strong class="title-4 text-heading d-block" id="bannerTitle">
                         {% if record.verification_status == 'verified' %}
@@ -80,7 +108,8 @@
                 </div>
             </div>
             <div class="d-flex gap-2">
-                <button type="button" id="verifyAllBtn" class="nv-btn nv-btn-teal button-sm" {% if record.verification_status == 'verified' %}disabled{% endif %}>
+                <button type="button" id="verifyAllBtn" class="nv-btn nv-btn-teal button-sm" {% if
+                    record.verification_status=='verified' %}disabled{% endif %}>
                     <i class="ph-bold ph-check-square"></i>
                     <span>Confirm All Extracted Values</span>
                 </button>
@@ -99,20 +128,24 @@
             </div>
             <div class="d-flex flex-column gap-2" id="ambiguitiesList">
                 {% for flag in record.flagged_ambiguities %}
-                <div class="p-3 border rounded-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2" id="ambiguity-row-{{ loop.index }}">
+                <div class="p-3 border rounded-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2"
+                    id="ambiguity-row-{{ loop.index }}">
                     <div>
                         <strong class="title-4 text-navy text-capitalize">{{ flag.field | replace('_', ' ') }}:</strong>
                         <span class="body-5 text-secondary">{{ flag.reason }}</span>
-                        {% if flag.raw_value %}<span class="nv-badge nv-badge-navy font-mono ms-2">{{ flag.raw_value }}</span>{% endif %}
+                        {% if flag.raw_value %}<span class="nv-badge nv-badge-navy font-mono ms-2">{{ flag.raw_value
+                            }}</span>{% endif %}
                     </div>
                     <div class="d-flex gap-2">
                         {% if 'extreme' in flag.reason.lower() or 'threshold' in flag.reason.lower() %}
-                        <button type="button" class="nv-btn nv-btn-outline button-xsm ack-btn" data-field="{{ flag.field }}">
+                        <button type="button" class="nv-btn nv-btn-outline button-xsm ack-btn"
+                            data-field="{{ flag.field }}">
                             <i class="ph-bold ph-check"></i>
                             <span>Acknowledge Genuine</span>
                         </button>
                         {% endif %}
-                        <button type="button" class="nv-btn nv-btn-outline button-xsm clarify-trigger-btn" data-field="{{ flag.field }}" data-reason="{{ flag.reason }}">
+                        <button type="button" class="nv-btn nv-btn-outline button-xsm clarify-trigger-btn"
+                            data-field="{{ flag.field }}" data-reason="{{ flag.reason }}">
                             <i class="ph-bold ph-pencil-simple-line"></i>
                             <span>Clarify / Resolve</span>
                         </button>
@@ -133,19 +166,24 @@
             <div class="row g-3">
                 <!-- 1. Blood Pressure -->
                 <div class="col-md-4">
-                    <div class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
+                    <div
+                        class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="caption-4 text-muted">Blood Pressure</span>
                                 <div class="d-flex gap-1 align-items-center">
                                     {% if (record.verified_vitals or {}).get("blood_pressure") %}
-                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i>
+                                        Verified</span>
                                     {% elif (record.not_measured_fields or {}).get("blood_pressure") %}
-                                    <span class="nv-badge nv-badge-secondary caption-5"><i class="ph-bold ph-minus-circle"></i> Not Measured</span>
+                                    <span class="nv-badge nv-badge-secondary caption-5"><i
+                                            class="ph-bold ph-minus-circle"></i> Not Measured</span>
                                     {% else %}
-                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i> Unverified</span>
+                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i>
+                                        Unverified</span>
                                     {% endif %}
-                                    <span class="nv-badge {% if record.systolic_bp %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
+                                    <span
+                                        class="nv-badge {% if record.systolic_bp %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
                                         {{ record.measurement_units.get("bp") or "Unspecified" }}
                                     </span>
                                 </div>
@@ -153,46 +191,49 @@
                             <div class="d-flex align-items-baseline gap-2 mb-2">
                                 <span class="heading-4 font-mono text-heading" id="displayBP">
                                     {% if record.systolic_bp %}
-                                        {{ record.systolic_bp ~ "/" ~ record.diastolic_bp }}
+                                    {{ record.systolic_bp ~ "/" ~ record.diastolic_bp }}
                                     {% elif (record.not_measured_fields or {}).get("blood_pressure") %}
-                                        <span class="text-muted fs-6">Not Measured</span>
+                                    <span class="text-muted fs-6">Not Measured</span>
                                     {% else %}
-                                        <span class="text-muted fs-6">Not Recorded</span>
+                                    <span class="text-muted fs-6">Not Recorded</span>
                                     {% endif %}
                                 </span>
                             </div>
-                            {% if (record.correction_evidence or {}).get("systolic_bp") %}
-                            <div class="caption-5 text-teal fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-note-pencil me-1"></i> Nurse Correction: "{{ record.correction_evidence.get('systolic_bp').get('excerpt') }}" (Rev #{{ record.correction_evidence.get('systolic_bp').get('revision') }})
-                            </div>
-                            {% elif record.field_evidence.get("systolic_bp") %}
-                            <div class="caption-5 text-secondary fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-quotes me-1"></i> "{{ record.field_evidence.get('systolic_bp').get('excerpt') }}"
-                            </div>
-                            {% endif %}
+                            {{ render_vital_evidence(record, 'systolic_bp', 'blood_pressure') }}
                         </div>
-                        <button type="button" class="nv-btn {% if (record.verified_vitals or {}).get('blood_pressure') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn" data-cat="vital" data-key="blood_pressure" {% if (record.verified_vitals or {}).get('blood_pressure') %}disabled{% endif %}>
-                            <i class="ph-bold {% if (record.verified_vitals or {}).get('blood_pressure') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
-                            <span>{% if (record.verified_vitals or {}).get('blood_pressure') %}Verified{% else %}Verify BP{% endif %}</span>
+                        <button type="button"
+                            class="nv-btn {% if (record.verified_vitals or {}).get('blood_pressure') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn"
+                            data-cat="vital" data-key="blood_pressure" {% if (record.verified_vitals or
+                            {}).get('blood_pressure') or (record.not_measured_fields or {}).get('blood_pressure') or not
+                            record.systolic_bp %}disabled{% endif %}>
+                            <i
+                                class="ph-bold {% if (record.verified_vitals or {}).get('blood_pressure') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
+                            <span>{% if (record.verified_vitals or {}).get('blood_pressure') %}Verified{% else %}Verify
+                                BP{% endif %}</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- 2. Pulse / Heart Rate -->
                 <div class="col-md-4">
-                    <div class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
+                    <div
+                        class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="caption-4 text-muted">Pulse / Heart Rate</span>
                                 <div class="d-flex gap-1 align-items-center">
                                     {% if (record.verified_vitals or {}).get("pulse") %}
-                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i>
+                                        Verified</span>
                                     {% elif (record.not_measured_fields or {}).get("pulse") %}
-                                    <span class="nv-badge nv-badge-secondary caption-5"><i class="ph-bold ph-minus-circle"></i> Not Measured</span>
+                                    <span class="nv-badge nv-badge-secondary caption-5"><i
+                                            class="ph-bold ph-minus-circle"></i> Not Measured</span>
                                     {% else %}
-                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i> Unverified</span>
+                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i>
+                                        Unverified</span>
                                     {% endif %}
-                                    <span class="nv-badge {% if record.pulse %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
+                                    <span
+                                        class="nv-badge {% if record.pulse %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
                                         {{ record.measurement_units.get("pulse") or "bpm" }}
                                     </span>
                                 </div>
@@ -200,46 +241,48 @@
                             <div class="d-flex align-items-baseline gap-2 mb-2">
                                 <span class="heading-4 font-mono text-heading" id="displayPulse">
                                     {% if record.pulse %}
-                                        {{ record.pulse }}
+                                    {{ record.pulse }}
                                     {% elif (record.not_measured_fields or {}).get("pulse") %}
-                                        <span class="text-muted fs-6">Not Measured</span>
+                                    <span class="text-muted fs-6">Not Measured</span>
                                     {% else %}
-                                        <span class="text-muted fs-6">Not Recorded</span>
+                                    <span class="text-muted fs-6">Not Recorded</span>
                                     {% endif %}
                                 </span>
                             </div>
-                            {% if (record.correction_evidence or {}).get("pulse") %}
-                            <div class="caption-5 text-teal fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-note-pencil me-1"></i> Nurse Correction: "{{ record.correction_evidence.get('pulse').get('excerpt') }}" (Rev #{{ record.correction_evidence.get('pulse').get('revision') }})
-                            </div>
-                            {% elif record.field_evidence.get("pulse") %}
-                            <div class="caption-5 text-secondary fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-quotes me-1"></i> "{{ record.field_evidence.get('pulse').get('excerpt') }}"
-                            </div>
-                            {% endif %}
+                            {{ render_vital_evidence(record, 'pulse') }}
                         </div>
-                        <button type="button" class="nv-btn {% if (record.verified_vitals or {}).get('pulse') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn" data-cat="vital" data-key="pulse" {% if (record.verified_vitals or {}).get('pulse') %}disabled{% endif %}>
-                            <i class="ph-bold {% if (record.verified_vitals or {}).get('pulse') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
-                            <span>{% if (record.verified_vitals or {}).get('pulse') %}Verified{% else %}Verify Pulse{% endif %}</span>
+                        <button type="button"
+                            class="nv-btn {% if (record.verified_vitals or {}).get('pulse') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn"
+                            data-cat="vital" data-key="pulse" {% if (record.verified_vitals or {}).get('pulse') or
+                            (record.not_measured_fields or {}).get('pulse') or not record.pulse %}disabled{% endif %}>
+                            <i
+                                class="ph-bold {% if (record.verified_vitals or {}).get('pulse') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
+                            <span>{% if (record.verified_vitals or {}).get('pulse') %}Verified{% else %}Verify Pulse{%
+                                endif %}</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- 3. Oxygen Saturation (SpO2) -->
                 <div class="col-md-4">
-                    <div class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
+                    <div
+                        class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="caption-4 text-muted">Oxygen Saturation (SpO2)</span>
                                 <div class="d-flex gap-1 align-items-center">
                                     {% if (record.verified_vitals or {}).get("spo2") %}
-                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i>
+                                        Verified</span>
                                     {% elif (record.not_measured_fields or {}).get("spo2") %}
-                                    <span class="nv-badge nv-badge-secondary caption-5"><i class="ph-bold ph-minus-circle"></i> Not Measured</span>
+                                    <span class="nv-badge nv-badge-secondary caption-5"><i
+                                            class="ph-bold ph-minus-circle"></i> Not Measured</span>
                                     {% else %}
-                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i> Unverified</span>
+                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i>
+                                        Unverified</span>
                                     {% endif %}
-                                    <span class="nv-badge {% if record.spo2 %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
+                                    <span
+                                        class="nv-badge {% if record.spo2 %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
                                         {{ record.measurement_units.get("spo2") or "%" }}
                                     </span>
                                 </div>
@@ -247,46 +290,48 @@
                             <div class="d-flex align-items-baseline gap-2 mb-2">
                                 <span class="heading-4 font-mono text-heading" id="displaySpO2">
                                     {% if record.spo2 %}
-                                        {{ record.spo2 }}
+                                    {{ record.spo2 }}
                                     {% elif (record.not_measured_fields or {}).get("spo2") %}
-                                        <span class="text-muted fs-6">Not Measured</span>
+                                    <span class="text-muted fs-6">Not Measured</span>
                                     {% else %}
-                                        <span class="text-muted fs-6">Not Recorded</span>
+                                    <span class="text-muted fs-6">Not Recorded</span>
                                     {% endif %}
                                 </span>
                             </div>
-                            {% if (record.correction_evidence or {}).get("spo2") %}
-                            <div class="caption-5 text-teal fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-note-pencil me-1"></i> Nurse Correction: "{{ record.correction_evidence.get('spo2').get('excerpt') }}" (Rev #{{ record.correction_evidence.get('spo2').get('revision') }})
-                            </div>
-                            {% elif record.field_evidence.get("spo2") %}
-                            <div class="caption-5 text-secondary fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-quotes me-1"></i> "{{ record.field_evidence.get('spo2').get('excerpt') }}"
-                            </div>
-                            {% endif %}
+                            {{ render_vital_evidence(record, 'spo2') }}
                         </div>
-                        <button type="button" class="nv-btn {% if (record.verified_vitals or {}).get('spo2') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn" data-cat="vital" data-key="spo2" {% if (record.verified_vitals or {}).get('spo2') %}disabled{% endif %}>
-                            <i class="ph-bold {% if (record.verified_vitals or {}).get('spo2') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
-                            <span>{% if (record.verified_vitals or {}).get('spo2') %}Verified{% else %}Verify SpO2{% endif %}</span>
+                        <button type="button"
+                            class="nv-btn {% if (record.verified_vitals or {}).get('spo2') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn"
+                            data-cat="vital" data-key="spo2" {% if (record.verified_vitals or {}).get('spo2') or
+                            (record.not_measured_fields or {}).get('spo2') or not record.spo2 %}disabled{% endif %}>
+                            <i
+                                class="ph-bold {% if (record.verified_vitals or {}).get('spo2') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
+                            <span>{% if (record.verified_vitals or {}).get('spo2') %}Verified{% else %}Verify SpO2{%
+                                endif %}</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- 4. Body Temperature -->
                 <div class="col-md-4">
-                    <div class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
+                    <div
+                        class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="caption-4 text-muted">Body Temperature</span>
                                 <div class="d-flex gap-1 align-items-center">
                                     {% if (record.verified_vitals or {}).get("temperature") %}
-                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i>
+                                        Verified</span>
                                     {% elif (record.not_measured_fields or {}).get("temperature") %}
-                                    <span class="nv-badge nv-badge-secondary caption-5"><i class="ph-bold ph-minus-circle"></i> Not Measured</span>
+                                    <span class="nv-badge nv-badge-secondary caption-5"><i
+                                            class="ph-bold ph-minus-circle"></i> Not Measured</span>
                                     {% else %}
-                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i> Unverified</span>
+                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i>
+                                        Unverified</span>
                                     {% endif %}
-                                    <span class="nv-badge {% if record.temperature %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
+                                    <span
+                                        class="nv-badge {% if record.temperature %}nv-badge-navy{% else %}nv-badge-warning{% endif %} caption-5">
                                         {{ record.measurement_units.get("temperature") or "Unspecified" }}
                                     </span>
                                 </div>
@@ -294,44 +339,46 @@
                             <div class="d-flex align-items-baseline gap-2 mb-2">
                                 <span class="heading-4 font-mono text-heading" id="displayTemperature">
                                     {% if record.temperature %}
-                                        {{ record.temperature }}
+                                    {{ record.temperature }}
                                     {% elif (record.not_measured_fields or {}).get("temperature") %}
-                                        <span class="text-muted fs-6">Not Measured</span>
+                                    <span class="text-muted fs-6">Not Measured</span>
                                     {% else %}
-                                        <span class="text-muted fs-6">Not Recorded</span>
+                                    <span class="text-muted fs-6">Not Recorded</span>
                                     {% endif %}
                                 </span>
                             </div>
-                            {% if (record.correction_evidence or {}).get("temperature") %}
-                            <div class="caption-5 text-teal fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-note-pencil me-1"></i> Nurse Correction: "{{ record.correction_evidence.get('temperature').get('excerpt') }}" (Rev #{{ record.correction_evidence.get('temperature').get('revision') }})
-                            </div>
-                            {% elif record.field_evidence.get("temperature") %}
-                            <div class="caption-5 text-secondary fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-quotes me-1"></i> "{{ record.field_evidence.get('temperature').get('excerpt') }}"
-                            </div>
-                            {% endif %}
+                            {{ render_vital_evidence(record, 'temperature') }}
                         </div>
-                        <button type="button" class="nv-btn {% if (record.verified_vitals or {}).get('temperature') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn" data-cat="vital" data-key="temperature" {% if (record.verified_vitals or {}).get('temperature') %}disabled{% endif %}>
-                            <i class="ph-bold {% if (record.verified_vitals or {}).get('temperature') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
-                            <span>{% if (record.verified_vitals or {}).get('temperature') %}Verified{% else %}Verify Temperature{% endif %}</span>
+                        <button type="button"
+                            class="nv-btn {% if (record.verified_vitals or {}).get('temperature') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn"
+                            data-cat="vital" data-key="temperature" {% if (record.verified_vitals or
+                            {}).get('temperature') or (record.not_measured_fields or {}).get('temperature') or not
+                            record.temperature %}disabled{% endif %}>
+                            <i
+                                class="ph-bold {% if (record.verified_vitals or {}).get('temperature') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
+                            <span>{% if (record.verified_vitals or {}).get('temperature') %}Verified{% else %}Verify
+                                Temperature{% endif %}</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- 5. Blood Glucose -->
                 <div class="col-md-4">
-                    <div class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
+                    <div
+                        class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="caption-4 text-muted">Blood Glucose</span>
                                 <div class="d-flex gap-1 align-items-center">
                                     {% if (record.verified_vitals or {}).get("blood_glucose") %}
-                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i>
+                                        Verified</span>
                                     {% elif (record.not_measured_fields or {}).get("blood_glucose") %}
-                                    <span class="nv-badge nv-badge-secondary caption-5"><i class="ph-bold ph-minus-circle"></i> Not Measured</span>
+                                    <span class="nv-badge nv-badge-secondary caption-5"><i
+                                            class="ph-bold ph-minus-circle"></i> Not Measured</span>
                                     {% else %}
-                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i> Unverified</span>
+                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i>
+                                        Unverified</span>
                                     {% endif %}
                                     <span class="nv-badge nv-badge-navy caption-5">
                                         {{ record.glucose_context or "Timing Unspecified" }}
@@ -341,45 +388,48 @@
                             <div class="d-flex align-items-baseline gap-2 mb-2">
                                 <span class="heading-4 font-mono text-heading" id="displayGlucose">
                                     {% if record.blood_glucose %}
-                                        {{ record.blood_glucose }}
+                                    {{ record.blood_glucose }}
                                     {% elif (record.not_measured_fields or {}).get("blood_glucose") %}
-                                        <span class="text-muted fs-6">Not Measured</span>
+                                    <span class="text-muted fs-6">Not Measured</span>
                                     {% else %}
-                                        <span class="text-muted fs-6">Not Recorded</span>
+                                    <span class="text-muted fs-6">Not Recorded</span>
                                     {% endif %}
                                 </span>
-                                <span class="caption-5 text-muted">{{ record.measurement_units.get("glucose") or "mg/dL" }}</span>
+                                <span class="caption-5 text-muted">{{ record.measurement_units.get("glucose") or "mg/dL"
+                                    }}</span>
                             </div>
-                            {% if (record.correction_evidence or {}).get("blood_glucose") %}
-                            <div class="caption-5 text-teal fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-note-pencil me-1"></i> Nurse Correction: "{{ record.correction_evidence.get('blood_glucose').get('excerpt') }}" (Rev #{{ record.correction_evidence.get('blood_glucose').get('revision') }})
-                            </div>
-                            {% elif record.field_evidence.get("blood_glucose") %}
-                            <div class="caption-5 text-secondary fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-quotes me-1"></i> "{{ record.field_evidence.get('blood_glucose').get('excerpt') }}"
-                            </div>
-                            {% endif %}
+                            {{ render_vital_evidence(record, 'blood_glucose') }}
                         </div>
-                        <button type="button" class="nv-btn {% if (record.verified_vitals or {}).get('blood_glucose') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn" data-cat="vital" data-key="blood_glucose" {% if (record.verified_vitals or {}).get('blood_glucose') %}disabled{% endif %}>
-                            <i class="ph-bold {% if (record.verified_vitals or {}).get('blood_glucose') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
-                            <span>{% if (record.verified_vitals or {}).get('blood_glucose') %}Verified{% else %}Verify Blood Glucose{% endif %}</span>
+                        <button type="button"
+                            class="nv-btn {% if (record.verified_vitals or {}).get('blood_glucose') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn"
+                            data-cat="vital" data-key="blood_glucose" {% if (record.verified_vitals or
+                            {}).get('blood_glucose') or (record.not_measured_fields or {}).get('blood_glucose') or not
+                            record.blood_glucose %}disabled{% endif %}>
+                            <i
+                                class="ph-bold {% if (record.verified_vitals or {}).get('blood_glucose') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
+                            <span>{% if (record.verified_vitals or {}).get('blood_glucose') %}Verified{% else %}Verify
+                                Blood Glucose{% endif %}</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- 6. Respiratory Rate -->
                 <div class="col-md-4">
-                    <div class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
+                    <div
+                        class="vital-verification-card p-3 border rounded-3 bg-white h-100 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <span class="caption-4 text-muted">Respiratory Rate</span>
                                 <div class="d-flex gap-1 align-items-center">
                                     {% if (record.verified_vitals or {}).get("respiratory_rate") %}
-                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                                    <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i>
+                                        Verified</span>
                                     {% elif (record.not_measured_fields or {}).get("respiratory_rate") %}
-                                    <span class="nv-badge nv-badge-secondary caption-5"><i class="ph-bold ph-minus-circle"></i> Not Measured</span>
+                                    <span class="nv-badge nv-badge-secondary caption-5"><i
+                                            class="ph-bold ph-minus-circle"></i> Not Measured</span>
                                     {% else %}
-                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i> Unverified</span>
+                                    <span class="nv-badge nv-badge-warning caption-5"><i class="ph-bold ph-clock"></i>
+                                        Unverified</span>
                                     {% endif %}
                                     <span class="nv-badge nv-badge-navy caption-5">breaths/min</span>
                                 </div>
@@ -387,27 +437,25 @@
                             <div class="d-flex align-items-baseline gap-2 mb-2">
                                 <span class="heading-4 font-mono text-heading" id="displayRR">
                                     {% if record.respiratory_rate %}
-                                        {{ record.respiratory_rate }}
+                                    {{ record.respiratory_rate }}
                                     {% elif (record.not_measured_fields or {}).get("respiratory_rate") %}
-                                        <span class="text-muted fs-6">Not Measured</span>
+                                    <span class="text-muted fs-6">Not Measured</span>
                                     {% else %}
-                                        <span class="text-muted fs-6">Not Recorded</span>
+                                    <span class="text-muted fs-6">Not Recorded</span>
                                     {% endif %}
                                 </span>
                             </div>
-                            {% if (record.correction_evidence or {}).get("respiratory_rate") %}
-                            <div class="caption-5 text-teal fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-note-pencil me-1"></i> Nurse Correction: "{{ record.correction_evidence.get('respiratory_rate').get('excerpt') }}" (Rev #{{ record.correction_evidence.get('respiratory_rate').get('revision') }})
-                            </div>
-                            {% elif record.field_evidence.get("respiratory_rate") %}
-                            <div class="caption-5 text-secondary fst-italic pt-1 border-top mb-2">
-                                <i class="ph ph-quotes me-1"></i> "{{ record.field_evidence.get('respiratory_rate').get('excerpt') }}"
-                            </div>
-                            {% endif %}
+                            {{ render_vital_evidence(record, 'respiratory_rate') }}
                         </div>
-                        <button type="button" class="nv-btn {% if (record.verified_vitals or {}).get('respiratory_rate') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn" data-cat="vital" data-key="respiratory_rate" {% if (record.verified_vitals or {}).get('respiratory_rate') %}disabled{% endif %}>
-                            <i class="ph-bold {% if (record.verified_vitals or {}).get('respiratory_rate') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
-                            <span>{% if (record.verified_vitals or {}).get('respiratory_rate') %}Verified{% else %}Verify Respiratory Rate{% endif %}</span>
+                        <button type="button"
+                            class="nv-btn {% if (record.verified_vitals or {}).get('respiratory_rate') %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm w-100 verify-item-btn"
+                            data-cat="vital" data-key="respiratory_rate" {% if (record.verified_vitals or
+                            {}).get('respiratory_rate') or (record.not_measured_fields or {}).get('respiratory_rate') or
+                            not record.respiratory_rate %}disabled{% endif %}>
+                            <i
+                                class="ph-bold {% if (record.verified_vitals or {}).get('respiratory_rate') %}ph-check-circle{% else %}ph-check{% endif %}"></i>
+                            <span>{% if (record.verified_vitals or {}).get('respiratory_rate') %}Verified{% else
+                                %}Verify Respiratory Rate{% endif %}</span>
                         </button>
                     </div>
                 </div>
@@ -422,7 +470,8 @@
                     <span>Conversational Clinical Corrections</span>
                 </h3>
                 <div class="d-flex align-items-center gap-2">
-                    <label for="correctionSpeechLang" class="caption-4 text-muted d-none d-sm-inline">Voice Language:</label>
+                    <label for="correctionSpeechLang" class="caption-4 text-muted d-none d-sm-inline">Voice
+                        Language:</label>
                     <select id="correctionSpeechLang" class="form-select form-select-sm font-sans" style="width: auto;">
                         <option value="en-IN" selected>English (India) / Hinglish</option>
                         <option value="hi-IN">Hindi (हिंदी)</option>
@@ -434,18 +483,21 @@
             <div class="row align-items-center g-3">
                 <div class="col-12 col-md-8">
                     <div class="input-group">
-                        <button type="button" id="startCorrectionVoiceBtn" class="btn btn-outline-secondary d-flex align-items-center gap-2 px-3">
+                        <button type="button" id="startCorrectionVoiceBtn"
+                            class="btn btn-outline-secondary d-flex align-items-center gap-2 px-3">
                             <i class="ph-bold ph-microphone fs-5 text-danger" id="micIcon"></i>
                             <span id="micText">Speak Correction</span>
                         </button>
-                        <input type="text" id="correctionTextInput" class="form-control font-sans" placeholder="e.g. 'Change pulse to 78' or 'BP 130 by 84 korun'...">
+                        <input type="text" id="correctionTextInput" class="form-control font-sans"
+                            placeholder="e.g. 'Change pulse to 78' or 'BP 130 by 84 korun'...">
                         <button type="button" id="previewCorrectionBtn" class="nv-btn nv-btn-teal px-3">
                             <span>Preview Change</span>
                             <i class="ph-bold ph-arrow-right"></i>
                         </button>
                     </div>
                     <span class="caption-5 text-muted mt-1 d-block">
-                        <i class="ph ph-info me-1"></i> Browser speech recognition supports Indian English, Hindi, and Bengali. Press Enter or click Preview Change.
+                        <i class="ph ph-info me-1"></i> Browser speech recognition supports Indian English, Hindi, and
+                        Bengali. Press Enter or click Preview Change.
                     </span>
                 </div>
                 <div class="col-12 col-md-4 text-md-end">
@@ -490,9 +542,13 @@
                     <div class="p-3 border rounded-3 bg-white mb-2 d-flex justify-content-between align-items-center">
                         <div>
                             <strong class="body-4 text-navy d-block">{{ s.description }}</strong>
-                            <span class="caption-4 text-secondary">Severity: <span class="fw-semibold">{{ s.severity | capitalize }}</span> &bull; Source: {{ s.source | replace('_', ' ') | title }}</span>
+                            <span class="caption-4 text-secondary">Severity: <span class="fw-semibold">{{ s.severity |
+                                    capitalize }}</span> &bull; Source: {{ s.source | replace('_', ' ') | title
+                                }}</span>
                         </div>
-                        <button type="button" class="nv-btn {% if s.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn" data-cat="symptom" data-key="{{ s.description }}" {% if s.verified %}disabled{% endif %}>
+                        <button type="button"
+                            class="nv-btn {% if s.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn"
+                            data-cat="symptom" data-key="{{ s.description }}" {% if s.verified %}disabled{% endif %}>
                             <i class="ph-bold {% if s.verified %}ph-check-circle{% else %}ph-check{% endif %}"></i>
                             <span>{% if s.verified %}Verified{% else %}Verify{% endif %}</span>
                         </button>
@@ -514,9 +570,12 @@
                     <div class="p-3 border rounded-3 bg-white mb-2 d-flex justify-content-between align-items-center">
                         <div>
                             <strong class="body-4 text-navy d-block">{{ o.text }}</strong>
-                            <span class="caption-4 text-secondary">Category: <span class="fw-semibold">{{ o.category | capitalize }}</span></span>
+                            <span class="caption-4 text-secondary">Category: <span class="fw-semibold">{{ o.category |
+                                    capitalize }}</span></span>
                         </div>
-                        <button type="button" class="nv-btn {% if o.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn" data-cat="observation" data-key="{{ o.text }}" {% if o.verified %}disabled{% endif %}>
+                        <button type="button"
+                            class="nv-btn {% if o.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn"
+                            data-cat="observation" data-key="{{ o.text }}" {% if o.verified %}disabled{% endif %}>
                             <i class="ph-bold {% if o.verified %}ph-check-circle{% else %}ph-check{% endif %}"></i>
                             <span>{% if o.verified %}Verified{% else %}Verify{% endif %}</span>
                         </button>
@@ -540,7 +599,9 @@
                             <strong class="body-4 text-navy d-block">{{ p.name }}</strong>
                             <span class="caption-4 text-secondary">{{ p.notes or 'Completed during visit' }}</span>
                         </div>
-                        <button type="button" class="nv-btn {% if p.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn" data-cat="procedure" data-key="{{ p.name }}" {% if p.verified %}disabled{% endif %}>
+                        <button type="button"
+                            class="nv-btn {% if p.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn"
+                            data-cat="procedure" data-key="{{ p.name }}" {% if p.verified %}disabled{% endif %}>
                             <i class="ph-bold {% if p.verified %}ph-check-circle{% else %}ph-check{% endif %}"></i>
                             <span>{% if p.verified %}Verified{% else %}Verify{% endif %}</span>
                         </button>
@@ -559,18 +620,22 @@
                         <span class="caption-4 text-muted">{{ visit.care_tasks | length }} scheduled</span>
                     </h3>
                     {% for ct in visit.care_tasks %}
-                    <div class="p-3 border rounded-3 bg-white mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div
+                        class="p-3 border rounded-3 bg-white mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <strong class="body-4 text-navy">{{ ct.description }}</strong>
                                 {% if ct.is_verified %}
-                                <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                                <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i>
+                                    Verified</span>
                                 {% endif %}
                                 {% if ct.is_completed %}
-                                <span class="nv-badge nv-badge-success caption-5"><i class="ph-bold ph-check-circle"></i> Completed</span>
+                                <span class="nv-badge nv-badge-success caption-5"><i
+                                        class="ph-bold ph-check-circle"></i> Completed</span>
                                 {% endif %}
                             </div>
-                            <span class="caption-4 text-secondary">Due: <span class="fw-semibold">{{ ct.due_date or 'Unspecified' }}</span> &bull; Priority: {{ ct.priority | capitalize }}</span>
+                            <span class="caption-4 text-secondary">Due: <span class="fw-semibold">{{ ct.due_date or
+                                    'Unspecified' }}</span> &bull; Priority: {{ ct.priority | capitalize }}</span>
                             {% if ct.evidence and ct.evidence.get('excerpt') %}
                             <div class="caption-5 text-secondary fst-italic pt-1 mt-1 border-top">
                                 <i class="ph ph-quotes me-1"></i> "{{ ct.evidence.get('excerpt') }}"
@@ -578,12 +643,18 @@
                             {% endif %}
                         </div>
                         <div class="d-flex gap-2">
-                            <button type="button" class="nv-btn {% if ct.is_verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn" data-cat="care_task" data-key="{{ ct.id }}" {% if ct.is_verified %}disabled{% endif %}>
-                                <i class="ph-bold {% if ct.is_verified %}ph-check-circle{% else %}ph-check{% endif %}"></i>
+                            <button type="button"
+                                class="nv-btn {% if ct.is_verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn"
+                                data-cat="care_task" data-key="{{ ct.id }}" {% if ct.is_verified %}disabled{% endif %}>
+                                <i
+                                    class="ph-bold {% if ct.is_verified %}ph-check-circle{% else %}ph-check{% endif %}"></i>
                                 <span>{% if ct.is_verified %}Verified{% else %}Verify Task{% endif %}</span>
                             </button>
-                            <button type="button" class="nv-btn {% if ct.is_completed %}nv-btn-success{% else %}nv-btn-outline{% endif %} button-xsm complete-task-btn" data-key="{{ ct.id }}" {% if ct.is_completed %}disabled{% endif %}>
-                                <i class="ph-bold {% if ct.is_completed %}ph-check-square{% else %}ph-square{% endif %}"></i>
+                            <button type="button"
+                                class="nv-btn {% if ct.is_completed %}nv-btn-success{% else %}nv-btn-outline{% endif %} button-xsm complete-task-btn"
+                                data-key="{{ ct.id }}" {% if ct.is_completed %}disabled{% endif %}>
+                                <i
+                                    class="ph-bold {% if ct.is_completed %}ph-check-square{% else %}ph-square{% endif %}"></i>
                                 <span>{% if ct.is_completed %}Completed{% else %}Mark Done{% endif %}</span>
                             </button>
                         </div>
@@ -602,9 +673,13 @@
                     <div class="p-3 border rounded-3 bg-white mb-2 d-flex justify-content-between align-items-center">
                         <div>
                             <strong class="body-4 text-navy d-block">{{ m.name }}</strong>
-                            <span class="caption-4 text-secondary">{{ m.dosage or 'Dose unstated' }} &bull; {{ m.route }}</span>
+                            <span class="caption-4 text-secondary">{{ m.dosage or 'Dose unstated' }} &bull; {{ m.route
+                                }}</span>
                         </div>
-                        <button type="button" class="nv-btn {% if m.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn" data-cat="medication_administered" data-key="{{ m.name }}" {% if m.verified %}disabled{% endif %}>
+                        <button type="button"
+                            class="nv-btn {% if m.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn"
+                            data-cat="medication_administered" data-key="{{ m.name }}" {% if m.verified %}disabled{%
+                            endif %}>
                             <i class="ph-bold {% if m.verified %}ph-check-circle{% else %}ph-check{% endif %}"></i>
                             <span>{% if m.verified %}Verified{% else %}Verify{% endif %}</span>
                         </button>
@@ -623,9 +698,13 @@
                     <div class="p-3 border rounded-3 bg-white mb-2 d-flex justify-content-between align-items-center">
                         <div>
                             <strong class="body-4 text-navy d-block">{{ mi.name }}</strong>
-                            <span class="caption-4 text-secondary">{{ mi.dosage or 'Dose unstated' }} &bull; {{ mi.frequency }}</span>
+                            <span class="caption-4 text-secondary">{{ mi.dosage or 'Dose unstated' }} &bull; {{
+                                mi.frequency }}</span>
                         </div>
-                        <button type="button" class="nv-btn {% if mi.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn" data-cat="medication_instruction" data-key="{{ mi.name }}" {% if mi.verified %}disabled{% endif %}>
+                        <button type="button"
+                            class="nv-btn {% if mi.verified %}nv-btn-teal{% else %}nv-btn-outline{% endif %} button-xsm verify-item-btn"
+                            data-cat="medication_instruction" data-key="{{ mi.name }}" {% if mi.verified %}disabled{%
+                            endif %}>
                             <i class="ph-bold {% if mi.verified %}ph-check-circle{% else %}ph-check{% endif %}"></i>
                             <span>{% if mi.verified %}Verified{% else %}Verify{% endif %}</span>
                         </button>
@@ -640,10 +719,12 @@
         <!-- Finalize Clinical Documentation Action Bar -->
         <div class="d-flex justify-content-between align-items-center pt-3 border-top mb-5">
             <span class="caption-4 text-secondary">
-                <i class="ph ph-lock-key me-1 text-teal"></i> Finalization permanently locks records against future modifications.
+                <i class="ph ph-lock-key me-1 text-teal"></i> Finalization permanently locks records against future
+                modifications.
             </span>
             <div class="d-flex gap-2">
-                <button type="button" id="finalizeVisitBtn" class="nv-btn nv-btn-teal button-md" {% if record.verification_status != 'verified' %}disabled{% endif %}>
+                <button type="button" id="finalizeVisitBtn" class="nv-btn nv-btn-teal button-md" {% if
+                    record.verification_status !='verified' %}disabled{% endif %}>
                     <i class="ph-bold ph-lock"></i>
                     <span>Finalize Clinical Documentation</span>
                 </button>

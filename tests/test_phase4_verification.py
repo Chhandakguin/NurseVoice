@@ -89,6 +89,34 @@ def test_pulse_reading_does_not_produce_temperature():
     assert result["vitals"]["temperature"] is None
 
 
+def test_appointment_date_does_not_become_blood_pressure():
+    """Regression Case 1b: Appointment dates must not be extracted as blood pressure."""
+    result = parse_clinical_transcript_deterministic("Appointment 12/30.")
+    assert result["vitals"]["systolic_bp"] is None
+    assert result["vitals"]["diastolic_bp"] is None
+
+
+def test_no_fever_duration_does_not_become_temperature():
+    """Regression Case 1c: Negated fever duration must not be extracted as current temperature."""
+    result = parse_clinical_transcript_deterministic("No fever for 38 days.")
+    assert result["vitals"]["temperature"] is None
+    assert any("afebrile" in obs["text"].lower() or "no current fever" in obs["text"].lower() for obs in result["observations"])
+
+
+def test_pulse_yesterday_does_not_become_current_reading():
+    """Regression Case 1d: Historical pulse must not become current pulse."""
+    result = parse_clinical_transcript_deterministic("Pulse 82 bpm yesterday.")
+    assert result["vitals"]["pulse"] is None
+
+
+def test_sharp_foot_pain_does_not_auto_become_severe_pain():
+    """Regression Case 1e: Sharp pain descriptor must be preserved without coercing severity to severe."""
+    result = parse_clinical_transcript_deterministic("Sharp foot pain.")
+    assert len(result["symptoms"]) == 1
+    assert result["symptoms"][0]["description"] == "Sharp Foot pain"
+    assert result["symptoms"][0]["severity"] is None
+
+
 def test_salbutamol_without_dosage_does_not_invent_dosage():
     """Regression Case 2: Salbutamol without dosage must not produce an invented dosage."""
     transcript = "Salbutamol nebulization diya."
@@ -290,6 +318,11 @@ def test_voice_correction_resets_verification_and_increments_revision(client, db
     assert rec.confirmed_by_nurse is True
 
     # Nurse gives spoken correction in Bengali/English: "Pulse 76 korun"
+    preview_res = client.post(f"/api/visits/{v.id}/correct/preview", json={
+        "command_text": "Pulse 76 korun"
+    })
+    assert preview_res.status_code == 200
+
     res = client.post(f"/api/visits/{v.id}/correct/apply", json={
         "expected_revision": 1,
         "command_text": "Pulse 76 korun",
@@ -431,4 +464,3 @@ def test_remediation_confirmed_manual_failures_transcript(client, db_session):
     db_session.refresh(v)
     assert v.status == "finalized"
     assert rec.verification_status == "finalized"
-

@@ -16,6 +16,7 @@ import logging
 from typing import Dict, Any, Optional, List
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.visit import Visit
 from app.models.transcript import Transcript
@@ -31,6 +32,26 @@ from app.services.fallback_extraction import parse_clinical_transcript_determini
 from app.services.ai_extraction import extract_with_gemini
 
 logger = logging.getLogger("nursevoice.extraction_manager")
+
+
+def _evidence_supports_field(field_name: str, exc_strip: str, exc_lower: str, vital_val: Any) -> bool:
+    if vital_val is None:
+        return False
+
+    val_str = str(vital_val)
+    int_val_str = str(int(vital_val)) if isinstance(vital_val, float) and val_str.endswith(".0") else val_str
+    vital_keywords = {
+        "systolic_bp": ["bp", "blood pressure", "pressure", "/", " by ", "over"],
+        "diastolic_bp": ["bp", "blood pressure", "pressure", "/", " by ", "over"],
+        "pulse": ["pulse", "heart rate", "hr", "bpm"],
+        "spo2": ["spo2", "oxygen", "saturation", "%", "percent"],
+        "temperature": ["temp", "temperature", "bukhar", "jor", "fever", "°f", "°c", "fahrenheit", "celsius"],
+        "blood_glucose": ["glucose", "sugar", "mg/dl", "mmol/l"],
+        "respiratory_rate": ["respiratory", "rr", "breath", "/min"]
+    }
+    has_val = (val_str in exc_strip) or (int_val_str in exc_strip)
+    has_kw = any(kw in exc_lower for kw in vital_keywords.get(field_name, []))
+    return has_val and has_kw
 
 
 def validate_evidence_against_transcript(
@@ -58,28 +79,7 @@ def validate_evidence_against_transcript(
 
                 # Factual relevance check: excerpt must support the extracted fact
                 vital_val = vitals_map.get(field_name)
-                is_factually_supported = True
-                if vital_val is not None:
-                    # Numeric value or clinical token should appear in excerpt
-                    val_str = str(vital_val)
-                    if val_str.endswith(".0"):
-                        int_val_str = str(int(vital_val))
-                    else:
-                        int_val_str = val_str
-
-                    vital_keywords = {
-                        "systolic_bp": ["bp", "blood pressure", "pressure", "/"],
-                        "diastolic_bp": ["bp", "blood pressure", "pressure", "/"],
-                        "pulse": ["pulse", "heart rate", "hr", "bpm"],
-                        "spo2": ["spo2", "oxygen", "saturation", "%", "percent"],
-                        "temperature": ["temp", "temperature", "bukhar", "jor", "fever", "°f", "°c", "f", "c"],
-                        "blood_glucose": ["glucose", "sugar", "mg/dl", "mmol/l"],
-                        "respiratory_rate": ["respiratory", "rr", "breaths"]
-                    }
-                    has_val = (val_str in exc_strip) or (int_val_str in exc_strip)
-                    has_kw = any(kw in exc_lower for kw in vital_keywords.get(field_name, []))
-                    if not has_val and not has_kw:
-                        is_factually_supported = False
+                is_factually_supported = _evidence_supports_field(field_name, exc_strip, exc_lower, vital_val)
 
                 if is_factually_supported:
                     validated[field_name] = {
@@ -127,6 +127,31 @@ def validate_nested_items_evidence(raw_text: str, items: List[Dict[str, Any]]) -
     return cleaned_items
 
 
+def filter_items_with_valid_evidence(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Drops extracted nested items that have unresolved or missing evidence instead of silently preserving them."""
+    filtered = []
+    for item in items:
+        evidence = item.get("evidence")
+        if evidence and evidence.get("excerpt"):
+            item.pop("unresolved_evidence", None)
+            item["verified"] = False
+            filtered.append(item)
+    return filtered
+
+
+def _compute_not_measured_fields(missing_fields: List[str], observations: List[Dict[str, Any]]) -> Dict[str, bool]:
+    marked: Dict[str, bool] = {}
+    for field in missing_fields or []:
+        marked[field] = False
+    for obs in observations or []:
+        text = (obs.get("text") or "").lower()
+        if "not measured during visit" in text:
+            for field in ["blood_pressure", "pulse", "spo2", "temperature", "blood_glucose", "respiratory_rate"]:
+                if field.replace("_", " ") in text:
+                    marked[field] = True
+    return {k: v for k, v in marked.items() if v}
+
+
 def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
     """
     Executes clinical extraction on a visit's saved transcript.
@@ -162,6 +187,14 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
     }
 
     raw_text = transcript.raw_text
+
+    existing_record = db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == visit_id).first()
+    previous_transcript_text = None
+    if existing_record:
+        previous_transcript_text = None
+        transcript_meta = dict(existing_record.correction_evidence or {})
+        previous_transcript_text = transcript_meta.get("source_transcript_text")
+
     extracted = extract_with_gemini(raw_text, patient_context)
     if not extracted:
         extracted = parse_clinical_transcript_deterministic(raw_text, transcript.speaker_segments)
@@ -193,6 +226,11 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
     procedures = validate_nested_items_evidence(raw_text, procedures)
     meds_admin = validate_nested_items_evidence(raw_text, meds_admin)
     meds_instr = validate_nested_items_evidence(raw_text, meds_instr)
+    symptoms = filter_items_with_valid_evidence(symptoms)
+    observations = filter_items_with_valid_evidence(observations)
+    procedures = filter_items_with_valid_evidence(procedures)
+    meds_admin = filter_items_with_valid_evidence(meds_admin)
+    meds_instr = filter_items_with_valid_evidence(meds_instr)
 
     # 5. Units mapping with normalized representation
     # Preserves None when unit was not explicitly stated, but normalizes known variants.
@@ -221,7 +259,6 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
     }
 
     # 6. Create or Update ClinicalRecord with Revision Management
-    existing_record = db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == visit_id).first()
     new_revision = 1
 
     if existing_record:
@@ -245,9 +282,20 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
         existing_record.medications_administered = meds_admin
         existing_record.medication_instructions = meds_instr
         existing_record.missing_fields = missing_fields
+        existing_record.not_measured_fields = _compute_not_measured_fields(missing_fields, observations)
         existing_record.flagged_ambiguities = flags
         existing_record.field_evidence = validated_evidence
         existing_record.extraction_engine = engine_name
+        corr = dict(existing_record.correction_evidence or {})
+        corr.pop("pending_preview", None)
+        corr["source_transcript_text"] = raw_text
+        if previous_transcript_text is not None and previous_transcript_text != raw_text:
+            existing_record.verification_status = "unverified"
+            existing_record.confirmed_by_nurse = False
+            existing_record.verified_vitals = {}
+            flag_modified(existing_record, "verified_vitals")
+        existing_record.correction_evidence = corr
+        flag_modified(existing_record, "correction_evidence")
         record_obj = existing_record
     else:
         record_obj = ClinicalRecord(
@@ -271,9 +319,11 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
             medications_administered=meds_admin,
             medication_instructions=meds_instr,
             missing_fields=missing_fields,
+            not_measured_fields=_compute_not_measured_fields(missing_fields, observations),
             flagged_ambiguities=flags,
             field_evidence=validated_evidence,
-            extraction_engine=engine_name
+            extraction_engine=engine_name,
+            correction_evidence={"source_transcript_text": raw_text}
         )
         db.add(record_obj)
 

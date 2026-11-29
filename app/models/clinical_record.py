@@ -52,6 +52,7 @@ class ClinicalRecord(Base):
     # Nurse Conversational Correction Evidence
     # Stores correction command, diff, and revision metadata separately from original transcript evidence
     correction_evidence = Column(JSON, nullable=False, default=dict)
+    not_measured_fields = Column(JSON, nullable=False, default=dict)
     
     extraction_engine = Column(String(30), nullable=False, default="regex_fallback_demo")  # "gemini" or "regex_fallback_demo"
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

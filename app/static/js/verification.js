@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const patientId = window.CURRENT_PATIENT_ID;
     let currentRevision = window.CURRENT_REVISION;
     let pendingCorrectionCmd = null;
+    let pendingPreviewRevision = null;
 
     // Elements
     const verifyAllBtn = document.getElementById("verifyAllBtn");
@@ -149,6 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const data = await res.json();
             pendingCorrectionCmd = text.trim();
+            pendingPreviewRevision = currentRevision;
             previewExplanation.textContent = data.explanation;
             previewBox.classList.remove("d-none");
             speakText(`Proposed change: ${data.explanation}`);
@@ -168,13 +170,17 @@ document.addEventListener("DOMContentLoaded", () => {
         cancelCorrectionBtn.addEventListener("click", () => {
             previewBox.classList.add("d-none");
             pendingCorrectionCmd = null;
+            pendingPreviewRevision = null;
             if (correctionInput) correctionInput.value = "";
         });
     }
 
     if (applyCorrectionBtn) {
         applyCorrectionBtn.addEventListener("click", async () => {
-            if (!pendingCorrectionCmd) return;
+            if (!pendingCorrectionCmd || pendingPreviewRevision !== currentRevision) {
+                alert("Correction preview is no longer valid. Please preview the change again before applying.");
+                return;
+            }
 
             try {
                 const res = await fetch(`/api/visits/${visitId}/correct/apply`, {
@@ -318,24 +324,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const trimmed = nurseInput.trim();
             const payload = {
                 expected_revision: currentRevision,
-                field: field
+                field: field,
+                value: trimmed
             };
-
-            if (["fasting", "postprandial", "random"].includes(trimmed.toLowerCase())) {
-                payload.glucose_context = trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
-            } else if (["°f", "fahrenheit", "f"].includes(trimmed.toLowerCase())) {
-                payload.temperature_unit = "°F";
-            } else if (["°c", "celsius", "c"].includes(trimmed.toLowerCase())) {
-                payload.temperature_unit = "°C";
-            } else if (["mg/dl", "mgdl"].includes(trimmed.toLowerCase())) {
-                payload.glucose_unit = "mg/dL";
-            } else if (["mmol/l", "mmoll"].includes(trimmed.toLowerCase())) {
-                payload.glucose_unit = "mmol/L";
-            } else if (!isNaN(parseFloat(trimmed))) {
-                payload.clarified_value = parseFloat(trimmed);
-            } else {
-                payload.clinical_rationale = trimmed;
-            }
 
             try {
                 const res = await fetch(`/api/visits/${visitId}/clarify`, {
@@ -374,10 +365,13 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 const res = await fetch(`/api/visits/${visitId}/care-tasks/${taskId}/complete`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" }
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ expected_revision: currentRevision })
                 });
 
                 if (res.ok) {
+                    const result = await res.json();
+                    currentRevision = result.revision || currentRevision;
                     btn.classList.remove("nv-btn-outline");
                     btn.classList.add("nv-btn-success");
                     btn.innerHTML = `<i class="ph-bold ph-check-circle"></i> <span>Completed</span>`;
@@ -396,7 +390,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".not-measured-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
             const field = btn.getAttribute("data-field");
-            const rationale = prompt(`Please provide clinical rationale for not measuring ${field}:`, "Clinically stable; patient requested deferral");
+            const rationale = prompt(`Please provide clinical rationale for not measuring ${field}:`, "");
             if (rationale === null) return;
 
             try {
@@ -407,7 +401,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         expected_revision: currentRevision,
                         field: field,
                         not_measured: true,
-                        clinical_rationale: rationale.trim() || "Clinician judgment"
+                        clinical_rationale: rationale.trim()
                     })
                 });
 
