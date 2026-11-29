@@ -2,15 +2,17 @@
  * Clinical Verification & Conversational Corrections Controller.
  * 
  * Implements:
- * 1. Web SpeechRecognition for conversational voice corrections.
+ * 1. Web SpeechRecognition for conversational voice corrections with language selection (en-IN, hi-IN, bn-IN).
  * 2. Web SpeechSynthesis for speaking out alerts and audio confirmations.
  * 3. Two-phase correction flow: Preview proposed diff -> Nurse confirmation with expected_revision.
- * 4. Item-level and Bulk verification.
- * 5. Revision-aware finalization.
+ * 4. Item-level and Bulk verification with persistent status.
+ * 5. Revision-aware finalization and correct patient history redirection.
+ * 6. Explicit 'Not Measured' clarification handling.
  */
 
 document.addEventListener("DOMContentLoaded", () => {
     const visitId = window.CURRENT_VISIT_ID;
+    const patientId = window.CURRENT_PATIENT_ID;
     let currentRevision = window.CURRENT_REVISION;
     let pendingCorrectionCmd = null;
 
@@ -18,6 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const verifyAllBtn = document.getElementById("verifyAllBtn");
     const finalizeVisitBtn = document.getElementById("finalizeVisitBtn");
     const startVoiceBtn = document.getElementById("startCorrectionVoiceBtn");
+    const langSelect = document.getElementById("correctionSpeechLang");
     const correctionInput = document.getElementById("correctionTextInput");
     const previewBtn = document.getElementById("previewCorrectionBtn");
     const previewBox = document.getElementById("correctionPreviewBox");
@@ -66,7 +69,13 @@ document.addEventListener("DOMContentLoaded", () => {
         recognition = new SpeechRec();
         recognition.continuous = false;
         recognition.interimResults = false;
-        recognition.lang = "en-IN"; // Supports Indian English / Hinglish speech
+        recognition.lang = langSelect ? langSelect.value : "en-IN";
+
+        if (langSelect) {
+            langSelect.addEventListener("change", () => {
+                if (recognition) recognition.lang = langSelect.value;
+            });
+        }
 
         recognition.onstart = () => {
             startVoiceBtn.classList.remove("btn-outline-secondary");
@@ -78,7 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const transcript = event.results[0][0].transcript;
             if (correctionInput) {
                 correctionInput.value = transcript;
-                // Auto trigger preview
                 triggerCorrectionPreview(transcript);
             }
         };
@@ -94,6 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         startVoiceBtn.addEventListener("click", () => {
             try {
+                if (langSelect) recognition.lang = langSelect.value;
                 recognition.start();
             } catch (e) {
                 recognition.stop();
@@ -107,6 +116,16 @@ document.addEventListener("DOMContentLoaded", () => {
         startVoiceBtn.classList.remove("btn-danger");
         startVoiceBtn.classList.add("btn-outline-secondary");
         document.getElementById("micText").textContent = "Speak Correction";
+    }
+
+    // Enter key support on text input
+    if (correctionInput) {
+        correctionInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                triggerCorrectionPreview(correctionInput.value);
+            }
+        });
     }
 
     // =========================================================================
@@ -181,9 +200,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 const result = await res.json();
+                currentRevision = result.new_revision;
+                window.CURRENT_REVISION = result.new_revision;
                 speakText("Correction applied. Prior verifications have been reset.");
-                // Reload page to reflect updated values and rev++
-                window.location.reload();
+
+                // Direct reload with revision query to bypass any browser cache
+                window.location.href = window.location.pathname + "?rev=" + result.new_revision + "&t=" + new Date().getTime();
             } catch (e) {
                 alert("Network error applying correction.");
             }
@@ -217,10 +239,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 if (res.ok) {
+                    const resData = await res.json();
                     btn.classList.remove("nv-btn-outline");
                     btn.classList.add("nv-btn-teal");
                     btn.innerHTML = `<i class="ph-bold ph-check-circle"></i> <span>Verified</span>`;
                     btn.disabled = true;
+
+                    // If all confirmed
+                    if (resData.confirmed_by_nurse && resData.verification_status === "verified") {
+                        const statusBadge = document.getElementById("verificationStatusBadge");
+                        const statusText = document.getElementById("verificationStatusText");
+                        if (statusBadge) {
+                            statusBadge.classList.remove("nv-badge-warning");
+                            statusBadge.classList.add("nv-badge-success");
+                        }
+                        if (statusText) statusText.textContent = "Verified";
+                        if (finalizeVisitBtn) finalizeVisitBtn.disabled = false;
+                        speakText("All observations verified. You may now finalize the record.");
+                    }
                 }
             } catch (e) {
                 alert("Error verifying item.");
@@ -251,6 +287,48 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             } catch (e) {
                 alert("Error acknowledging reading.");
+            }
+        });
+    });
+
+    // Clarification for Not Measured
+    document.querySelectorAll(".not-measured-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            const field = btn.getAttribute("data-field");
+            const rationale = prompt(`Please provide clinical rationale for not measuring ${field}:`, "Clinically stable; patient requested deferral");
+            if (rationale === null) return;
+
+            try {
+                const res = await fetch(`/api/visits/${visitId}/clarify`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        expected_revision: currentRevision,
+                        field: field,
+                        not_measured: true,
+                        clinical_rationale: rationale.trim() || "Clinician judgment"
+                    })
+                });
+
+                if (res.status === 409) {
+                    alert("Revision conflict: Reloading.");
+                    window.location.reload();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    alert(`Clarification error: ${err.detail}`);
+                    return;
+                }
+
+                const result = await res.json();
+                currentRevision = result.new_revision;
+                window.CURRENT_REVISION = result.new_revision;
+                speakText(`${field} marked as not measured.`);
+                window.location.href = window.location.pathname + "?rev=" + result.new_revision;
+            } catch (e) {
+                alert("Network error marking field not measured.");
             }
         });
     });
@@ -325,7 +403,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (res.ok) {
                     alert("Clinical visit documentation successfully finalized and permanently locked.");
-                    window.location.href = `/patient/${window.CURRENT_VISIT_ID}/history`;
+                    const targetPatientId = patientId || window.CURRENT_PATIENT_ID;
+                    if (targetPatientId) {
+                        window.location.href = `/patient/${targetPatientId}/history`;
+                    } else {
+                        window.location.href = `/`;
+                    }
                 }
             } catch (e) {
                 alert("Network error during finalization.");

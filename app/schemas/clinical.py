@@ -63,6 +63,7 @@ class ClinicalRecordBase(BaseModel):
     glucose_context: Optional[str] = Field(None, description="Fasting, Postprandial, or Random")
 
     measurement_units: VitalSignUnits = Field(default_factory=VitalSignUnits)
+    verified_vitals: Dict[str, bool] = Field(default_factory=dict)
     symptoms: List[SymptomItem] = Field(default_factory=list)
     observations: List[ObservationItem] = Field(default_factory=list)
     procedures: List[ProcedureItem] = Field(default_factory=list)
@@ -89,6 +90,7 @@ class ClinicalRecordUpdate(BaseModel):
     temperature: Optional[float] = None
     blood_glucose: Optional[float] = None
     glucose_context: Optional[str] = None
+    verified_vitals: Optional[Dict[str, bool]] = None
     symptoms: Optional[List[SymptomItem]] = None
     observations: Optional[List[ObservationItem]] = None
     procedures: Optional[List[ProcedureItem]] = None

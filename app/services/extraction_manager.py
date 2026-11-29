@@ -173,6 +173,7 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
         existing_record.record_revision = new_revision
         existing_record.verification_status = "unverified"
         existing_record.confirmed_by_nurse = False
+        existing_record.verified_vitals = {}
         existing_record.systolic_bp = vitals.get("systolic_bp")
         existing_record.diastolic_bp = vitals.get("diastolic_bp")
         existing_record.pulse = vitals.get("pulse")
@@ -198,6 +199,7 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
             record_revision=1,
             verification_status="unverified",
             confirmed_by_nurse=False,
+            verified_vitals={},
             systolic_bp=vitals.get("systolic_bp"),
             diastolic_bp=vitals.get("diastolic_bp"),
             pulse=vitals.get("pulse"),

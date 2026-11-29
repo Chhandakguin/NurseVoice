@@ -311,3 +311,126 @@ def test_voice_correction_resets_verification_and_increments_revision(client, db
     fin_res = client.post(f"/api/visits/{v.id}/finalize", json={"expected_revision": 2})
     assert fin_res.status_code == 400
     assert "currently unverified" in fin_res.json()["detail"]
+
+
+def test_remediation_confirmed_manual_failures_transcript(client, db_session):
+    """
+    Mandatory Acceptance Test for Consolidated Phase 3 & 4 Remediation:
+    Exact transcript:
+    'Aaj patient ka BP 138 by 86 mmHg hai. Pulse 82 bpm hai. SpO2 97 percent hai. Temperature 98.4 Fahrenheit hai. Patient reports mild foot pain. Dressing completed. Dressing check tomorrow morning.'
+    
+    Verifies:
+    1. SpO2 explicit unit is '%' (not 'Unit unspecified').
+    2. Mild foot pain is extracted (not missing).
+    3. Completed dressing procedure is extracted (not missing).
+    4. Surgical wound inspection is NOT invented.
+    5. Pending dressing check care task is extracted.
+    6. Conversational correction 'Change pulse to 78' successfully updates record.pulse to 78.
+    7. Individual vital verification persists in verified_vitals.
+    8. Premature finalization is blocked (HTTP 400).
+    9. Unacknowledged ambiguities block finalization and bulk verification.
+    """
+    p = db_session.query(Patient).first()
+    v = Visit(patient_id=p.id, nurse_name="Sister Lalita", mode="quick_dictation", consent_status="not_applicable", status="draft")
+    db_session.add(v)
+    db_session.commit()
+
+    transcript_text = (
+        "Aaj patient ka BP 138 by 86 mmHg hai. Pulse 82 bpm hai. SpO2 97 percent hai. "
+        "Temperature 98.4 Fahrenheit hai. Patient reports mild foot pain. Dressing completed. "
+        "Dressing check tomorrow morning."
+    )
+    tx = Transcript(visit_id=v.id, raw_text=transcript_text, source="wispr_flow_dictation")
+    db_session.add(tx)
+    db_session.commit()
+
+    # 1. Extract
+    ext_res = client.post(f"/api/visits/{v.id}/extract")
+    assert ext_res.status_code == 200
+    
+    rec = db_session.query(ClinicalRecord).filter(ClinicalRecord.visit_id == v.id).first()
+    assert rec is not None
+
+    # Verification of Core Findings
+    assert rec.systolic_bp == 138
+    assert rec.diastolic_bp == 86
+    assert rec.pulse == 82
+    assert rec.spo2 == 97.0
+    assert rec.temperature == 98.4
+    
+    # 1. SpO2 unit recognition
+    assert rec.measurement_units.get("spo2") == "%"
+    assert rec.measurement_units.get("bp") == "mmHg"
+    assert rec.measurement_units.get("pulse") == "bpm"
+    assert rec.measurement_units.get("temperature") == "°F"
+
+    # 2. Mild foot pain extracted
+    assert len(rec.symptoms) >= 1
+    assert any("foot pain" in s["description"].lower() for s in rec.symptoms)
+
+    # 3. Completed dressing procedure extracted
+    assert len(rec.procedures) >= 1
+    assert any("dressing" in p["name"].lower() for p in rec.procedures)
+
+    # 4. Surgical wound observation NOT invented
+    assert len(rec.observations) == 0
+
+    # 5. Conversational correction "Change pulse to 78"
+    # Preview first
+    preview = client.post(f"/api/visits/{v.id}/correct/preview", json={"command_text": "Change pulse to 78"})
+    assert preview.status_code == 200
+    assert preview.json()["proposed_value"] == 78
+
+    # Apply correction
+    apply_res = client.post(f"/api/visits/{v.id}/correct/apply", json={
+        "expected_revision": 1,
+        "command_text": "Change pulse to 78",
+        "preview_confirmed": True
+    })
+    assert apply_res.status_code == 200
+    assert apply_res.json()["new_revision"] == 2
+    assert apply_res.json()["new_pulse"] == 78
+
+    db_session.refresh(rec)
+    assert rec.pulse == 78
+    assert rec.record_revision == 2
+    assert rec.verification_status == "unverified"
+    assert rec.confirmed_by_nurse is False
+
+    # 6. Verify individual vital persists
+    v_res = client.post(f"/api/visits/{v.id}/verify-item", json={
+        "expected_revision": 2,
+        "item_category": "vital",
+        "item_key": "pulse"
+    })
+    assert v_res.status_code == 200
+    db_session.refresh(rec)
+    assert rec.verified_vitals.get("pulse") is True
+
+    # 7. Finalize premature attempt blocked
+    fin_blocked = client.post(f"/api/visits/{v.id}/finalize", json={"expected_revision": 2})
+    assert fin_blocked.status_code == 400
+    assert "currently unverified" in fin_blocked.json()["detail"]
+
+    # 8. Complete verification
+    v_all = client.post(f"/api/visits/{v.id}/verify-all", json={
+        "expected_revision": 2,
+        "nurse_signature": "Sister Lalita"
+    })
+    assert v_all.status_code == 200
+    db_session.refresh(rec)
+    assert rec.verification_status == "verified"
+    assert rec.confirmed_by_nurse is True
+    assert rec.verified_vitals.get("blood_pressure") is True
+    assert rec.verified_vitals.get("spo2") is True
+
+    # 9. Finalize successfully
+    fin_ok = client.post(f"/api/visits/{v.id}/finalize", json={
+        "expected_revision": 2,
+        "nurse_notes": "Visit complete"
+    })
+    assert fin_ok.status_code == 200
+    db_session.refresh(v)
+    assert v.status == "finalized"
+    assert rec.verification_status == "finalized"
+

@@ -144,7 +144,7 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
     # 3. Oxygen Saturation (SpO2)
     # --------------------------------------------------------------------------
     spo2_matches = list(re.finditer(
-        r'(?:spo2|oxygen saturation|oxygen|saturation|o2)\s*(?:hai|hocche|is|dekhte chai|recorded|:)?\s*(\d{2,3}(?:\.\d+)?)\s*(%)?',
+        r'(?:spo2|oxygen saturation|oxygen|saturation|o2)\s*(?:hai|hocche|is|dekhte chai|recorded|:)?\s*(\d{2,3}(?:\.\d+)?)\s*(%|percent(?:age)?|pratishat|shatakara)?',
         text, re.IGNORECASE
     ))
     if spo2_matches:
@@ -262,13 +262,46 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
     # --------------------------------------------------------------------------
     # 7. Symptoms (Active Complaints) - Handles Negation (e.g. "no chest tightness")
     # --------------------------------------------------------------------------
-    if re.search(r'\b(?:dard|pain|ache)\b.*\b(?:foot|leg|pair|hat|chest|buk)\b', text, re.IGNORECASE):
+    # Pain complaints: supports mild foot pain, chest pain, leg pain, etc. in any word order
+    pain_match = re.search(
+        r'\b(?:(mild|moderate|severe|sharp|dull|thoda|halka|khub)\s+)?(foot|leg|pair|hat|chest|buk|back|head|joint)\s+(pain|dard|ache|yantrana)\b|\b(?:(mild|moderate|severe|sharp|dull|thoda|halka|khub)\s+)?(pain|dard|ache|yantrana)\s+(?:in\s+(?:the\s+)?)?(foot|leg|pair|hat|chest|buk|back|head|joint)\b',
+        text, re.IGNORECASE
+    )
+    if pain_match:
         # Check negation
+        if not re.search(r'\b(?:no|nahi|nei|without|koi)\s+(?:pain|dard|ache|yantrana)\b', text, re.IGNORECASE):
+            raw_match_str = pain_match.group(0)
+            sev_token = pain_match.group(1) or pain_match.group(4) or ""
+            loc_token = pain_match.group(2) or pain_match.group(6) or "affected area"
+            
+            sev_lower = sev_token.lower()
+            if sev_lower in ["mild", "thoda", "halka"]:
+                severity = "mild"
+            elif sev_lower in ["severe", "khub", "sharp"]:
+                severity = "severe"
+            elif sev_lower == "moderate":
+                severity = "moderate"
+            else:
+                severity = "mild" if "mild" in raw_match_str.lower() else "moderate"
+
+            loc_name = loc_token.capitalize()
+            desc = f"{sev_token.capitalize()} {loc_name} pain".strip() if sev_token else f"{loc_name} pain"
+            
+            ev = find_exact_evidence(text, segments, re.escape(raw_match_str)) or find_exact_evidence(text, segments, r'\b(?:mild\s+)?(?:foot\s+)?pain\b')
+            symptoms.append({
+                "description": desc,
+                "severity": severity,
+                "source": "patient_reported",
+                "verified": False,
+                "evidence": ev
+            })
+    elif re.search(r'\b(?:dard|pain|ache)\b.*\b(?:foot|leg|pair|hat|chest|buk)\b', text, re.IGNORECASE):
+        # Fallback for generic pain mentions
         if not re.search(r'\b(?:no|nahi|nei|without)\s+(?:pain|dard|ache)\b', text, re.IGNORECASE):
             ev = find_exact_evidence(text, segments, r'\b(?:dard|pain)\b')
             symptoms.append({
-                "description": "Localized pain in affected extremity",
-                "severity": "moderate",
+                "description": "Localized extremity pain",
+                "severity": "mild",
                 "source": "patient_reported",
                 "verified": False,
                 "evidence": ev
@@ -300,9 +333,10 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
     # --------------------------------------------------------------------------
     # 8. Nursing Observations (Wounds, Drainage, General)
     # Extracts ONLY stated clinical findings; does NOT hallucinate "erythema" or ointments.
+    # Strictly requires an explicit wound mention (never triggers solely on "dressing").
     # --------------------------------------------------------------------------
-    if re.search(r'\b(?:wound|ghao|khot|dressing)\b', text, re.IGNORECASE):
-        wound_ev = find_exact_evidence(text, segments, r'\b(?:wound|ghao|khot|dressing)\b')
+    if re.search(r'\b(?:wound|ghao|khot)\b', text, re.IGNORECASE):
+        wound_ev = find_exact_evidence(text, segments, r'\b(?:wound|ghao|khot)\b')
         # Check for explicit statements
         findings = []
         if re.search(r'\b(?:clean|saaf|porishkar)\b', text, re.IGNORECASE):
@@ -316,39 +350,50 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
 
         if findings:
             obs_desc = "Surgical wound inspected: " + ", ".join(findings) + "."
-        else:
-            obs_desc = "Surgical wound site inspected during visit."
-
-        observations.append({
-            "text": obs_desc,
-            "category": "wound",
-            "verified": False,
-            "evidence": wound_ev
-        })
+            observations.append({
+                "text": obs_desc,
+                "category": "wound",
+                "verified": False,
+                "evidence": wound_ev
+            })
+        elif re.search(r'\b(?:wound\s+(?:inspection|check|site)|inspected\s+wound)\b', text, re.IGNORECASE):
+            observations.append({
+                "text": "Surgical wound site inspected during visit.",
+                "category": "wound",
+                "verified": False,
+                "evidence": wound_ev
+            })
 
     # --------------------------------------------------------------------------
     # 9. Procedures Carried Out During Visit vs Planned / Negated Procedures
     # --------------------------------------------------------------------------
     # Check if dressing was actually done vs planned or negated
-    if re.search(r'\b(?:dressing change|dressing change kiya|dressing change korlam|sterile dressing applied|ointment lagaya)\b', text, re.IGNORECASE):
-        # Check if it was planned for tomorrow or negated
-        is_future_dressing = bool(re.search(r'\b(?:tomorrow|kal|future|planned|schedule)\b.*\b(?:dressing)\b|\b(?:dressing)\b.*\b(?:tomorrow|kal|plan|schedule)\b', text, re.IGNORECASE))
-        if is_future_dressing:
-            care_tasks.append({
-                "description": "Perform scheduled sterile dressing change.",
-                "priority": "routine",
-                "due_date": "Tomorrow"
-            })
-        else:
-            ev = find_exact_evidence(text, segments, r'\b(?:dressing change|dressing.*kiya|ointment.*lagaya)\b')
+    # Inspect sentence-by-sentence to avoid conflating a completed dressing with a future scheduled dressing check
+    sentences = re.split(r'[.\n!?;]+', text)
+    for s_item in sentences:
+        s_clean = s_item.strip()
+        if not s_clean:
+            continue
+        is_future_or_planned = bool(re.search(r'\b(?:tomorrow|kal|agami kal|future|planned|plan|schedule|will be|to be done)\b', s_clean, re.IGNORECASE))
+        if is_future_or_planned:
+            continue
+
+        dressing_completed = re.search(
+            r'\b(?:dressing(?:\s+change)?\s*(?:completed|done|kiya|kora holo|korlam|korechi)|dressing change|sterile dressing applied|ointment lagaya)\b',
+            s_clean, re.IGNORECASE
+        )
+        if dressing_completed:
+            ev = find_exact_evidence(text, segments, re.escape(dressing_completed.group(0)))
             med_match = re.search(r'\b([a-zA-Z]+(?:\s+[a-zA-Z]+)?)\s*(?:ointment|cream|lotion)\b', text, re.IGNORECASE)
-            ointment_name = med_match.group(0) if med_match else "Prescribed ointment"
+            ointment_name = med_match.group(0) if med_match else None
+            notes = f"{ointment_name} applied; sterile dressing performed." if ointment_name else "Dressing completed."
             procedures.append({
                 "name": "Wound Dressing Change",
-                "notes": f"{ointment_name} applied; sterile dressing performed.",
+                "notes": notes,
                 "verified": False,
                 "evidence": ev
             })
+            break
 
     # Nebulization check: distinguishes "nebulization diya/dilam" (completed) from "no nebulization performed" (negated) or "nebulization planned" (planned)
     neb_match = re.search(r'\b(?:nebulizer|nebulization)\b', text, re.IGNORECASE)
@@ -478,6 +523,27 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
             "description": "Urgent physician notification: Elevated blood pressure and borderline SpO2 requiring review.",
             "priority": "urgent",
             "due_date": "Immediate"
+        })
+    # Scheduled care tasks: e.g. "Dressing check tomorrow morning", "BP check tomorrow", etc.
+    sched_task = re.search(
+        r'\b(?:dressing(?:\s+change|\s+check)?|wound check|bp check|sugar check)\s+(?:planned\s+|for\s+)?(?:tomorrow|kal|agami kal)\s*(morning|shokal|afternoon|dupur|evening|sandhya)?\b|\b(?:tomorrow|kal|agami kal)\s*(morning|shokal|afternoon|dupur|evening|sandhya)?\s*(?:mein\s+)?(?:dressing(?:\s+change|\s+check)?|wound check|bp check|sugar check)\b',
+        text, re.IGNORECASE
+    )
+    if sched_task:
+        task_str = sched_task.group(0).strip()
+        due = "Tomorrow"
+        if re.search(r'\b(?:morning|shokal)\b', task_str, re.IGNORECASE):
+            due = "Tomorrow morning"
+        elif re.search(r'\b(?:afternoon|dupur)\b', task_str, re.IGNORECASE):
+            due = "Tomorrow afternoon"
+        elif re.search(r'\b(?:evening|sandhya)\b', task_str, re.IGNORECASE):
+            due = "Tomorrow evening"
+        
+        desc = "Check wound dressing as scheduled." if "dressing" in task_str.lower() else task_str.capitalize()
+        care_tasks.append({
+            "description": desc,
+            "priority": "routine",
+            "due_date": due
         })
 
     return {

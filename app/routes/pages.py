@@ -81,7 +81,8 @@ def visit_extraction_preview_page(request: Request, visit_id: int, db: Session =
             "visit": visit,
             "record": record,
             "page_title": f"Visit #{visit.id} Extraction Preview — NurseVoice"
-        }
+        },
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
     )
 
 
@@ -103,5 +104,6 @@ def visit_verification_page(request: Request, visit_id: int, db: Session = Depen
             "visit": visit,
             "record": record,
             "page_title": f"Visit #{visit.id} Clinical Verification — NurseVoice"
-        }
+        },
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
     )

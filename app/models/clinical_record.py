@@ -14,6 +14,7 @@ class ClinicalRecord(Base):
     record_revision = Column(Integer, nullable=False, default=1)
     verification_status = Column(String(30), nullable=False, default="unverified")  # "unverified", "in_review", "verified", "finalized"
     confirmed_by_nurse = Column(Boolean, nullable=False, default=False)
+    verified_vitals = Column(JSON, nullable=False, default=dict)  # Persists individual vital sign verification: {"blood_pressure": True, ...}
     
     # Extracted Vitals
     systolic_bp = Column(Integer, nullable=True)

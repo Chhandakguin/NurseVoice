@@ -154,7 +154,6 @@ TRANSCRIPT TO ANALYZE:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                response_schema=StructuredExtractionResult,
                 temperature=0.1,
             )
         )

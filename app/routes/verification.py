@@ -16,8 +16,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from sqlalchemy.orm.attributes import flag_modified
 from app.models.visit import Visit
 from app.models.clinical_record import ClinicalRecord
+from app.models.care_task import CareTask
 from app.models.audit_log import AuditLog
 from app.schemas.clinical import ClinicalRecordRead
 from app.schemas.verification import (
@@ -78,9 +80,8 @@ def verify_individual_item(
     cat = payload.item_category
     key = payload.item_key
 
-    # If acknowledging an extreme reading
+    # 1. Acknowledging an extreme reading or ambiguity
     if payload.acknowledge_extreme and cat == "ambiguity":
-        # Remove or mark acknowledged (deep copy to trigger SQLAlchemy JSON mutation detection)
         remaining_flags = []
         for f in record.flagged_ambiguities or []:
             f_copy = dict(f)
@@ -88,23 +89,63 @@ def verify_individual_item(
                 f_copy["acknowledged"] = True
             remaining_flags.append(f_copy)
         record.flagged_ambiguities = list(remaining_flags)
+        flag_modified(record, "flagged_ambiguities")
+    elif cat == "vital":
+        vv = dict(record.verified_vitals or {})
+        vv[key] = True
+        record.verified_vitals = vv
+        flag_modified(record, "verified_vitals")
+    elif cat == "care_task":
+        task = None
+        if str(key).isdigit():
+            task = db.query(CareTask).filter(CareTask.id == int(key), CareTask.visit_id == visit_id).first()
+        if not task:
+            task = db.query(CareTask).filter(CareTask.visit_id == visit_id, CareTask.description.ilike(f"%{key}%")).first()
+        if task:
+            task.is_completed = True
     elif cat == "symptom":
         for s in record.symptoms or []:
             if s.get("description", "").lower() == key.lower():
                 s["verified"] = True
+        flag_modified(record, "symptoms")
     elif cat == "observation":
         for o in record.observations or []:
             if o.get("text", "").lower() == key.lower():
                 o["verified"] = True
+        flag_modified(record, "observations")
     elif cat == "procedure":
         for p in record.procedures or []:
             if p.get("name", "").lower() == key.lower():
                 p["verified"] = True
+        flag_modified(record, "procedures")
     elif cat in ["medication_administered", "medication_instruction"]:
         target_list = record.medications_administered if cat == "medication_administered" else record.medication_instructions
         for m in target_list or []:
             if m.get("name", "").lower() == key.lower():
                 m["verified"] = True
+        flag_modified(record, "medications_administered" if cat == "medication_administered" else "medication_instructions")
+
+    # Evaluate if all items are now verified
+    vitals_to_check = []
+    if record.systolic_bp: vitals_to_check.append("blood_pressure")
+    if record.pulse: vitals_to_check.append("pulse")
+    if record.spo2: vitals_to_check.append("spo2")
+    if record.temperature: vitals_to_check.append("temperature")
+    if record.blood_glucose: vitals_to_check.append("blood_glucose")
+    if record.respiratory_rate: vitals_to_check.append("respiratory_rate")
+
+    all_vitals_done = all((record.verified_vitals or {}).get(vk, False) for vk in vitals_to_check)
+    all_symp_done = all(s.get("verified", False) for s in (record.symptoms or []))
+    all_obs_done = all(o.get("verified", False) for o in (record.observations or []))
+    all_proc_done = all(p.get("verified", False) for p in (record.procedures or []))
+    all_med_admin_done = all(m.get("verified", False) for m in (record.medications_administered or []))
+    all_med_inst_done = all(m.get("verified", False) for m in (record.medication_instructions or []))
+    no_unack_flags = all(f.get("acknowledged", False) for f in (record.flagged_ambiguities or []))
+
+    if (all_vitals_done and all_symp_done and all_obs_done and all_proc_done and 
+        all_med_admin_done and all_med_inst_done and no_unack_flags):
+        record.verification_status = "verified"
+        record.confirmed_by_nurse = True
 
     # Audit log entry
     audit = AuditLog(
@@ -117,7 +158,13 @@ def verify_individual_item(
     db.add(audit)
     db.commit()
     db.refresh(record)
-    return {"status": "item_verified", "revision": record.record_revision, "item": key}
+    return {
+        "status": "item_verified",
+        "revision": record.record_revision,
+        "item": key,
+        "verification_status": record.verification_status,
+        "confirmed_by_nurse": record.confirmed_by_nurse
+    }
 
 
 @router.post("/{visit_id}/verify-all")
@@ -128,35 +175,62 @@ def verify_all_items(
 ):
     """
     Affirmatively verifies all clinical items for the visit.
-    BLOCKS bulk verification if unresolved ambiguities exist (Correction B10).
+    BLOCKS bulk verification if ANY unresolved ambiguities or threshold warnings exist (Correction B10).
     """
     visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
 
-    # Check for unacknowledged ambiguities
+    # Check for unacknowledged ambiguities (both biological thresholds and unspecified units)
     unresolved = [
         f for f in record.flagged_ambiguities or []
-        if not f.get("acknowledged") and "threshold" in f.get("reason", "").lower()
+        if not f.get("acknowledged")
     ]
     if unresolved:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Cannot bulk verify: {len(unresolved)} unresolved extreme biological readings require explicit nurse acknowledgment."
+            detail=f"Cannot bulk verify: {len(unresolved)} unresolved extreme biological readings or clinical review alerts/ambiguities require explicit nurse acknowledgment."
         )
 
     # Confirm all items
     record.verification_status = "verified"
     record.confirmed_by_nurse = True
 
+    vv = dict(record.verified_vitals or {})
+    for vk in ["blood_pressure", "pulse", "spo2", "temperature", "blood_glucose", "respiratory_rate"]:
+        vv[vk] = True
+    record.verified_vitals = vv
+    flag_modified(record, "verified_vitals")
+
     for s in record.symptoms or []:
         s["verified"] = True
+    flag_modified(record, "symptoms")
+
     for o in record.observations or []:
         o["verified"] = True
+    flag_modified(record, "observations")
+
     for p in record.procedures or []:
         p["verified"] = True
+    flag_modified(record, "procedures")
+
     for m in record.medications_administered or []:
         m["verified"] = True
+    flag_modified(record, "medications_administered")
+
     for mi in record.medication_instructions or []:
         mi["verified"] = True
+    flag_modified(record, "medication_instructions")
+
+    audit = AuditLog(
+        visit_id=visit_id,
+        action="all_verified",
+        actor="Nurse",
+        revision=record.record_revision,
+        details={"signature": payload.nurse_signature, "all_confirmed": True}
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(record)
+    return {"status": "verified", "revision": record.record_revision, "confirmed_by_nurse": True}
 
     audit = AuditLog(
         visit_id=visit_id,
@@ -206,11 +280,18 @@ def apply_conversational_correction(
 ):
     """
     Applies confirmed correction.
+    - Requires explicit preview confirmation (Correction B4).
     - Resets verification flags (Correction B2).
     - Increments record_revision (Correction B1).
     - Preserves nurse correction statement in audit log (Correction B9).
     """
     visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
+
+    if not payload.preview_confirmed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Explicit preview confirmation is required before applying clinical correction."
+        )
 
     preview = parse_conversational_correction(payload.command_text, record.__dict__)
     if not preview.is_valid:
@@ -222,45 +303,68 @@ def apply_conversational_correction(
     # Reset all verification flags immediately! (Correction B2)
     record.verification_status = "unverified"
     record.confirmed_by_nurse = False
+    record.verified_vitals = {}
+    flag_modified(record, "verified_vitals")
+
     for s in record.symptoms or []:
         s["verified"] = False
+    flag_modified(record, "symptoms")
+
     for o in record.observations or []:
         o["verified"] = False
+    flag_modified(record, "observations")
+
     for p in record.procedures or []:
         p["verified"] = False
+    flag_modified(record, "procedures")
+
     for m in record.medications_administered or []:
         m["verified"] = False
+    flag_modified(record, "medications_administered")
+
     for mi in record.medication_instructions or []:
         mi["verified"] = False
+    flag_modified(record, "medication_instructions")
 
     # Apply parsed change
+    units = dict(record.measurement_units or {})
     if preview.target_field == "pulse":
-        record.pulse = preview.proposed_value
-        record.measurement_units["pulse"] = preview.proposed_unit
+        record.pulse = int(preview.proposed_value)
+        if preview.proposed_unit:
+            units["pulse"] = preview.proposed_unit
     elif preview.target_field == "blood_pressure":
         bp_dict = preview.proposed_value
-        record.systolic_bp = bp_dict.get("systolic_bp")
-        record.diastolic_bp = bp_dict.get("diastolic_bp")
-        record.measurement_units["bp"] = preview.proposed_unit
+        record.systolic_bp = int(bp_dict.get("systolic_bp"))
+        record.diastolic_bp = int(bp_dict.get("diastolic_bp"))
+        if preview.proposed_unit:
+            units["bp"] = preview.proposed_unit
     elif preview.target_field == "spo2":
-        record.spo2 = preview.proposed_value
-        record.measurement_units["spo2"] = preview.proposed_unit
+        record.spo2 = float(preview.proposed_value)
+        if preview.proposed_unit:
+            units["spo2"] = preview.proposed_unit
     elif preview.target_field == "temperature":
-        record.temperature = preview.proposed_value
-        record.measurement_units["temperature"] = preview.proposed_unit
+        record.temperature = float(preview.proposed_value)
+        if preview.proposed_unit:
+            units["temperature"] = preview.proposed_unit
     elif preview.target_field == "blood_glucose":
         g_dict = preview.proposed_value
-        record.blood_glucose = g_dict.get("blood_glucose")
+        record.blood_glucose = float(g_dict.get("blood_glucose")) if g_dict.get("blood_glucose") else None
         record.glucose_context = g_dict.get("glucose_context")
-        record.measurement_units["glucose"] = preview.proposed_unit
+        if preview.proposed_unit:
+            units["glucose"] = preview.proposed_unit
     elif preview.target_field == "respiratory_rate":
-        record.respiratory_rate = preview.proposed_value
+        record.respiratory_rate = int(preview.proposed_value)
     elif preview.action == "add" and preview.target_category == "medication":
         current_instrs = list(record.medication_instructions or [])
         current_instrs.append(preview.proposed_value)
         record.medication_instructions = current_instrs
+        flag_modified(record, "medication_instructions")
     elif preview.action == "remove" and preview.target_category == "symptom":
         record.symptoms = [s for s in record.symptoms or [] if preview.current_value.lower() not in s.get("description", "").lower()]
+        flag_modified(record, "symptoms")
+
+    record.measurement_units = units
+    flag_modified(record, "measurement_units")
 
     # Re-evaluate thresholds on updated vitals
     vitals_dict = {
@@ -277,6 +381,7 @@ def apply_conversational_correction(
     flags.extend(evaluate_vitals_thresholds(vitals_dict, record.measurement_units))
     flags.extend(evaluate_unit_ambiguities(vitals_dict, record.measurement_units))
     record.flagged_ambiguities = flags
+    flag_modified(record, "flagged_ambiguities")
 
     # Log audit entry with nurse correction text
     audit = AuditLog(
@@ -298,6 +403,7 @@ def apply_conversational_correction(
     return {
         "status": "correction_applied",
         "new_revision": new_rev,
+        "new_pulse": record.pulse,
         "verification_status": "unverified",
         "explanation": preview.explanation
     }
@@ -387,6 +493,17 @@ def finalize_visit_documentation(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot finalize visit: Record is currently unverified. Nurse must confirm all extracted observations before final lock."
+        )
+
+    # Check for unacknowledged ambiguities
+    unresolved = [
+        f for f in record.flagged_ambiguities or []
+        if not f.get("acknowledged")
+    ]
+    if unresolved:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot finalize: {len(unresolved)} unresolved clinical review alerts/ambiguities require explicit nurse acknowledgment."
         )
 
     # Transition to finalized status

@@ -41,3 +41,16 @@ def init_db():
     # Import all models to ensure registration before create_all
     import app.models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+
+    # Auto-migration for SQLite schema updates
+    if settings.DATABASE_URL.startswith("sqlite"):
+        from sqlalchemy import text
+        with engine.connect() as conn:
+            try:
+                res = conn.execute(text("PRAGMA table_info(clinical_records)"))
+                cols = [row[1] for row in res.fetchall()]
+                if cols and "verified_vitals" not in cols:
+                    conn.execute(text("ALTER TABLE clinical_records ADD COLUMN verified_vitals JSON DEFAULT '{}'"))
+                    conn.commit()
+            except Exception:
+                pass
