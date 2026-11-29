@@ -1,0 +1,25 @@
+{
+  "projectName": "NurseVoice",
+  "tagline": "Voice-First Nursing Documentation Assistant",
+  "mode": "standard",
+  "depth": "standard",
+  "commitStyle": "conventional",
+  "features": {
+    "research": false,
+    "interactiveQuestions": true,
+    "dockerSupport": true,
+    "fallbackOffline": true
+  },
+  "stack": {
+    "frontend": "HTML5, CSS3, JavaScript, Bootstrap 5",
+    "backend": "Python 3.11+, Flask",
+    "database": "SQLite via Flask-SQLAlchemy",
+    "speechRecognition": ["Wispr Flow", "Web Speech API"],
+    "aiEngine": "Gemini API (@google/genai or google-genai) with Pydantic validation",
+    "speechSynthesis": "Web SpeechSynthesis API",
+    "pdfExport": "ReportLab",
+    "testing": "Pytest",
+    "containerization": "Docker Compose"
+  },
+  "createdAt": "2026-11-29T19:16:00+05:30"
+}
