@@ -1,6 +1,6 @@
 {
   "projectName": "NurseVoice",
-  "tagline": "Voice-First Nursing Documentation Assistant",
+  "tagline": "Less paperwork. More patient care.",
   "mode": "standard",
   "depth": "standard",
   "commitStyle": "conventional",
@@ -8,18 +8,27 @@
     "research": false,
     "interactiveQuestions": true,
     "dockerSupport": true,
-    "fallbackOffline": true
+    "fallbackOffline": true,
+    "wisprFirst": true,
+    "mcpIntegration": true,
+    "twoVoiceModes": true,
+    "traceableClinicalEvidence": true
   },
   "stack": {
     "frontend": "HTML5, CSS3, JavaScript, Bootstrap 5",
-    "backend": "Python 3.11+, Flask",
-    "database": "SQLite via Flask-SQLAlchemy",
-    "speechRecognition": ["Wispr Flow", "Web Speech API"],
-    "aiEngine": "Gemini API (@google/genai or google-genai) with Pydantic validation",
-    "speechSynthesis": "Web SpeechSynthesis API",
+    "templateEngine": "Jinja2",
+    "backend": "Python 3.11+, FastAPI, Uvicorn",
+    "database": "SQLite via SQLAlchemy 2.0 (WAL mode, persistent volume)",
+    "primaryVoiceInput": "Wispr Flow (Dictation)",
+    "conversationRecording": "Wispr Notetaker (Full Consultation)",
+    "transcriptIntegration": "Python MCP SDK with Manual Import Fallback",
+    "secondaryVoiceInput": "In-browser Web Speech API",
+    "aiEngine": "Gemini API (google-genai) with OpenAI alternative and pure Python regex/heuristic fallback",
+    "validation": "Pydantic v2",
+    "spokenFeedback": "Browser SpeechSynthesis API",
     "pdfExport": "ReportLab",
-    "testing": "Pytest",
+    "testing": "Pytest + HTTPX",
     "containerization": "Docker Compose"
   },
-  "createdAt": "2026-11-29T19:16:00+05:30"
+  "updatedAt": "2026-11-29T19:56:15+05:30"
 }
