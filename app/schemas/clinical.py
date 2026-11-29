@@ -58,7 +58,7 @@ class ClinicalRecordBase(BaseModel):
     pulse: Optional[int] = Field(None, ge=20, le=300)
     respiratory_rate: Optional[int] = Field(None, ge=4, le=80)
     spo2: Optional[float] = Field(None, ge=20.0, le=100.0)
-    temperature: Optional[float] = Field(None, ge=70.0, le=120.0)
+    temperature: Optional[float] = Field(None, ge=30.0, le=120.0)
     blood_glucose: Optional[float] = Field(None, ge=20.0, le=1000.0)
     glucose_context: Optional[str] = Field(None, description="Fasting, Postprandial, or Random")
 

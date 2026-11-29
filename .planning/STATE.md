@@ -16,8 +16,8 @@
 | **Phase 0** | Wispr Remote MCP Interactive OAuth & Transcript Spike | ✅ **PLAN A LOCKED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/00-wispr-mcp-spike/OUTCOME.md)) |
 | **Phase 1** | FastAPI Scaffolding, 6-Table Schema & Docker | ✅ **COMPLETED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/01-fastapi-scaffolding-docker/OUTCOME.md)) |
 | **Phase 2** | Consent Gate, Frontend & Dual Voice Ingestion | ✅ **COMPLETED & REDESIGNED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/02-consent-frontend-voice-ingestion/OUTCOME.md)) |
-| **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ✅ **COMPLETED** ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/03-multilingual-extraction-ambiguity/OUTCOME.md)) |
-| **Phase 4** | Universal Verification & Conversational Corrections | ⏳ Ready to Plan (`/gsd-plan-phase 4`) |
+| **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ⚠️ **CONDITIONALLY ACCEPTED** (Pending Phase 4 remediation tests for pulse/temp disambiguation & dosage inference) ([OUTCOME.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/03-multilingual-extraction-ambiguity/OUTCOME.md)) |
+| **Phase 4** | Universal Verification & Conversational Corrections | 🚀 **IN EXECUTION** ([PLAN.md](file:///c:/Users/CHHANDAK/Downloads/India%20Runs%20On%20Voice/.planning/phases/04-universal-verification-voice-corrections/PLAN.md)) |
 | **Phase 5** | Patient History, Handover & PDF Generation | ⏳ Pending |
 | **Phase 6** | E2E Testing, Demo Video & Submission Readiness | ⏳ Pending |
 

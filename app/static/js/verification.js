@@ -1,0 +1,335 @@
+/**
+ * Clinical Verification & Conversational Corrections Controller.
+ * 
+ * Implements:
+ * 1. Web SpeechRecognition for conversational voice corrections.
+ * 2. Web SpeechSynthesis for speaking out alerts and audio confirmations.
+ * 3. Two-phase correction flow: Preview proposed diff -> Nurse confirmation with expected_revision.
+ * 4. Item-level and Bulk verification.
+ * 5. Revision-aware finalization.
+ */
+
+document.addEventListener("DOMContentLoaded", () => {
+    const visitId = window.CURRENT_VISIT_ID;
+    let currentRevision = window.CURRENT_REVISION;
+    let pendingCorrectionCmd = null;
+
+    // Elements
+    const verifyAllBtn = document.getElementById("verifyAllBtn");
+    const finalizeVisitBtn = document.getElementById("finalizeVisitBtn");
+    const startVoiceBtn = document.getElementById("startCorrectionVoiceBtn");
+    const correctionInput = document.getElementById("correctionTextInput");
+    const previewBtn = document.getElementById("previewCorrectionBtn");
+    const previewBox = document.getElementById("correctionPreviewBox");
+    const previewExplanation = document.getElementById("previewExplanationText");
+    const applyCorrectionBtn = document.getElementById("applyCorrectionBtn");
+    const cancelCorrectionBtn = document.getElementById("cancelCorrectionBtn");
+    const ttsReadBtn = document.getElementById("ttsReadAlertsBtn");
+
+    // =========================================================================
+    // 1. Web SpeechSynthesis (Text-to-Speech Feedback)
+    // =========================================================================
+    function speakText(text) {
+        if (!("speechSynthesis" in window)) {
+            console.warn("SpeechSynthesis not supported in this browser.");
+            return;
+        }
+        window.speechSynthesis.cancel(); // Stop any ongoing speech
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    if (ttsReadBtn) {
+        ttsReadBtn.addEventListener("click", () => {
+            const alertRows = document.querySelectorAll("#ambiguitiesList .body-5");
+            if (alertRows.length === 0) {
+                speakText("No unresolved clinical alerts for this record.");
+                return;
+            }
+            let speech = `Attention visiting nurse: There are ${alertRows.length} clinical review alerts. `;
+            alertRows.forEach((row, i) => {
+                speech += `Alert ${i + 1}: ${row.textContent}. `;
+            });
+            speakText(speech);
+        });
+    }
+
+    // =========================================================================
+    // 2. Web SpeechRecognition (Conversational Dictation for Corrections)
+    // =========================================================================
+    let recognition = null;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRec && startVoiceBtn) {
+        recognition = new SpeechRec();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = "en-IN"; // Supports Indian English / Hinglish speech
+
+        recognition.onstart = () => {
+            startVoiceBtn.classList.remove("btn-outline-secondary");
+            startVoiceBtn.classList.add("btn-danger");
+            document.getElementById("micText").textContent = "Listening...";
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            if (correctionInput) {
+                correctionInput.value = transcript;
+                // Auto trigger preview
+                triggerCorrectionPreview(transcript);
+            }
+        };
+
+        recognition.onerror = (e) => {
+            console.error("Speech recognition error:", e);
+            resetVoiceBtn();
+        };
+
+        recognition.onend = () => {
+            resetVoiceBtn();
+        };
+
+        startVoiceBtn.addEventListener("click", () => {
+            try {
+                recognition.start();
+            } catch (e) {
+                recognition.stop();
+                resetVoiceBtn();
+            }
+        });
+    }
+
+    function resetVoiceBtn() {
+        if (!startVoiceBtn) return;
+        startVoiceBtn.classList.remove("btn-danger");
+        startVoiceBtn.classList.add("btn-outline-secondary");
+        document.getElementById("micText").textContent = "Speak Correction";
+    }
+
+    // =========================================================================
+    // 3. Correction Preview & Apply (Two-Phase Flow)
+    // =========================================================================
+    async function triggerCorrectionPreview(text) {
+        if (!text || !text.trim()) return;
+
+        try {
+            const res = await fetch(`/api/visits/${visitId}/correct/preview`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ command_text: text.trim() })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                alert(`Correction error: ${err.detail || "Unsupported command"}`);
+                return;
+            }
+
+            const data = await res.json();
+            pendingCorrectionCmd = text.trim();
+            previewExplanation.textContent = data.explanation;
+            previewBox.classList.remove("d-none");
+            speakText(`Proposed change: ${data.explanation}`);
+        } catch (e) {
+            alert("Error previewing correction. Please check connection.");
+        }
+    }
+
+    if (previewBtn) {
+        previewBtn.addEventListener("click", () => {
+            const txt = correctionInput ? correctionInput.value : "";
+            triggerCorrectionPreview(txt);
+        });
+    }
+
+    if (cancelCorrectionBtn) {
+        cancelCorrectionBtn.addEventListener("click", () => {
+            previewBox.classList.add("d-none");
+            pendingCorrectionCmd = null;
+            if (correctionInput) correctionInput.value = "";
+        });
+    }
+
+    if (applyCorrectionBtn) {
+        applyCorrectionBtn.addEventListener("click", async () => {
+            if (!pendingCorrectionCmd) return;
+
+            try {
+                const res = await fetch(`/api/visits/${visitId}/correct/apply`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        expected_revision: currentRevision,
+                        command_text: pendingCorrectionCmd,
+                        preview_confirmed: true
+                    })
+                });
+
+                if (res.status === 409) {
+                    alert("Record was modified concurrently. Page will refresh to latest revision.");
+                    window.location.reload();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    alert(`Failed to apply correction: ${err.detail}`);
+                    return;
+                }
+
+                const result = await res.json();
+                speakText("Correction applied. Prior verifications have been reset.");
+                // Reload page to reflect updated values and rev++
+                window.location.reload();
+            } catch (e) {
+                alert("Network error applying correction.");
+            }
+        });
+    }
+
+    // =========================================================================
+    // 4. Item Verification & Acknowledging Extremes
+    // =========================================================================
+    document.querySelectorAll(".verify-item-btn").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+            const cat = btn.getAttribute("data-cat");
+            const key = btn.getAttribute("data-key");
+
+            try {
+                const res = await fetch(`/api/visits/${visitId}/verify-item`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        expected_revision: currentRevision,
+                        item_category: cat,
+                        item_key: key,
+                        acknowledge_extreme: false
+                    })
+                });
+
+                if (res.status === 409) {
+                    alert("Revision conflict: Record was updated elsewhere. Reloading.");
+                    window.location.reload();
+                    return;
+                }
+
+                if (res.ok) {
+                    btn.classList.remove("nv-btn-outline");
+                    btn.classList.add("nv-btn-teal");
+                    btn.innerHTML = `<i class="ph-bold ph-check-circle"></i> <span>Verified</span>`;
+                    btn.disabled = true;
+                }
+            } catch (e) {
+                alert("Error verifying item.");
+            }
+        });
+    });
+
+    document.querySelectorAll(".ack-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            const field = btn.getAttribute("data-field");
+            try {
+                const res = await fetch(`/api/visits/${visitId}/verify-item`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        expected_revision: currentRevision,
+                        item_category: "ambiguity",
+                        item_key: field,
+                        acknowledge_extreme: true
+                    })
+                });
+
+                if (res.ok) {
+                    btn.classList.remove("nv-btn-outline");
+                    btn.classList.add("nv-btn-teal");
+                    btn.innerHTML = `<i class="ph-bold ph-check"></i> <span>Acknowledged</span>`;
+                    btn.disabled = true;
+                }
+            } catch (e) {
+                alert("Error acknowledging reading.");
+            }
+        });
+    });
+
+    // =========================================================================
+    // 5. Bulk Verification
+    // =========================================================================
+    if (verifyAllBtn) {
+        verifyAllBtn.addEventListener("click", async () => {
+            try {
+                const res = await fetch(`/api/visits/${visitId}/verify-all`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        expected_revision: currentRevision,
+                        nurse_signature: "Visiting Nurse Verified"
+                    })
+                });
+
+                if (res.status === 400) {
+                    const err = await res.json();
+                    alert(`Verification blocked: ${err.detail}`);
+                    return;
+                }
+
+                if (res.status === 409) {
+                    alert("Revision conflict: Page will reload.");
+                    window.location.reload();
+                    return;
+                }
+
+                if (res.ok) {
+                    speakText("All observations verified. You may now finalize the record.");
+                    window.location.reload();
+                }
+            } catch (e) {
+                alert("Network error during bulk verification.");
+            }
+        });
+    }
+
+    // =========================================================================
+    // 6. Finalization Gateway
+    // =========================================================================
+    if (finalizeVisitBtn) {
+        finalizeVisitBtn.addEventListener("click", async () => {
+            if (!confirm("Are you sure you want to permanently finalize this clinical record? Finalized records cannot be modified.")) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/visits/${visitId}/finalize`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        expected_revision: currentRevision,
+                        nurse_notes: "Completed home documentation."
+                    })
+                });
+
+                if (res.status === 400) {
+                    const err = await res.json();
+                    alert(`Cannot finalize: ${err.detail}`);
+                    return;
+                }
+
+                if (res.status === 409) {
+                    alert("Revision conflict: Stale record. Page will reload.");
+                    window.location.reload();
+                    return;
+                }
+
+                if (res.ok) {
+                    alert("Clinical visit documentation successfully finalized and permanently locked.");
+                    window.location.href = `/patient/${window.CURRENT_VISIT_ID}/history`;
+                }
+            } catch (e) {
+                alert("Network error during finalization.");
+            }
+        });
+    }
+});

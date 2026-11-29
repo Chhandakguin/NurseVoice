@@ -83,3 +83,25 @@ def visit_extraction_preview_page(request: Request, visit_id: int, db: Session =
             "page_title": f"Visit #{visit.id} Extraction Preview — NurseVoice"
         }
     )
+
+
+@router.get("/visit/{visit_id}/verify")
+def visit_verification_page(request: Request, visit_id: int, db: Session = Depends(get_db)):
+    """Render the interactive clinical verification workspace with voice corrections."""
+    visit = db.query(Visit).filter(Visit.id == visit_id).first()
+    if not visit:
+        raise HTTPException(status_code=404, detail="Visit not found")
+    
+    record = visit.clinical_record
+    if not record:
+        raise HTTPException(status_code=404, detail="Clinical record has not been extracted for this visit yet.")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="verification.html",
+        context={
+            "visit": visit,
+            "record": record,
+            "page_title": f"Visit #{visit.id} Clinical Verification — NurseVoice"
+        }
+    )

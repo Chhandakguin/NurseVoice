@@ -1,0 +1,413 @@
+"""
+Clinical Verification & Conversational Corrections Router.
+
+Provides:
+1. POST /api/visits/{id}/verify-item: Atomic item verification with revision check.
+2. POST /api/visits/{id}/verify-all: Bulk verification (blocks if unresolved ambiguities exist).
+3. POST /api/visits/{id}/correct/preview: Preview parsed correction diff without mutating record.
+4. POST /api/visits/{id}/correct/apply: Apply previewed correction, rev++, verification reset.
+5. POST /api/visits/{id}/clarify: Step-by-step missing field / ambiguity answer or 'Not Measured'.
+6. POST /api/visits/{id}/finalize: Enforce verification gateway and affirmative revision check.
+"""
+
+import logging
+from typing import Dict, Any, List, Tuple
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models.visit import Visit
+from app.models.clinical_record import ClinicalRecord
+from app.models.audit_log import AuditLog
+from app.schemas.clinical import ClinicalRecordRead
+from app.schemas.verification import (
+    VerifyItemPayload,
+    VerifyAllPayload,
+    ClarificationPayload,
+    CorrectionPreviewPayload,
+    CorrectionApplyPayload,
+    FinalizePayload
+)
+from app.services.correction_parser import (
+    parse_conversational_correction,
+    CorrectionPreviewResult
+)
+from app.services.clinical_rules import evaluate_vitals_thresholds, evaluate_unit_ambiguities
+
+logger = logging.getLogger("nursevoice.verification")
+router = APIRouter(prefix="/api/visits", tags=["Clinical Verification"])
+
+
+def _get_active_record_or_fail(visit_id: int, db: Session, expected_rev: int) -> Tuple[Visit, ClinicalRecord]:
+    visit = db.query(Visit).filter(Visit.id == visit_id).first()
+    if not visit:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Visit #{visit_id} not found.")
+
+    if visit.status == "finalized":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot modify a finalized clinical record. Finalized records are legally immutable."
+        )
+
+    record = db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == visit_id).first()
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clinical record not extracted yet.")
+
+    # Atomic Revision Check (Correction B1)
+    if record.record_revision != expected_rev:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Stale revision conflict: Expected revision {expected_rev}, but record is at revision {record.record_revision}. Please reload."
+        )
+
+    return visit, record
+
+
+@router.post("/{visit_id}/verify-item")
+def verify_individual_item(
+    visit_id: int,
+    payload: VerifyItemPayload,
+    db: Session = Depends(get_db)
+):
+    """
+    Confirms an individual extracted vital sign or clinical item.
+    Requires expected_revision to guard against race conditions.
+    """
+    visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
+
+    cat = payload.item_category
+    key = payload.item_key
+
+    # If acknowledging an extreme reading
+    if payload.acknowledge_extreme and cat == "ambiguity":
+        # Remove or mark acknowledged (deep copy to trigger SQLAlchemy JSON mutation detection)
+        remaining_flags = []
+        for f in record.flagged_ambiguities or []:
+            f_copy = dict(f)
+            if f_copy.get("field") == key or key in f_copy.get("field", ""):
+                f_copy["acknowledged"] = True
+            remaining_flags.append(f_copy)
+        record.flagged_ambiguities = list(remaining_flags)
+    elif cat == "symptom":
+        for s in record.symptoms or []:
+            if s.get("description", "").lower() == key.lower():
+                s["verified"] = True
+    elif cat == "observation":
+        for o in record.observations or []:
+            if o.get("text", "").lower() == key.lower():
+                o["verified"] = True
+    elif cat == "procedure":
+        for p in record.procedures or []:
+            if p.get("name", "").lower() == key.lower():
+                p["verified"] = True
+    elif cat in ["medication_administered", "medication_instruction"]:
+        target_list = record.medications_administered if cat == "medication_administered" else record.medication_instructions
+        for m in target_list or []:
+            if m.get("name", "").lower() == key.lower():
+                m["verified"] = True
+
+    # Audit log entry
+    audit = AuditLog(
+        visit_id=visit_id,
+        action="item_verified",
+        actor="Nurse",
+        revision=record.record_revision,
+        details={"category": cat, "key": key, "acknowledged_extreme": payload.acknowledge_extreme}
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(record)
+    return {"status": "item_verified", "revision": record.record_revision, "item": key}
+
+
+@router.post("/{visit_id}/verify-all")
+def verify_all_items(
+    visit_id: int,
+    payload: VerifyAllPayload,
+    db: Session = Depends(get_db)
+):
+    """
+    Affirmatively verifies all clinical items for the visit.
+    BLOCKS bulk verification if unresolved ambiguities exist (Correction B10).
+    """
+    visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
+
+    # Check for unacknowledged ambiguities
+    unresolved = [
+        f for f in record.flagged_ambiguities or []
+        if not f.get("acknowledged") and "threshold" in f.get("reason", "").lower()
+    ]
+    if unresolved:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot bulk verify: {len(unresolved)} unresolved extreme biological readings require explicit nurse acknowledgment."
+        )
+
+    # Confirm all items
+    record.verification_status = "verified"
+    record.confirmed_by_nurse = True
+
+    for s in record.symptoms or []:
+        s["verified"] = True
+    for o in record.observations or []:
+        o["verified"] = True
+    for p in record.procedures or []:
+        p["verified"] = True
+    for m in record.medications_administered or []:
+        m["verified"] = True
+    for mi in record.medication_instructions or []:
+        mi["verified"] = True
+
+    audit = AuditLog(
+        visit_id=visit_id,
+        action="all_verified",
+        actor="Nurse",
+        revision=record.record_revision,
+        details={"signature": payload.nurse_signature, "all_confirmed": True}
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(record)
+    return {"status": "verified", "revision": record.record_revision, "confirmed_by_nurse": True}
+
+
+@router.post("/{visit_id}/correct/preview", response_model=CorrectionPreviewResult)
+def preview_conversational_correction(
+    visit_id: int,
+    payload: CorrectionPreviewPayload,
+    db: Session = Depends(get_db)
+):
+    """
+    Parses conversational voice or text command and displays the proposed diff.
+    Rejects unsupported or ambiguous commands without mutating the record (Correction B5).
+    """
+    visit = db.query(Visit).filter(Visit.id == visit_id).first()
+    if not visit:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Visit not found")
+
+    record = visit.clinical_record
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+
+    preview = parse_conversational_correction(payload.command_text, record.__dict__)
+    if not preview.is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=preview.explanation
+        )
+    return preview
+
+
+@router.post("/{visit_id}/correct/apply")
+def apply_conversational_correction(
+    visit_id: int,
+    payload: CorrectionApplyPayload,
+    db: Session = Depends(get_db)
+):
+    """
+    Applies confirmed correction.
+    - Resets verification flags (Correction B2).
+    - Increments record_revision (Correction B1).
+    - Preserves nurse correction statement in audit log (Correction B9).
+    """
+    visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
+
+    preview = parse_conversational_correction(payload.command_text, record.__dict__)
+    if not preview.is_valid:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=preview.explanation)
+
+    new_rev = record.record_revision + 1
+    record.record_revision = new_rev
+
+    # Reset all verification flags immediately! (Correction B2)
+    record.verification_status = "unverified"
+    record.confirmed_by_nurse = False
+    for s in record.symptoms or []:
+        s["verified"] = False
+    for o in record.observations or []:
+        o["verified"] = False
+    for p in record.procedures or []:
+        p["verified"] = False
+    for m in record.medications_administered or []:
+        m["verified"] = False
+    for mi in record.medication_instructions or []:
+        mi["verified"] = False
+
+    # Apply parsed change
+    if preview.target_field == "pulse":
+        record.pulse = preview.proposed_value
+        record.measurement_units["pulse"] = preview.proposed_unit
+    elif preview.target_field == "blood_pressure":
+        bp_dict = preview.proposed_value
+        record.systolic_bp = bp_dict.get("systolic_bp")
+        record.diastolic_bp = bp_dict.get("diastolic_bp")
+        record.measurement_units["bp"] = preview.proposed_unit
+    elif preview.target_field == "spo2":
+        record.spo2 = preview.proposed_value
+        record.measurement_units["spo2"] = preview.proposed_unit
+    elif preview.target_field == "temperature":
+        record.temperature = preview.proposed_value
+        record.measurement_units["temperature"] = preview.proposed_unit
+    elif preview.target_field == "blood_glucose":
+        g_dict = preview.proposed_value
+        record.blood_glucose = g_dict.get("blood_glucose")
+        record.glucose_context = g_dict.get("glucose_context")
+        record.measurement_units["glucose"] = preview.proposed_unit
+    elif preview.target_field == "respiratory_rate":
+        record.respiratory_rate = preview.proposed_value
+    elif preview.action == "add" and preview.target_category == "medication":
+        current_instrs = list(record.medication_instructions or [])
+        current_instrs.append(preview.proposed_value)
+        record.medication_instructions = current_instrs
+    elif preview.action == "remove" and preview.target_category == "symptom":
+        record.symptoms = [s for s in record.symptoms or [] if preview.current_value.lower() not in s.get("description", "").lower()]
+
+    # Re-evaluate thresholds on updated vitals
+    vitals_dict = {
+        "systolic_bp": record.systolic_bp,
+        "diastolic_bp": record.diastolic_bp,
+        "pulse": record.pulse,
+        "spo2": record.spo2,
+        "temperature": record.temperature,
+        "blood_glucose": record.blood_glucose,
+        "glucose_context": record.glucose_context,
+        "respiratory_rate": record.respiratory_rate
+    }
+    flags = []
+    flags.extend(evaluate_vitals_thresholds(vitals_dict, record.measurement_units))
+    flags.extend(evaluate_unit_ambiguities(vitals_dict, record.measurement_units))
+    record.flagged_ambiguities = flags
+
+    # Log audit entry with nurse correction text
+    audit = AuditLog(
+        visit_id=visit_id,
+        action="voice_correction",
+        actor="Nurse",
+        revision=new_rev,
+        details={
+            "command": payload.command_text,
+            "target": preview.target_field,
+            "diff": preview.explanation,
+            "verification_reset": True
+        }
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(record)
+
+    return {
+        "status": "correction_applied",
+        "new_revision": new_rev,
+        "verification_status": "unverified",
+        "explanation": preview.explanation
+    }
+
+
+@router.post("/{visit_id}/clarify")
+def clarify_missing_or_ambiguous_field(
+    visit_id: int,
+    payload: ClarificationPayload,
+    db: Session = Depends(get_db)
+):
+    """
+    Step-by-step missing field / ambiguity answering endpoint (Correction B4).
+    Accepts explicit 'Not Measured' responses with clinical rationale.
+    """
+    visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
+
+    field = payload.field
+    new_rev = record.record_revision + 1
+    record.record_revision = new_rev
+
+    if payload.not_measured:
+        # Remove from missing fields; annotate rationale
+        missing = [m for m in record.missing_fields or [] if field not in m]
+        record.missing_fields = missing
+        obs = list(record.observations or [])
+        obs.append({
+            "text": f"{field.replace('_', ' ').title()} not measured during visit: {payload.clinical_rationale or 'Clinician judgment'}.",
+            "category": "general",
+            "verified": True
+        })
+        record.observations = obs
+    else:
+        # Apply provided clinical value
+        val_str = payload.value or ""
+        if "glucose" in field:
+            if val_str.lower() in ["fasting", "pp", "postprandial", "random"]:
+                record.glucose_context = "Fasting" if "fast" in val_str.lower() else "Postprandial"
+            else:
+                try:
+                    record.blood_glucose = float(val_str)
+                except ValueError:
+                    pass
+        elif "temp" in field:
+            if "c" in val_str.lower():
+                record.measurement_units["temperature"] = "°C"
+            elif "f" in val_str.lower():
+                record.measurement_units["temperature"] = "°F"
+
+    # Clear resolved ambiguity
+    record.flagged_ambiguities = [f for f in record.flagged_ambiguities or [] if field not in f.get("field", "")]
+
+    audit = AuditLog(
+        visit_id=visit_id,
+        action="clarification_recorded",
+        actor="Nurse",
+        revision=new_rev,
+        details={
+            "field": field,
+            "value": payload.value,
+            "not_measured": payload.not_measured,
+            "rationale": payload.clinical_rationale
+        }
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(record)
+
+    return {"status": "clarification_recorded", "new_revision": new_rev, "field": field}
+
+
+@router.post("/{visit_id}/finalize")
+def finalize_visit_documentation(
+    visit_id: int,
+    payload: FinalizePayload,
+    db: Session = Depends(get_db)
+):
+    """
+    Finalizes visit documentation and locks record revision.
+    Rejects with HTTP 400 if records are unverified.
+    Enforces affirmative revision confirmation (Correction B11).
+    """
+    visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
+
+    # Verification Gateway: Must be verified before finalization (Correction B11)
+    if record.verification_status != "verified" or not record.confirmed_by_nurse:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot finalize visit: Record is currently unverified. Nurse must confirm all extracted observations before final lock."
+        )
+
+    # Transition to finalized status
+    visit.status = "finalized"
+    record.verification_status = "finalized"
+
+    audit = AuditLog(
+        visit_id=visit_id,
+        action="finalized",
+        actor="Nurse",
+        revision=record.record_revision,
+        details={"finalized": True, "notes": payload.nurse_notes}
+    )
+    db.add(audit)
+    db.commit()
+    db.refresh(visit)
+    db.refresh(record)
+
+    return {
+        "status": "finalized",
+        "visit_id": visit.id,
+        "final_revision": record.record_revision,
+        "message": "Clinical record finalized and permanently locked."
+    }

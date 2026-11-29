@@ -333,12 +333,17 @@
         <!-- Bottom Action Bar (Proceed to Human Verification in Phase 4) -->
         <div class="d-flex justify-content-between align-items-center pt-3 border-top">
             <span class="caption-4 text-muted">
-                <i class="ph ph-shield-check text-teal me-1"></i> Phase 3 Extraction Complete. All observations unverified until nurse confirmation.
+                <i class="ph ph-shield-check text-teal me-1"></i> All observations unverified until nurse confirmation.
             </span>
-            <a href="/patient/{{ visit.patient_id }}/history" class="nv-btn nv-btn-teal button-sm">
-                <span>View in Visit History</span>
-                <i class="ph-bold ph-arrow-right"></i>
-            </a>
+            <div class="d-flex gap-2">
+                <a href="/patient/{{ visit.patient_id }}/history" class="nv-btn nv-btn-outline button-sm">
+                    <span>View in History</span>
+                </a>
+                <a href="/visit/{{ visit.id }}/verify" class="nv-btn nv-btn-teal button-sm">
+                    <span>Proceed to Verification Workspace</span>
+                    <i class="ph-bold ph-arrow-right"></i>
+                </a>
+            </div>
         </div>
     </div>
 </div>
