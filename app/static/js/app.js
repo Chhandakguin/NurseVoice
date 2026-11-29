@@ -214,24 +214,30 @@ const NurseVoice = (function () {
   }
 
   /**
-   * Mode 1: In-browser Web Speech API Fallback (Distinct from Wispr Flow)
+   * Mode 1: Central Voice Orb and Web Speech API Interaction (React Bits Inspired)
    */
   function initBrowserWebSpeech() {
-    const toggleBtn = document.getElementById("toggleBrowserMicBtn");
-    const overlay = document.getElementById("micRecordingOverlay");
-    const timerEl = document.getElementById("micElapsedTimer");
+    const orbBtn = document.getElementById("voiceOrbBtn");
+    const orbContainer = document.getElementById("voiceOrbContainer");
+    const orbTimer = document.getElementById("voiceOrbTimer");
+    const orbIcon = document.getElementById("voiceOrbIcon");
+    const statusHeadline = document.getElementById("voiceStatusHeadline");
+    const statusSub = document.getElementById("voiceStatusSub");
+    const eqStatus = document.getElementById("voiceEqualizerStatus");
     const textarea = document.getElementById("quickDictationTextarea");
     const langSelect = document.getElementById("micLanguageSelect");
-    const btnLabel = document.getElementById("micBtnLabel");
-    const btnIcon = document.getElementById("micBtnIcon");
 
-    if (!toggleBtn || !textarea) return;
+    if (!orbBtn || !textarea) return;
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      toggleBtn.classList.add("disabled");
-      toggleBtn.title = "Browser SpeechRecognition not supported in this browser. Use Wispr Flow desktop dictation.";
-      if (btnLabel) btnLabel.textContent = "Mic Not Supported (Use Wispr)";
+      if (orbBtn) {
+        orbBtn.classList.add("disabled");
+        orbBtn.title = "Browser speech recognition not available. Use Wispr Flow desktop dictation.";
+      }
+      if (statusHeadline) statusHeadline.textContent = "Wispr Flow Desktop Dictation";
+      if (statusSub) statusSub.textContent = "Focus the textarea below and dictate using Wispr Flow.";
+      if (eqStatus) eqStatus.textContent = "Web Speech Unavailable";
       return;
     }
 
@@ -249,17 +255,17 @@ const NurseVoice = (function () {
     recognition.onstart = function () {
       state.isRecording = true;
       state.recordingSeconds = 0;
-      if (overlay) overlay.classList.remove("d-none");
-      if (btnLabel) btnLabel.textContent = "Stop Dictation";
-      if (btnIcon) btnIcon.className = "ph-bold ph-stop text-danger";
-      toggleBtn.classList.remove("nv-btn-outline");
-      toggleBtn.classList.add("nv-btn-danger-outline");
+      if (orbContainer) orbContainer.classList.add("is-listening");
+      if (orbIcon) orbIcon.className = "ph-bold ph-stop text-white";
+      if (statusHeadline) statusHeadline.textContent = "Listening to Visiting Nurse...";
+      if (statusSub) statusSub.textContent = "Speak clinical vitals and procedures clearly. Tap to complete dictation.";
+      if (eqStatus) eqStatus.textContent = "Listening Live";
 
       state.timerInterval = setInterval(function () {
         state.recordingSeconds++;
         const mins = String(Math.floor(state.recordingSeconds / 60)).padStart(2, "0");
         const secs = String(state.recordingSeconds % 60).padStart(2, "0");
-        if (timerEl) timerEl.textContent = `${mins}:${secs}`;
+        if (orbTimer) orbTimer.textContent = `${mins}:${secs}`;
       }, 1000);
     };
 
@@ -272,6 +278,9 @@ const NurseVoice = (function () {
       }
       if (finalTranscript) {
         textarea.value = (textarea.value ? textarea.value.trim() + " " : "") + finalTranscript.trim();
+        // Visual text reaction
+        textarea.style.borderColor = "var(--nv-teal-500)";
+        setTimeout(() => { textarea.style.borderColor = "var(--nv-border-strong)"; }, 600);
       }
     };
 
@@ -287,14 +296,14 @@ const NurseVoice = (function () {
     function stopRecognition() {
       state.isRecording = false;
       if (state.timerInterval) clearInterval(state.timerInterval);
-      if (overlay) overlay.classList.add("d-none");
-      if (btnLabel) btnLabel.textContent = "Browser Mic Dictation";
-      if (btnIcon) btnIcon.className = "ph-bold ph-microphone";
-      toggleBtn.classList.remove("nv-btn-danger-outline");
-      toggleBtn.classList.add("nv-btn-outline");
+      if (orbContainer) orbContainer.classList.remove("is-listening");
+      if (orbIcon) orbIcon.className = "ph-bold ph-microphone text-teal";
+      if (statusHeadline) statusHeadline.textContent = "Dictation Paused / Completed";
+      if (statusSub) statusSub.textContent = "Review captured observations below and click Save Draft.";
+      if (eqStatus) eqStatus.textContent = "Microphone Ready";
     }
 
-    toggleBtn.addEventListener("click", function () {
+    orbBtn.addEventListener("click", function () {
       if (!state.isRecording) {
         try {
           recognition.start();
@@ -310,6 +319,7 @@ const NurseVoice = (function () {
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
         textarea.value = "";
+        if (orbTimer) orbTimer.textContent = "00:00";
       });
     }
   }
