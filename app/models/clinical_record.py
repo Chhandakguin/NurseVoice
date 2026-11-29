@@ -48,6 +48,10 @@ class ClinicalRecord(Base):
     # Maps extracted fields directly to transcript excerpts, speaker label, and timestamp
     # e.g. {"systolic_bp": {"excerpt": "BP 138/86", "speaker": "Speaker 1", "role": "Nurse", "timestamp": "00:00:16"}}
     field_evidence = Column(JSON, nullable=False, default=dict)
+
+    # Nurse Conversational Correction Evidence
+    # Stores correction command, diff, and revision metadata separately from original transcript evidence
+    correction_evidence = Column(JSON, nullable=False, default=dict)
     
     extraction_engine = Column(String(30), nullable=False, default="regex_fallback_demo")  # "gemini" or "regex_fallback_demo"
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

@@ -136,10 +136,9 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
         pre_ctx = text[max(0, start_idx - 35):start_idx].lower()
         post_ctx = text[end_idx:min(len(text), end_idx + 35)].lower()
 
-        # Reject if this reading was explicitly historical and not taken currently
-        is_historical = any(h in pre_ctx for h in ["earlier", "previously", "past", "kal raat", "aage"])
-        is_negated_now = any(n in post_ctx or n in pre_ctx for n in ["not taken", "nahi liya", "not checked", "nahi dekha"])
-        if is_historical and is_negated_now:
+        # Reject if this reading was explicitly historical
+        is_historical = any(h in pre_ctx for h in ["earlier", "previously", "past", "kal raat", "kal ", "aage", "chilo", "tha"])
+        if is_historical:
             continue
         valid_pulse_matches.append(pm)
 
@@ -174,16 +173,32 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
     # 4. Temperature & Fever History
     # Strict context requirement: eliminates range-based guessing entirely.
     # Requires an explicit temperature keyword OR an unambiguous scale unit (°F/°C/Fahrenheit/Celsius).
+    # Disqualifies numbers crossing into other vital signs or distinct clauses.
     # --------------------------------------------------------------------------
     temp_matches = list(re.finditer(
-        r'(?:(?:\b(?:temperature|temp|bukhar|jor|fever)\b[^0-9\r\n]{0,35}?)(\d{2,3}(?:\.\d+)?)(?:\s*(°f|°c|fahrenheit|celsius|f|c)\b)?)|'
+        r'(?:(?:\b(?:temperature|temp|bukhar|jor|fever)\b([^0-9\r\n]{0,35}?))(\d{2,3}(?:\.\d+)?)(?:\s*(°f|°c|fahrenheit|celsius|f|c)\b)?)|'
         r'(?:(\d{2,3}(?:\.\d+)?)\s*(°f|°c|fahrenheit|celsius)\b)',
         text, re.IGNORECASE
     ))
     filtered_temps = []
     for tm in temp_matches:
-        val_str = tm.group(1) or tm.group(3)
-        unit_str = tm.group(2) or tm.group(4)
+        intervening = tm.group(1)
+        if intervening is not None:
+            inv_l = intervening.lower()
+            # Disqualify if intervening context crosses another vital sign keyword or a sentence boundary
+            if any(w in inv_l for w in ["pulse", "hr", "spo2", "oxygen", "pressure", "bp", "sugar", "glucose", "rate"]):
+                continue
+            if re.search(r'[.!?]\s+[A-Za-z]', intervening):
+                continue
+
+        if tm.group(1) is not None:
+            # First branch: (keyword ... intervening) (val) (unit optional)
+            val_str = tm.group(2)
+            unit_str = tm.group(3)
+        else:
+            # Second branch: (val) (unit required)
+            val_str = tm.group(4)
+            unit_str = tm.group(5)
         if val_str:
             try:
                 val_f = float(val_str)
@@ -203,13 +218,13 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
             field_evidence["temperature"] = ev
 
     # Historical fever check: "kal raat bukhar tha", "fever yesterday"
-    has_past_fever = bool(re.search(r'\b(?:kal raat|yesterday|earlier|aage)\b.*\b(?:bukhar|jor|fever)\b|\b(?:bukhar|jor|fever)\b.*\b(?:kal raat|yesterday|aage|tha|chilo)\b', text, re.IGNORECASE))
+    has_past_fever = bool(re.search(r'\b(?:kal raat|yesterday|earlier|aage|kal)\b.*\b(?:bukhar|jor|fever)\b|\b(?:bukhar|jor|fever)\b.*\b(?:kal raat|yesterday|aage|tha|chilo)\b', text, re.IGNORECASE))
     if has_past_fever and not any("fever" in s.get("description", "").lower() for s in symptoms):
         ev = find_exact_evidence(text, segments, r'\b(?:bukhar|jor|fever)\b')
         symptoms.append({
-            "description": "Fever reported during previous night (resolved)",
-            "severity": "mild",
-            "source": "patient_reported",
+            "description": "Fever reported during previous night",
+            "severity": None,
+            "source": None,
             "verified": False,
             "evidence": ev
         })
@@ -383,7 +398,9 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
             findings.append("erythema noted")
 
         if findings:
-            obs_desc = "Surgical wound inspected: " + ", ".join(findings) + "."
+            is_surgical = bool(re.search(r'\b(?:surgical|surgery|operation|stitches|sutures|tanke)\b', text, re.IGNORECASE))
+            prefix = "Surgical wound inspected: " if is_surgical else "Wound inspected: "
+            obs_desc = prefix + ", ".join(findings) + "."
             observations.append({
                 "text": obs_desc,
                 "category": "wound",
@@ -535,13 +552,19 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
         if not re.search(r'\b(?:lena hai|khaben|take|prescribed|instruction|daily|night|bedtime)\b', clause_ctx, re.IGNORECASE):
             continue
 
-        timing = None
-        if re.search(r'\b(?:once daily at bedtime|bedtime)\b', clause_ctx, re.IGNORECASE):
-            timing = "Once daily at bedtime"
-        elif re.search(r'\b(?:twice daily|bd)\b', clause_ctx, re.IGNORECASE):
-            timing = "Twice daily"
-        elif re.search(r'\b(?:daily|roj)\b', clause_ctx, re.IGNORECASE):
-            timing = "Once daily"
+        freq = None
+        timing_notes = None
+        if re.search(r'\b(?:once daily at bedtime)\b', clause_ctx, re.IGNORECASE):
+            freq = "Once daily"
+            timing_notes = "At bedtime"
+        elif re.search(r'\b(?:bedtime|raat ko)\b', clause_ctx, re.IGNORECASE):
+            timing_notes = "At bedtime"
+            if re.search(r'\b(?:daily|roj|har din)\b', clause_ctx, re.IGNORECASE):
+                freq = "Once daily"
+        elif re.search(r'\b(?:twice daily|bd|do bar)\b', clause_ctx, re.IGNORECASE):
+            freq = "Twice daily"
+        elif re.search(r'\b(?:daily|roj|har din|once daily)\b', clause_ctx, re.IGNORECASE):
+            freq = "Once daily"
 
         drug_name = "Lantus (Insulin Glargine)" if "lantus" in d_lower else ("Insulin" if "insulin" in d_lower else drug.title())
         ev = find_exact_evidence(text, segments, re.escape(im.group(0)))
@@ -549,8 +572,8 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
         medication_instructions.append({
             "name": drug_name,
             "dosage": dose,
-            "frequency": timing,
-            "timing_notes": None,
+            "frequency": freq,
+            "timing_notes": timing_notes,
             "verified": False,
             "evidence": ev
         })
@@ -563,17 +586,23 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
         has_lantus = bool(re.search(r'\blantus\b', text, re.IGNORECASE))
 
         # Check explicit frequency
-        timing = None
-        if re.search(r'\b(?:bedtime|raat ko)\b', text, re.IGNORECASE):
-            timing = "Once daily at bedtime"
+        freq = None
+        timing_notes = None
+        if re.search(r'\b(?:once daily at bedtime)\b', text, re.IGNORECASE):
+            freq = "Once daily"
+            timing_notes = "At bedtime"
+        elif re.search(r'\b(?:bedtime|raat ko)\b', text, re.IGNORECASE):
+            timing_notes = "At bedtime"
+            if re.search(r'\b(?:daily|roj|har din)\b', text, re.IGNORECASE):
+                freq = "Once daily"
         elif re.search(r'\b(?:daily|roj)\b', text, re.IGNORECASE):
-            timing = "Once daily"
+            freq = "Once daily"
 
         medication_instructions.append({
             "name": "Lantus (Insulin Glargine)" if has_lantus else "Insulin",
             "dosage": extracted_dose,
-            "frequency": timing,
-            "timing_notes": None,
+            "frequency": freq,
+            "timing_notes": timing_notes,
             "verified": False,
             "evidence": ev
         })
@@ -582,21 +611,34 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
     # 12. Care Tasks (Pending Actions for Nurse / Care Team)
     # No invented clinical explanations (e.g. no invented "regarding vital trends").
     # --------------------------------------------------------------------------
-    if re.search(r'\b(?:doctor.*update|inform.*doctor|doctor.*inform)\b', text, re.IGNORECASE):
+    if re.search(r'\b(?:emergency review|urgent review|emergency doctor|inform.*emergency)\b', text, re.IGNORECASE):
+        ev = find_exact_evidence(text, segments, r'\b(?:emergency review|urgent review|emergency doctor|inform.*emergency)\b')
+        care_tasks.append({
+            "description": "Emergency physician review requested.",
+            "priority": "urgent",
+            "due_date": "Immediate",
+            "evidence": ev
+        })
+
+    if re.search(r'\b(?:doctor.*update|inform.*doctor|doctor.*inform)\b', text, re.IGNORECASE) and not any("emergency" in t["description"].lower() for t in care_tasks):
+        ev = find_exact_evidence(text, segments, r'\b(?:doctor.*update|inform.*doctor|doctor.*inform)\b')
         care_tasks.append({
             "description": "Inform attending physician of visit update.",
             "priority": "routine",
-            "due_date": "Today"
+            "due_date": None,
+            "evidence": ev
         })
 
     # Scheduled dressing check
     if re.search(r'\b(?:dressing check|check dressing)\b', text, re.IGNORECASE):
         if not any("dressing" in t["description"].lower() for t in care_tasks):
             due = "Tomorrow morning" if re.search(r'\b(?:tomorrow morning|kal subah)\b', text, re.IGNORECASE) else "Tomorrow"
+            ev = find_exact_evidence(text, segments, r'\b(?:dressing check|check dressing)\b')
             care_tasks.append({
                 "description": "Check wound dressing as scheduled.",
                 "priority": "routine",
-                "due_date": due
+                "due_date": due,
+                "evidence": ev
             })
 
     return {

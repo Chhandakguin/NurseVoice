@@ -279,6 +279,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     })
                 });
 
+                if (res.status === 400) {
+                    const err = await res.json();
+                    alert(`Cannot acknowledge: ${err.detail}`);
+                    return;
+                }
+
                 if (res.ok) {
                     btn.classList.remove("nv-btn-outline");
                     btn.classList.add("nv-btn-teal");
@@ -287,6 +293,101 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             } catch (e) {
                 alert("Error acknowledging reading.");
+            }
+        });
+    });
+
+    // Clarify / Resolve Ambiguities Trigger
+    document.querySelectorAll(".clarify-trigger-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            const field = btn.getAttribute("data-field");
+            const reason = btn.getAttribute("data-reason");
+
+            let promptMsg = `Provide clarification for ${field} (${reason}):\n`;
+            if (field.includes("glucose") || reason.toLowerCase().includes("glucose")) {
+                promptMsg += `Enter context (Fasting / Postprandial / Random) or unit (mg/dL / mmol/L):`;
+            } else if (field.includes("temperature") || reason.toLowerCase().includes("temperature")) {
+                promptMsg += `Enter unit (°F / °C) or corrected temperature:`;
+            } else {
+                promptMsg += `Enter corrected value or clarification:`;
+            }
+
+            const nurseInput = prompt(promptMsg);
+            if (nurseInput === null || !nurseInput.trim()) return;
+
+            const trimmed = nurseInput.trim();
+            const payload = {
+                expected_revision: currentRevision,
+                field: field
+            };
+
+            if (["fasting", "postprandial", "random"].includes(trimmed.toLowerCase())) {
+                payload.glucose_context = trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+            } else if (["°f", "fahrenheit", "f"].includes(trimmed.toLowerCase())) {
+                payload.temperature_unit = "°F";
+            } else if (["°c", "celsius", "c"].includes(trimmed.toLowerCase())) {
+                payload.temperature_unit = "°C";
+            } else if (["mg/dl", "mgdl"].includes(trimmed.toLowerCase())) {
+                payload.glucose_unit = "mg/dL";
+            } else if (["mmol/l", "mmoll"].includes(trimmed.toLowerCase())) {
+                payload.glucose_unit = "mmol/L";
+            } else if (!isNaN(parseFloat(trimmed))) {
+                payload.clarified_value = parseFloat(trimmed);
+            } else {
+                payload.clinical_rationale = trimmed;
+            }
+
+            try {
+                const res = await fetch(`/api/visits/${visitId}/clarify`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 409) {
+                    alert("Revision conflict: Reloading.");
+                    window.location.reload();
+                    return;
+                }
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    alert(`Clarification error: ${err.detail}`);
+                    return;
+                }
+
+                const result = await res.json();
+                currentRevision = result.new_revision;
+                window.CURRENT_REVISION = result.new_revision;
+                speakText(`${field} clarification applied. Verifications reset.`);
+                window.location.href = window.location.pathname + "?rev=" + result.new_revision;
+            } catch (e) {
+                alert("Network error submitting clarification.");
+            }
+        });
+    });
+
+    // Mark Care Task as Completed
+    document.querySelectorAll(".complete-task-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            const taskId = btn.getAttribute("data-key");
+            try {
+                const res = await fetch(`/api/visits/${visitId}/care-tasks/${taskId}/complete`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" }
+                });
+
+                if (res.ok) {
+                    btn.classList.remove("nv-btn-outline");
+                    btn.classList.add("nv-btn-success");
+                    btn.innerHTML = `<i class="ph-bold ph-check-circle"></i> <span>Completed</span>`;
+                    btn.disabled = true;
+                } else {
+                    const err = await res.json();
+                    alert(`Failed to complete task: ${err.detail}`);
+                }
+            } catch (e) {
+                alert("Network error completing care task.");
             }
         });
     });

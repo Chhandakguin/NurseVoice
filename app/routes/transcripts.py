@@ -17,6 +17,13 @@ def import_transcript(payload: TranscriptCreate, db: Session = Depends(get_db)):
     if not visit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Visit {payload.visit_id} not found")
 
+    # Finalized Visit Immutability Gateway
+    if visit.status == "finalized":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot import or modify transcript for a finalized visit. Finalized records are permanently locked."
+        )
+
     # Backend Consent Enforcement (Correction 1)
     if visit.mode == "full_consultation" and visit.consent_status != "given":
         raise HTTPException(

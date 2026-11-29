@@ -10,6 +10,9 @@ class CareTaskBase(BaseModel):
     due_date: Optional[str] = None
     priority: str = "routine"  # "routine" or "urgent"
     is_completed: bool = False
+    is_verified: bool = False
+    provenance: str = "extracted"  # "extracted", "manual", "voice_correction"
+    evidence: Optional[dict] = None
 
 
 class CareTaskCreate(CareTaskBase):

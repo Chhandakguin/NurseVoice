@@ -75,6 +75,7 @@ class ClinicalRecordBase(BaseModel):
 
     # Minor Correction 1: field_evidence maps extracted items back to exact transcript excerpt, speaker, and timestamp
     field_evidence: Dict[str, Any] = Field(default_factory=dict)
+    correction_evidence: Dict[str, Any] = Field(default_factory=dict)
     extraction_engine: str = "regex_fallback_demo"
 
 

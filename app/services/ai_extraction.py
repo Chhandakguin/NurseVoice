@@ -13,6 +13,7 @@ Uses official `google-genai` SDK with:
 
 import json
 import logging
+import time
 from typing import Dict, Any, Optional, List
 from pydantic import BaseModel, Field
 
@@ -193,7 +194,10 @@ TRANSCRIPT TO ANALYZE:
 \"\"\"
 """
 
-        # Model resolution with availability guardrail
+        # Model resolution with availability guardrail and bounded overall deadline budget
+        start_time = time.monotonic()
+        total_budget_sec = float(settings.EXTRACTION_TIMEOUT_SECONDS)
+
         primary_model = settings.GEMINI_MODEL
         models_to_try = [primary_model]
         if primary_model != "gemini-3.5-flash-lite":
@@ -203,6 +207,15 @@ TRANSCRIPT TO ANALYZE:
         used_model = primary_model
 
         for model_candidate in models_to_try:
+            elapsed = time.monotonic() - start_time
+            remaining = total_budget_sec - elapsed
+            if remaining <= 1.0:
+                logger.warning(
+                    "Overall Gemini extraction deadline budget reached (%.2fs elapsed); falling back to deterministic parser.",
+                    elapsed
+                )
+                break
+
             try:
                 response = client.models.generate_content(
                     model=model_candidate,
@@ -218,12 +231,16 @@ TRANSCRIPT TO ANALYZE:
                     break
             except Exception as candidate_err:
                 cat = _categorize_error(candidate_err)
-                if cat in ["service_unavailable", "request_timeout", "model_not_found"] and model_candidate != models_to_try[-1]:
+                elapsed_after = time.monotonic() - start_time
+                if (cat in ["service_unavailable", "request_timeout", "model_not_found"] and 
+                    model_candidate != models_to_try[-1] and 
+                    (total_budget_sec - elapsed_after > 1.5)):
                     logger.warning(
-                        "Candidate Gemini model %s failed [%s]; attempting fallback candidate %s.",
+                        "Candidate Gemini model %s failed [%s]; attempting fallback candidate %s (%.2fs budget remaining).",
                         model_candidate,
                         cat,
-                        models_to_try[-1]
+                        models_to_try[-1],
+                        total_budget_sec - elapsed_after
                     )
                     continue
                 else:

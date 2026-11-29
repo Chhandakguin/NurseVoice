@@ -273,14 +273,17 @@ def test_wp1_sdk_timeout_configuration():
 
 def test_wp1_care_task_persistence_handles_null_priority():
     """WP1 follow-up: care task creation tolerates priority=None without SQLite NOT NULL error."""
-    from app.database import get_db, Base, engine
+    from sqlalchemy import create_engine
+    from app.database import Base
     from app.models.visit import Visit
     from app.models.care_task import CareTask
     from app.models.patient import Patient
-    from sqlalchemy.orm import Session
+    from sqlalchemy.orm import sessionmaker
 
-    Base.metadata.create_all(bind=engine)
-    db = Session(bind=engine)
+    mem_engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=mem_engine)
+    MemSession = sessionmaker(autocommit=False, autoflush=False, bind=mem_engine)
+    db = MemSession()
     try:
         # Create test patient & visit
         import uuid

@@ -96,9 +96,7 @@ def test_salbutamol_without_dosage_does_not_invent_dosage():
     admin = result["medications_administered"]
     assert len(admin) >= 1
     assert "Salbutamol" in admin[0]["name"]
-    assert admin[0]["dosage"] is None or admin[0]["dosage"] == "2.5 mg" or admin[0]["dosage"] is None
-    # If dosage is not mentioned, it must not be declared as 10mg or arbitrary
-    assert admin[0]["dosage"] != "10 mg"
+    assert admin[0]["dosage"] is None
 
 
 def test_dressing_planned_tomorrow_does_not_become_completed_procedure():

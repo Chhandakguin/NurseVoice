@@ -47,10 +47,27 @@ def init_db():
         from sqlalchemy import text
         with engine.connect() as conn:
             try:
+                # clinical_records migrations
                 res = conn.execute(text("PRAGMA table_info(clinical_records)"))
                 cols = [row[1] for row in res.fetchall()]
                 if cols and "verified_vitals" not in cols:
                     conn.execute(text("ALTER TABLE clinical_records ADD COLUMN verified_vitals JSON DEFAULT '{}'"))
+                    conn.commit()
+                if cols and "correction_evidence" not in cols:
+                    conn.execute(text("ALTER TABLE clinical_records ADD COLUMN correction_evidence JSON DEFAULT '{}'"))
+                    conn.commit()
+
+                # care_tasks migrations
+                t_res = conn.execute(text("PRAGMA table_info(care_tasks)"))
+                t_cols = [row[1] for row in t_res.fetchall()]
+                if t_cols and "is_verified" not in t_cols:
+                    conn.execute(text("ALTER TABLE care_tasks ADD COLUMN is_verified BOOLEAN DEFAULT 0"))
+                    conn.commit()
+                if t_cols and "provenance" not in t_cols:
+                    conn.execute(text("ALTER TABLE care_tasks ADD COLUMN provenance VARCHAR(50) DEFAULT 'extracted'"))
+                    conn.commit()
+                if t_cols and "evidence" not in t_cols:
+                    conn.execute(text("ALTER TABLE care_tasks ADD COLUMN evidence JSON DEFAULT '{}'"))
                     conn.commit()
             except Exception:
                 pass
