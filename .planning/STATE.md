@@ -2,10 +2,10 @@
 
 **Project:** NurseVoice (Voice-First Nursing Documentation Assistant)  
 **Workspace:** `India Runs On Voice`  
-**Current Milestone:** Initial Project Scaffolding & Technical Blueprint Finalization  
-**Current Phase:** Ready for Phase 1  
-**Status:** Planning & Technical Blueprint Updated (FastAPI + Wispr-First Architecture)  
-**Last Updated:** 2026-11-29T19:57:40+05:30  
+**Current Milestone:** Initial Project Scaffolding & Blueprint Finalization  
+**Current Phase:** Ready for Phase 0 (Pre-Phase 1 Wispr MCP Feasibility Spike)  
+**Status:** All 9 Final Technical & Clinical Corrections Applied  
+**Last Updated:** 2026-11-29T20:09:20+05:30  
 
 ---
 
@@ -13,32 +13,30 @@
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| **Phase 1** | FastAPI Foundation, 6-Table Schema & Docker | ⏳ Pending (`/gsd-plan-phase 1`) |
-| **Phase 2** | Bootstrap 5 Frontend & Dual Voice Ingestion Workflows | ⏳ Pending |
-| **Phase 3** | Multilingual Extraction Engine (Gemini + Regex) | ⏳ Pending |
-| **Phase 4** | Clinical Safety Verification, Missing Data & TTS | ⏳ Pending |
-| **Phase 5** | Patient History, SBAR Handovers & ReportLab PDF Export | ⏳ Pending |
-| **Phase 6** | Wispr MCP Integration, Feasibility Tests & Polish | ⏳ Pending |
+| **Phase 0** | Pre-Phase 1 Wispr MCP Feasibility Spike (45-60 min) | ⏳ Pending (Next) |
+| **Phase 1** | FastAPI Scaffolding, 6-Table Schema & Docker | ⏳ Pending |
+| **Phase 2** | Consent Gate, Frontend & Dual Voice Ingestion | ⏳ Pending |
+| **Phase 3** | Multilingual Extraction & Ambiguity Flagging | ⏳ Pending |
+| **Phase 4** | Universal Verification & Conversational Voice Corrections | ⏳ Pending |
+| **Phase 5** | Safe SBAR Handovers & ReportLab PDF Export | ⏳ Pending |
+| **Phase 6** | E2E Automated Tests, Polish & Hackathon Deliverables | ⏳ Pending |
 
 ---
 
-## Key Architecture Decisions (Locked)
+## 9 Final Corrections Applied
 
-1. **Backend Framework (FastAPI):** Chosen over Flask for native Pydantic v2 support, high-performance async capabilities, automatic OpenAPI documentation at `/docs`, and seamless integration with external AI and MCP services.
-2. **Database (SQLite + SQLAlchemy 2.0):** Zero-overhead relational storage with Write-Ahead Logging (WAL) and foreign keys enabled. Persistent volume mapping in Docker ensures data permanence. Fully capable of ~90,000+ visit records/year.
-3. **Voice Strategy (Wispr-First with Two Modes):**
-   - **Mode 1 (Quick Dictation):** Wispr Flow dictation into textarea for post-visit nursing observations.
-   - **Mode 2 (Full Consultation):** Wispr Notetaker for bedside recording + Python MCP SDK transcript ingestion.
-4. **Zero-Lockout Fallback (Plan B):**
-   - In-browser Web Speech API (`hi-IN`, `bn-IN`, `en-IN`) for dictation.
-   - Direct copy-paste or text file upload for consultation transcripts.
-   - Deterministic Python regex/heuristic extraction engine enabling 100% functionality without Gemini API keys.
-5. **Traceable Clinical Evidence:** All extracted clinical observations link back to source text excerpts, speaker labels (Nurse vs Patient), and timestamps.
-6. **Clinical Safety Safeguard:** Mandatory human confirmation gate before saving out-of-range vitals; Web SpeechSynthesis provides spoken readbacks.
-7. **One-Command Container:** Docker Compose configured for instant zero-key boot (`docker compose up --build`).
+1. **MCP Feasibility Testing:** Moved from Phase 6 to Phase 0 (Pre-Phase 1 Spike) with a strict 45–60 minute timebox.
+2. **Universal Clinical Verification:** Nurse must confirm **all** extracted vitals and medication dosages (not just abnormal values). Any edit resets confirmation, and the backend blocks finalization of unverified records.
+3. **Biological Implausibility & Ambiguity Flagging:** Removed universal normal/critical classifications. Replaced with detection of biologically implausible readings (e.g. BP > 300) and ambiguous context (unspecified glucose timing).
+4. **Enhanced Database Schema:** Added `consent_status`, `external_meeting_id`, `measurement_units`, `record_revision`, and `verification_status` across `visits` and `clinical_records`.
+5. **Conversational Voice Corrections:** Added voice-driven modification of parsed fields into Phase 4.
+6. **Privacy & Synthetic Data:** Mandatory recording consent check before consultation recording; 100% synthetic patient data for hackathon demo.
+7. **Deliverables Checklist:** Added public GitHub repo, 3-minute YouTube demo video, pitch deck PDF (max 10 MB), and optional Render deployment.
+8. **Realistic Fallback Scope:** Replaced "100% functionality" claim with "limited, clearly labelled key-free demo functionality".
+9. **Strict Handover Guardrail:** SBAR reports synthesize only confirmed observations and existing care tasks; never generate unprompted medical diagnoses or clinical recommendations.
 
 ---
 
 ## Next Step
 
-Run `/gsd-plan-phase 1` to begin Phase 1: FastAPI Foundation, 6-Table Schema & Docker Scaffolding.
+Execute Phase 0: Wispr MCP Feasibility Spike (`scripts/test_wispr_mcp.py`) before commencing Phase 1.

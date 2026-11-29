@@ -12,7 +12,22 @@
     "wisprFirst": true,
     "mcpIntegration": true,
     "twoVoiceModes": true,
-    "traceableClinicalEvidence": true
+    "traceableClinicalEvidence": true,
+    "universalVerification": true,
+    "voiceCorrections": true,
+    "syntheticDataOnly": true,
+    "limitedFallbackDemo": true,
+    "objectiveHandoversOnly": true
+  },
+  "deliverables": {
+    "publicGithubRepo": true,
+    "dockerComposeOneCommand": true,
+    "keyFreeMainScreen": true,
+    "envExample": true,
+    "originalCodeMin300Lines": true,
+    "youtubeDemoMax3Min": true,
+    "pitchDeckPdfMax10MB": true,
+    "optionalLiveDeploy": "Render"
   },
   "stack": {
     "frontend": "HTML5, CSS3, JavaScript, Bootstrap 5",
@@ -23,12 +38,12 @@
     "conversationRecording": "Wispr Notetaker (Full Consultation)",
     "transcriptIntegration": "Python MCP SDK with Manual Import Fallback",
     "secondaryVoiceInput": "In-browser Web Speech API",
-    "aiEngine": "Gemini API (google-genai) with OpenAI alternative and pure Python regex/heuristic fallback",
+    "aiEngine": "Gemini API (google-genai) with limited Python regex/heuristic fallback demo",
     "validation": "Pydantic v2",
     "spokenFeedback": "Browser SpeechSynthesis API",
     "pdfExport": "ReportLab",
     "testing": "Pytest + HTTPX",
     "containerization": "Docker Compose"
   },
-  "updatedAt": "2026-11-29T19:56:15+05:30"
+  "updatedAt": "2026-11-29T20:09:30+05:30"
 }
