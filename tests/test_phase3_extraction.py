@@ -59,7 +59,11 @@ def db_session():
 
 
 @pytest.fixture(scope="function")
-def client(db_session):
+def client(db_session, monkeypatch):
+    # During automated test runs, mock Gemini AI extraction to test deterministic behavior and speed up tests
+    from app.services import extraction_manager
+    monkeypatch.setattr(extraction_manager, "extract_with_gemini", lambda raw_text, patient_context=None: None)
+
     def override_get_db():
         try:
             yield db_session
@@ -295,3 +299,161 @@ def test_all_five_synthetic_scenarios_extract_successfully(client, db_session):
         assert res["extraction_engine"] == "regex_fallback_demo"
         # Evidence populated
         assert len(res["field_evidence"]) > 0
+
+
+# ==============================================================================
+# 4. Mandatory Adversarial & Safety Verification Tests (Phase 3 Remediation)
+# ==============================================================================
+
+def test_extreme_bp_reading_preserved_and_flagged():
+    """Adversarial Case 1: BP 270 by 150 mmHg preserved and flagged without truncation."""
+    transcript = "Patient's BP is critically high at 270 by 150 mmHg. Urgent attention required."
+    result = parse_clinical_transcript_deterministic(transcript)
+    assert result["vitals"]["systolic_bp"] == 270
+    assert result["vitals"]["diastolic_bp"] == 150
+    assert result["explicit_units"]["bp"] == "mmHg"
+
+    flags = evaluate_vitals_thresholds(result["vitals"], result["explicit_units"])
+    flag_fields = [f["field"] for f in flags]
+    assert "systolic_bp" in flag_fields
+    assert "diastolic_bp" in flag_fields
+
+
+def test_lantus_dosage_dynamic_extraction_never_hardcoded():
+    """Adversarial Case 2: 20 units Lantus never becomes 10 units."""
+    transcript = "Raat ko 20 units Lantus insulin lena hai."
+    result = parse_clinical_transcript_deterministic(transcript)
+    instr = result["medication_instructions"]
+    assert len(instr) >= 1
+    assert "20 units" in instr[0]["dosage"]
+    assert "10 units" not in instr[0]["dosage"]
+
+
+def test_temperature_without_unit_preserved_and_flagged():
+    """Adversarial Case 3: Temperature 98.4 without unit is preserved as 98.4 with unit=None and flagged."""
+    transcript = "Temperature check kiya, 98.4 aaya."
+    result = parse_clinical_transcript_deterministic(transcript)
+    assert result["vitals"]["temperature"] == 98.4
+    assert result["explicit_units"]["temperature"] is None
+
+    flags = evaluate_unit_ambiguities(result["vitals"], result["explicit_units"])
+    assert any(f["field"] == "temperature_unit" for f in flags)
+
+
+def test_celsius_temperature_evaluated_against_converted_thresholds():
+    """Adversarial Case 4: 38.5 C is 101.3°F - evaluated within threshold and NOT flagged as hypothermia (<93°F)."""
+    vitals = {"temperature": 38.5}
+    units = {"temperature": "°C"}
+    flags = evaluate_vitals_thresholds(vitals, units)
+    # 38.5°C = 101.3°F, which is between 93.0 and 106.0°F. Should not trigger biological plausibility bound violation!
+    temp_flags = [f for f in flags if f["field"] == "temperature"]
+    assert len(temp_flags) == 0
+
+
+def test_clean_wound_no_pus_does_not_hallucinate_erythema_or_ointments():
+    """Adversarial Case 5: 'Wound clean, no pus' does NOT introduce erythema or povidone iodine."""
+    transcript = "Surgical wound clean hai, koi pus drainage nahi hai."
+    result = parse_clinical_transcript_deterministic(transcript)
+    for obs in result["observations"]:
+        assert "erythema" not in obs["text"].lower()
+    for proc in result["procedures"]:
+        assert "povidone" not in proc.get("notes", "").lower()
+
+
+def test_planned_nebulization_tomorrow_not_marked_as_completed_procedure():
+    """Adversarial Case 6: 'Nebulization planned tomorrow' is captured as care task, not completed procedure."""
+    transcript = "Nebulization planned tomorrow morning at 10 AM. Patient currently resting."
+    result = parse_clinical_transcript_deterministic(transcript)
+    assert len(result["procedures"]) == 0
+    assert len(result["care_tasks"]) >= 1
+    assert "nebulization" in result["care_tasks"][0]["description"].lower()
+
+
+def test_morning_glucose_does_not_automatically_become_fasting():
+    """Adversarial Case 7: 'Morning glucose 140' does not become Fasting without explicit fasting keyword."""
+    transcript = "Subah sugar check kiya tha, blood sugar 140 mg/dl aaya."
+    result = parse_clinical_transcript_deterministic(transcript)
+    assert result["vitals"]["blood_glucose"] == 140.0
+    # Must NOT infer Fasting from 'subah' / morning alone
+    assert result["vitals"]["glucose_context"] is None
+
+    flags = evaluate_unit_ambiguities(result["vitals"], result["explicit_units"])
+    assert any(f["field"] == "glucose_context" for f in flags)
+
+
+def test_fabricated_evidence_sharing_words_is_strictly_rejected(client, db_session):
+    """Adversarial Case 8: Fabricated evidence sharing common words is rejected by exact substring check."""
+    p = db_session.query(Patient).first()
+    v = Visit(patient_id=p.id, nurse_name="Nurse Ananya", mode="quick_dictation", consent_status="not_applicable", status="draft")
+    db_session.add(v)
+    db_session.commit()
+
+    tx = Transcript(visit_id=v.id, raw_text="BP 120 by 80 mmHg.", source="wispr_flow_dictation")
+    db_session.add(tx)
+    db_session.commit()
+
+    from app.services.extraction_manager import validate_evidence_against_transcript, validate_nested_items_evidence
+    raw_text = "BP 120 by 80 mmHg."
+    
+    # Fake evidence sharing common words "BP", "by"
+    fake_evidence = {
+        "systolic_bp": {"excerpt": "BP was measured by the visiting nurse in the left arm 120", "speaker": "Nurse"}
+    }
+    validated = validate_evidence_against_transcript(raw_text, fake_evidence)
+    # Must be completely omitted because the full excerpt is not a substring!
+    assert "systolic_bp" not in validated
+
+    # Fake nested evidence
+    fake_symptoms = [
+        {"description": "Mild pain", "evidence": {"excerpt": "patient complained of severe leg pain"}}
+    ]
+    cleaned_symptoms = validate_nested_items_evidence(raw_text, fake_symptoms)
+    assert cleaned_symptoms[0]["evidence"] is None
+    assert cleaned_symptoms[0]["unresolved_evidence"] is True
+
+
+def test_reextraction_does_not_duplicate_care_tasks(client, db_session):
+    """Adversarial Case 9: Re-extraction does not create duplicate pending care tasks."""
+    p = db_session.query(Patient).first()
+    v = Visit(patient_id=p.id, nurse_name="Nurse Ananya", mode="quick_dictation", consent_status="not_applicable", status="draft")
+    db_session.add(v)
+    db_session.commit()
+
+    tx = Transcript(visit_id=v.id, raw_text="Doctor saab ko update bhej rahi hoon.", source="wispr_flow_dictation")
+    db_session.add(tx)
+    db_session.commit()
+
+    # First extraction
+    client.post(f"/api/visits/{v.id}/extract")
+    from app.models.care_task import CareTask
+    tasks_count_1 = db_session.query(CareTask).filter(CareTask.visit_id == v.id).count()
+    assert tasks_count_1 >= 1
+
+    # Second extraction on same visit
+    client.post(f"/api/visits/{v.id}/extract")
+    tasks_count_2 = db_session.query(CareTask).filter(CareTask.visit_id == v.id).count()
+    assert tasks_count_2 == tasks_count_1
+
+
+def test_gemini_failure_gracefully_falls_back_to_deterministic(monkeypatch, client, db_session):
+    """Adversarial Case 10: Gemini API error triggers clearly labeled deterministic fallback."""
+    from app.services import ai_extraction
+    def mock_fail(raw_text, patient_context=None):
+        return None
+    
+    monkeypatch.setattr(ai_extraction, "extract_with_gemini", mock_fail)
+
+    p = db_session.query(Patient).first()
+    v = Visit(patient_id=p.id, nurse_name="Nurse Ananya", mode="quick_dictation", consent_status="not_applicable", status="draft")
+    db_session.add(v)
+    db_session.commit()
+
+    tx = Transcript(visit_id=v.id, raw_text="BP 130 by 85 mmHg.", source="wispr_flow_dictation")
+    db_session.add(tx)
+    db_session.commit()
+
+    res = client.post(f"/api/visits/{v.id}/extract")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["extraction_engine"] == "regex_fallback_demo"
+    assert data["systolic_bp"] == 130

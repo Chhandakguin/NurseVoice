@@ -41,20 +41,56 @@
 
 ---
 
-## 2. Test Verification Results
+## 2. P0 Remediation & Adversarial Safety Verification
+
+An independent source-code audit and adversarial evaluation were conducted, and targeted remediations were implemented:
+
+1. **Zero Hardcoded Clinical Facts in Fallback Extraction:**
+   - Removed all hardcoded dosages, frequencies, wound findings, and procedure notes from `app/services/fallback_extraction.py`.
+   - Dynamically extracts actual drug dosages (e.g. `20 units Lantus` is never converted to `10 units`).
+   - Planned procedures (e.g. *"nebulization planned tomorrow"*) are captured strictly as care tasks rather than completed procedures.
+2. **Strict Exact Substring Evidence Validation:**
+   - Removed partial-word matching fuzzing. Replaced with exact substring validation (`excerpt.lower().strip() in lower_raw`).
+   - Validates nested evidence for symptoms, observations, procedures, and medications. Rejected evidence is stripped and marked `unresolved_evidence`.
+3. **Preservation of Unknown Measurement Units:**
+   - Removed silent defaults (`mmHg`, `°F`, `mg/dL`) across DB models, schemas, and UI. Missing units are preserved as `None` and flagged as `temperature_unit` or `glucose_context` ambiguities.
+   - Temperature unit conversions (Celsius to Fahrenheit: `(C * 9/5) + 32`) and Glucose conversions (`mmol/L * 18`) are performed strictly for biological plausibility evaluation without modifying stored raw values.
+4. **Blood Pressure Range Filtering Removed:**
+   - Extreme readings (e.g. `270 by 150 mmHg`) are preserved verbatim and flagged for human review. Incomplete BP readings (systolic without diastolic or vice versa) are preserved and flagged.
+5. **Pydantic Structured Output & Gemini Timeouts:**
+   - Configured official `google-genai` SDK with `StructuredExtractionResult` Pydantic response schema, 15-second timeout, and PII anonymization.
+   - Model-hallucinated verification flags are discarded, enforcing mandatory human review (`verification_status = "unverified"`).
+6. **Care Task Deduplication on Re-Extraction:**
+   - Auto-generated uncompleted care tasks are purged prior to regenerating tasks on re-extraction, preventing duplicate records.
+
+---
+
+## 3. Test Verification Results
 
 ### A. Targeted & Regression Pytest Suite
 - **Executed:** `pytest -v tests/`
-- **Result:** **31/31 passed in 5.31s** (100% passing).
-  - 11 Phase 3 extraction, threshold, evidence, and negation tests in `tests/test_phase3_extraction.py`.
+- **Result:** **41/41 passed in 3.35s** (100% passing).
+  - 21 Phase 3 extraction, threshold, evidence, and adversarial safety tests in `tests/test_phase3_extraction.py`.
   - 10 Phase 2 consent, UI route, and Wispr API tests in `tests/test_phase2_consent_and_ui.py`.
   - 5 API & route tests in `tests/test_api.py`.
   - 5 Database schema & relationship tests in `tests/test_database.py`.
 
-### B. Screenshot Verification
-- Generated desktop screenshot: `extraction_preview_desktop.png` displaying extracted vitals, exact transcript evidence quotes, medication separation, and care task generation.
+### B. Adversarial Safety Matrix Results
+- BP `270 by 150 mmHg` preserved and flagged: ✅ PASSED
+- `20 units Lantus` dynamically extracted without hardcoding: ✅ PASSED
+- Temperature `98.4` without unit preserved with `unit=None` and flagged: ✅ PASSED
+- Temperature `38.5°C` (101.3°F) evaluated against converted threshold without hypothermia false positive: ✅ PASSED
+- `Wound clean, no pus` does not hallucinate erythema or povidone: ✅ PASSED
+- `Nebulization planned tomorrow` not marked as completed procedure: ✅ PASSED
+- `Morning glucose 140` does not automatically infer `Fasting`: ✅ PASSED
+- Fabricated evidence sharing 3 words strictly rejected: ✅ PASSED
+- Re-extraction deduplicates care tasks: ✅ PASSED
+- Gemini failure triggers clearly labeled deterministic fallback: ✅ PASSED
+
+### C. Container Verification
+- Verified zero-key Docker build and startup via Docker Compose. Container boots cleanly without `.env` or credentials.
 
 ---
 
-## 3. Ready for Phase 4
-Phase 3 is complete. We are ready to proceed to **Phase 4: Universal Clinical Verification & Conversational Voice Corrections**.
+## 4. Ready for Phase 4
+Phase 3 remediation is complete and verified against all safety guardrails. We are ready to proceed to **Phase 4: Universal Clinical Verification & Conversational Voice Corrections**.

@@ -35,7 +35,8 @@ logger = logging.getLogger("nursevoice.extraction_manager")
 
 def validate_evidence_against_transcript(raw_text: str, evidence_dict: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Validates that each evidence excerpt actually exists as a substring in raw_text.
+    Validates that each evidence excerpt actually exists as an EXACT substring in raw_text.
+    Rejects fabricated or hallucinated evidence.
     Preserves actual speaker labels and timestamps.
     """
     validated: Dict[str, Any] = {}
@@ -43,18 +44,47 @@ def validate_evidence_against_transcript(raw_text: str, evidence_dict: Dict[str,
     
     for field_name, item in evidence_dict.items():
         if isinstance(item, dict) and "excerpt" in item:
-            excerpt = item["excerpt"]
-            # Excerpt validation
-            if excerpt and (excerpt.lower() in lower_raw or any(w in lower_raw for w in excerpt.lower().split()[:3])):
+            excerpt = item.get("excerpt")
+            # Strict exact substring match required - no word-overlap fuzzing!
+            if excerpt and excerpt.strip() and (excerpt.lower().strip() in lower_raw):
                 validated[field_name] = {
-                    "excerpt": excerpt,
+                    "excerpt": excerpt.strip(),
                     "speaker": item.get("speaker", "Transcript"),
                     "timestamp": item.get("timestamp")
                 }
             else:
                 # Excerpt not in text; omit invalid evidence rather than invent
-                logger.warning(f"Evidence excerpt for {field_name} not found in transcript: '{excerpt}'")
+                logger.warning(f"Rejected invalid evidence excerpt for {field_name} (not found in transcript): '{excerpt}'")
     return validated
+
+
+def validate_nested_items_evidence(raw_text: str, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Validates evidence attached to nested items (symptoms, observations, procedures, medications).
+    If an item has an attached evidence object whose excerpt does not appear in raw_text,
+    the evidence is stripped and the item is marked as unverified / clarification needed.
+    """
+    lower_raw = raw_text.lower()
+    cleaned_items: List[Dict[str, Any]] = []
+
+    for it in items:
+        cleaned = dict(it)
+        ev = it.get("evidence")
+        if ev and isinstance(ev, dict):
+            excerpt = ev.get("excerpt")
+            if excerpt and excerpt.strip() and (excerpt.lower().strip() in lower_raw):
+                cleaned["evidence"] = {
+                    "excerpt": excerpt.strip(),
+                    "speaker": ev.get("speaker", "Transcript"),
+                    "timestamp": ev.get("timestamp")
+                }
+            else:
+                logger.warning(f"Rejected nested evidence excerpt (not in transcript): '{excerpt}'")
+                cleaned["evidence"] = None
+                cleaned["verified"] = False
+                cleaned["unresolved_evidence"] = True
+        cleaned_items.append(cleaned)
+    return cleaned_items
 
 
 def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
@@ -110,25 +140,31 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
 
     # 3. Clinical Safety Rules: Flag thresholds, ambiguities, and missing fields
     flags: List[Dict[str, Any]] = []
-    flags.extend(evaluate_vitals_thresholds(vitals))
+    flags.extend(evaluate_vitals_thresholds(vitals, explicit_units))
     flags.extend(evaluate_unit_ambiguities(vitals, explicit_units))
     
     patient_conditions = visit.patient.conditions if visit.patient else []
     missing_fields = detect_missing_standard_fields(vitals, patient_conditions)
 
-    # 4. Validate evidence excerpts against raw transcript (Correction 4)
+    # 4. Validate evidence excerpts against raw transcript (Strict Exact Substring)
     validated_evidence = validate_evidence_against_transcript(raw_text, field_evidence)
+    symptoms = validate_nested_items_evidence(raw_text, symptoms)
+    observations = validate_nested_items_evidence(raw_text, observations)
+    procedures = validate_nested_items_evidence(raw_text, procedures)
+    meds_admin = validate_nested_items_evidence(raw_text, meds_admin)
+    meds_instr = validate_nested_items_evidence(raw_text, meds_instr)
 
-    # 5. Units mapping
+    # 5. Units mapping - Preserves None when unit was not explicitly stated!
+    # No silent defaulting to mmHg, °F, mg/dL.
     units_mapping = {
-        "bp": explicit_units.get("bp") or "mmHg",
-        "pulse": explicit_units.get("pulse") or "bpm",
-        "spo2": explicit_units.get("spo2") or "%",
-        "temperature": explicit_units.get("temperature") or "°F",
-        "glucose": explicit_units.get("glucose") or "mg/dL"
+        "bp": explicit_units.get("bp"),
+        "pulse": explicit_units.get("pulse"),
+        "spo2": explicit_units.get("spo2"),
+        "temperature": explicit_units.get("temperature"),
+        "glucose": explicit_units.get("glucose")
     }
 
-    # 6. Create or Update ClinicalRecord with Revision Management (Correction 7)
+    # 6. Create or Update ClinicalRecord with Revision Management
     existing_record = db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == visit_id).first()
     new_revision = 1
 
@@ -184,6 +220,12 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
         db.add(record_obj)
 
     # 7. Create Care Tasks for Follow-ups
+    # Clear unconfirmed, uncompleted auto-generated care tasks to prevent duplicates on re-extraction!
+    db.query(CareTask).filter(
+        CareTask.visit_id == visit_id,
+        CareTask.is_completed == False
+    ).delete(synchronize_session=False)
+
     for task_item in care_tasks_data:
         task = CareTask(
             visit_id=visit_id,

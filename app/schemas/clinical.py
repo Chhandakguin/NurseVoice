@@ -4,11 +4,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class VitalSignUnits(BaseModel):
-    bp: str = "mmHg"
-    pulse: str = "bpm"
-    spo2: str = "%"
-    temperature: str = "°F"
-    glucose: str = "mg/dL"
+    bp: Optional[str] = None
+    pulse: Optional[str] = None
+    spo2: Optional[str] = None
+    temperature: Optional[str] = None
+    glucose: Optional[str] = None
 
 
 class SymptomItem(BaseModel):

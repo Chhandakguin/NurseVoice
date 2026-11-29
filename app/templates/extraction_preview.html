@@ -103,7 +103,11 @@
                             <span class="heading-5 text-heading font-mono">
                                 {{ record.systolic_bp ~ "/" ~ record.diastolic_bp if record.systolic_bp else "Not Recorded" }}
                             </span>
-                            <span class="caption-5 text-muted">{{ record.measurement_units.get("bp", "mmHg") }}</span>
+                            {% if record.measurement_units.get("bp") %}
+                            <span class="caption-5 text-muted">{{ record.measurement_units.get("bp") }}</span>
+                            {% elif record.systolic_bp %}
+                            <span class="nv-badge nv-badge-amber caption-5">Unit unspecified</span>
+                            {% endif %}
                         </div>
                         {% if record.field_evidence.get("systolic_bp") %}
                         <div class="caption-5 text-secondary fst-italic mt-2 pt-2 border-top">
@@ -121,7 +125,11 @@
                             <span class="heading-5 text-heading font-mono">
                                 {{ record.pulse if record.pulse else "Not Recorded" }}
                             </span>
-                            <span class="caption-5 text-muted">{{ record.measurement_units.get("pulse", "bpm") }}</span>
+                            {% if record.measurement_units.get("pulse") %}
+                            <span class="caption-5 text-muted">{{ record.measurement_units.get("pulse") }}</span>
+                            {% elif record.pulse %}
+                            <span class="nv-badge nv-badge-amber caption-5">Unit unspecified</span>
+                            {% endif %}
                         </div>
                         {% if record.field_evidence.get("pulse") %}
                         <div class="caption-5 text-secondary fst-italic mt-2 pt-2 border-top">
@@ -139,7 +147,11 @@
                             <span class="heading-5 text-heading font-mono">
                                 {{ record.spo2 if record.spo2 else "Not Recorded" }}
                             </span>
-                            <span class="caption-5 text-muted">{{ record.measurement_units.get("spo2", "%") }}</span>
+                            {% if record.measurement_units.get("spo2") %}
+                            <span class="caption-5 text-muted">{{ record.measurement_units.get("spo2") }}</span>
+                            {% elif record.spo2 %}
+                            <span class="nv-badge nv-badge-amber caption-5">Unit unspecified</span>
+                            {% endif %}
                         </div>
                         {% if record.field_evidence.get("spo2") %}
                         <div class="caption-5 text-secondary fst-italic mt-2 pt-2 border-top">
@@ -157,7 +169,11 @@
                             <span class="heading-5 text-heading font-mono">
                                 {{ record.temperature if record.temperature else "Not Recorded" }}
                             </span>
-                            <span class="caption-5 text-muted">{{ record.measurement_units.get("temperature", "°F") }}</span>
+                            {% if record.measurement_units.get("temperature") %}
+                            <span class="caption-5 text-muted">{{ record.measurement_units.get("temperature") }}</span>
+                            {% elif record.temperature %}
+                            <span class="nv-badge nv-badge-amber caption-5">Unit unspecified</span>
+                            {% endif %}
                         </div>
                         {% if record.field_evidence.get("temperature") %}
                         <div class="caption-5 text-secondary fst-italic mt-2 pt-2 border-top">
@@ -175,7 +191,11 @@
                             <span class="heading-5 text-heading font-mono">
                                 {{ record.blood_glucose if record.blood_glucose else "Not Recorded" }}
                             </span>
-                            <span class="caption-5 text-muted">{{ record.measurement_units.get("glucose", "mg/dL") }}</span>
+                            {% if record.measurement_units.get("glucose") %}
+                            <span class="caption-5 text-muted">{{ record.measurement_units.get("glucose") }}</span>
+                            {% elif record.blood_glucose %}
+                            <span class="nv-badge nv-badge-amber caption-5">Unit unspecified</span>
+                            {% endif %}
                             {% if record.glucose_context %}
                             <span class="nv-badge nv-badge-navy ms-2">{{ record.glucose_context }}</span>
                             {% endif %}

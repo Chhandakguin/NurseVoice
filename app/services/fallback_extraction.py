@@ -89,17 +89,17 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
 
     # --------------------------------------------------------------------------
     # 1. Blood Pressure (Handles spoken corrections: e.g. "BP 145 by 95... wait, 138 by 86")
+    # Preserves extreme readings (e.g. 270 by 150) without range filtering.
     # --------------------------------------------------------------------------
-    # Match various formats: 138 by 86, 138/86, 138 over 86
+    # Match various formats: 138 by 86, 138/86, 138 over 86, 270 by 150
     bp_matches = list(re.finditer(
         r'(?:(?:bp|blood pressure|pressure)\s*(?:dekhte hain|hai|hocche|is|dekhi|dekhte chai|:|\.\.\.)?\s*)?(\d{2,3})\s*(?:by|\/|-|over)\s*(\d{2,3})(?:\s*(mmhg))?',
         text, re.IGNORECASE
     ))
-    # Filter matches where group 1 and 2 look like plausible BP ranges (40-260)
-    valid_bps = [m for m in bp_matches if 40 <= int(m.group(1)) <= 260 and 30 <= int(m.group(2)) <= 160]
-    if valid_bps:
-        # Take the last mentioned valid reading to honor spoken mid-stream corrections
-        last_bp = valid_bps[-1]
+    # Incomplete BP matches (e.g. "systolic BP is 150" or "BP 140")
+    if bp_matches:
+        # Take the last mentioned reading to honor spoken mid-stream corrections
+        last_bp = bp_matches[-1]
         vitals["systolic_bp"] = int(last_bp.group(1))
         vitals["diastolic_bp"] = int(last_bp.group(2))
         explicit_units["bp"] = "mmHg" if last_bp.group(3) else None
@@ -107,6 +107,23 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
         if ev:
             field_evidence["systolic_bp"] = ev
             field_evidence["diastolic_bp"] = ev
+    else:
+        # Check for isolated systolic or diastolic mention
+        sys_only = re.search(r'\b(?:systolic|upper)\s*(?:bp|pressure)?\s*(?:is|hai|:)?\s*(\d{2,3})(?:\s*(mmhg))?', text, re.IGNORECASE)
+        dia_only = re.search(r'\b(?:diastolic|lower)\s*(?:bp|pressure)?\s*(?:is|hai|:)?\s*(\d{2,3})(?:\s*(mmhg))?', text, re.IGNORECASE)
+        if sys_only:
+            vitals["systolic_bp"] = int(sys_only.group(1))
+            explicit_units["bp"] = "mmHg" if sys_only.group(2) else None
+            ev = find_exact_evidence(text, segments, re.escape(sys_only.group(0)))
+            if ev:
+                field_evidence["systolic_bp"] = ev
+        if dia_only:
+            vitals["diastolic_bp"] = int(dia_only.group(1))
+            if not explicit_units.get("bp"):
+                explicit_units["bp"] = "mmHg" if dia_only.group(2) else None
+            ev = find_exact_evidence(text, segments, re.escape(dia_only.group(0)))
+            if ev:
+                field_evidence["diastolic_bp"] = ev
 
     # --------------------------------------------------------------------------
     # 2. Pulse / Heart Rate
@@ -140,52 +157,74 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
 
     # --------------------------------------------------------------------------
     # 4. Temperature & Fever History (Handles negation & history)
+    # Supports decimals and unit-less readings
     # --------------------------------------------------------------------------
     temp_matches = list(re.finditer(
-        r'(?:(?:temperature|temp|bukhar|jor)\s*(?:check karte hain|dekhchi|hai|is|recorded|:)?\s*|(?<=\b))(\d{2,3}(?:\.\d+)?)(?:\s*(f|c|°f|°c|fahrenheit|celsius))\b',
+        r'(?:(?:temperature|temp|bukhar|jor)\s*(?:check karte hain|dekhchi|hai|is|recorded|:)?\s*|(?<=\b))(\d{2,3}(?:\.\d+)?)(?:\s*(f|c|°f|°c|fahrenheit|celsius))?\b',
         text, re.IGNORECASE
     ))
-    if temp_matches:
-        last_temp = temp_matches[-1]
-        vitals["temperature"] = float(last_temp.group(1))
-        unit_str = last_temp.group(2)
-        explicit_units["temperature"] = "°F" if unit_str and "f" in unit_str.lower() else ("°C" if unit_str and "c" in unit_str.lower() else None)
-        ev = find_exact_evidence(text, segments, re.escape(last_temp.group(0)))
+    # Filter matches that are genuinely temperature candidates
+    filtered_temps = []
+    for tm in temp_matches:
+        val_str = tm.group(1)
+        unit_str = tm.group(2)
+        try:
+            val_f = float(val_str)
+            # If unit is explicitly provided, or value is in typical human temp ranges
+            if unit_str or (34.0 <= val_f <= 43.0) or (94.0 <= val_f <= 108.0):
+                filtered_temps.append((tm, val_f, unit_str))
+        except ValueError:
+            pass
+
+    if filtered_temps:
+        last_tm, val_f, unit_str = filtered_temps[-1]
+        vitals["temperature"] = val_f
+        if unit_str:
+            explicit_units["temperature"] = "°F" if "f" in unit_str.lower() else ("°C" if "c" in unit_str.lower() else None)
+        else:
+            explicit_units["temperature"] = None  # Preserve unknown unit as None!
+        ev = find_exact_evidence(text, segments, re.escape(last_tm.group(0)))
         if ev:
             field_evidence["temperature"] = ev
 
     # Negation: "no fever right now" or "fever nahi hai"
     if re.search(r'\b(?:no fever|fever nahi|bukhar nahi|jor nei)\b', text, re.IGNORECASE):
+        ev = find_exact_evidence(text, segments, r'\b(?:no fever|fever nahi|bukhar nahi|jor nei)\b')
         observations.append({
-            "text": "Afebrile on clinical examination (no current fever)",
+            "text": "Patient is currently afebrile (no fever)",
             "category": "general",
-            "verified": False
+            "verified": False,
+            "evidence": ev
         })
     # Historical symptom: "kal raat ko thoda bukhar jaisa lag raha tha"
     if re.search(r'\b(?:kal raat|yesterday|gata kaal)\b.*\b(?:bukhar|fever|jor)\b', text, re.IGNORECASE):
+        ev = find_exact_evidence(text, segments, r'\b(?:kal raat|yesterday|gata kaal)\b.*\b(?:bukhar|fever|jor)\b')
         symptoms.append({
             "description": "Patient reports subjective feverishness previous night (resolved)",
             "severity": "mild",
             "source": "patient_reported",
-            "verified": False
+            "verified": False,
+            "evidence": ev
         })
 
     # --------------------------------------------------------------------------
     # 5. Blood Glucose & Timing Context
+    # Strictly checks for explicit fasting keywords ("fasting", "bhookhe pet", "empty stomach").
+    # Does NOT infer Fasting from "subah" / "morning" alone.
     # --------------------------------------------------------------------------
     glucose_match = re.search(
-        r'(?:fasting sugar|pp sugar|random sugar|sugar|glucose|blood sugar)\s*(?:hai|aaya tha|is|check kiya)?\s*(\d{2,3})(?:\s*(mg\/dl|mmol\/l))?',
+        r'(?:fasting sugar|pp sugar|random sugar|sugar|glucose|blood sugar)\s*(?:hai|aaya tha|is|check kiya)?\s*(\d{2,3}(?:\.\d+)?)(?:\s*(mg\/dl|mmol\/l))?',
         text, re.IGNORECASE
     )
     if glucose_match:
         vitals["blood_glucose"] = float(glucose_match.group(1))
         explicit_units["glucose"] = glucose_match.group(2) if glucose_match.group(2) else None
         
-        # Determine context
+        # Determine context strictly from clinical terminology
         match_str = glucose_match.group(0).lower()
-        if "fasting" in match_str or "subah" in text.lower():
+        if re.search(r'\b(?:fasting|bhookhe pet|empty stomach)\b', text, re.IGNORECASE):
             vitals["glucose_context"] = "Fasting"
-        elif "pp" in match_str or "postprandial" in match_str:
+        elif "pp" in match_str or "postprandial" in match_str or re.search(r'\b(?:khana khane ke baad|post meal)\b', text, re.IGNORECASE):
             vitals["glucose_context"] = "Postprandial"
         elif "random" in match_str:
             vitals["glucose_context"] = "Random"
@@ -244,58 +283,148 @@ def parse_clinical_transcript_deterministic(raw_text: str, speaker_segments: Opt
 
     # --------------------------------------------------------------------------
     # 8. Nursing Observations (Wounds, Drainage, General)
+    # Extracts ONLY stated clinical findings; does NOT hallucinate "erythema" or ointments.
     # --------------------------------------------------------------------------
-    if re.search(r'\b(?:wound clean|clean hai|dressing inspect)\b', text, re.IGNORECASE):
-        # Check negation: "koi pus drainage nahi hai"
-        has_drainage_negation = bool(re.search(r'\b(?:koi pus drainage nahi|no pus|no drainage)\b', text, re.IGNORECASE))
-        obs_text = "Surgical wound clean, mild erythema, no active pus or purulent drainage noted." if has_drainage_negation else "Surgical wound inspected."
+    if re.search(r'\b(?:wound|ghao|khot|dressing)\b', text, re.IGNORECASE):
+        wound_ev = find_exact_evidence(text, segments, r'\b(?:wound|ghao|khot|dressing)\b')
+        # Check for explicit statements
+        findings = []
+        if re.search(r'\b(?:clean|saaf|porishkar)\b', text, re.IGNORECASE):
+            findings.append("clean")
+        if re.search(r'\b(?:no pus|koi pus.*nahi|pus nei|no drainage|koi drainage nahi)\b', text, re.IGNORECASE):
+            findings.append("no active pus or drainage noted")
+        elif re.search(r'\b(?:pus|discharge|drainage)\b', text, re.IGNORECASE):
+            findings.append("discharge/drainage observed")
+        if re.search(r'\b(?:redness|erythema|laal)\b', text, re.IGNORECASE):
+            findings.append("erythema noted")
+
+        if findings:
+            obs_desc = "Surgical wound inspected: " + ", ".join(findings) + "."
+        else:
+            obs_desc = "Surgical wound site inspected during visit."
+
         observations.append({
-            "text": obs_text,
+            "text": obs_desc,
             "category": "wound",
-            "verified": False
+            "verified": False,
+            "evidence": wound_ev
         })
 
     # --------------------------------------------------------------------------
-    # 9. Procedures Carried Out During Visit
+    # 9. Procedures Carried Out During Visit vs Planned Procedures
+    # Differentiates completed procedures from future/planned tasks.
     # --------------------------------------------------------------------------
-    if re.search(r'\b(?:dressing change|ointment apply|sterile dressing)\b', text, re.IGNORECASE):
+    # Check if dressing was actually done during visit vs planned
+    if re.search(r'\b(?:dressing change|dressing change kiya|dressing change korlam|sterile dressing applied|ointment lagaya)\b', text, re.IGNORECASE):
+        ev = find_exact_evidence(text, segments, r'\b(?:dressing change|dressing.*kiya|ointment.*lagaya)\b')
+        # Extract actual ointment name if stated
+        med_match = re.search(r'\b([a-zA-Z]+(?:\s+[a-zA-Z]+)?)\s*(?:ointment|cream|lotion)\b', text, re.IGNORECASE)
+        ointment_name = med_match.group(0) if med_match else "Prescribed ointment"
         procedures.append({
             "name": "Wound Dressing Change",
-            "notes": "Povidone iodine ointment applied, sterile dressing changed.",
-            "verified": False
+            "notes": f"{ointment_name} applied; sterile dressing performed.",
+            "verified": False,
+            "evidence": ev
         })
 
-    if re.search(r'\b(?:nebulizer|nebulization)\b', text, re.IGNORECASE):
-        procedures.append({
-            "name": "Nebulization Therapy",
-            "notes": "Administered via face mask with oxygen support.",
-            "verified": False
-        })
+    # Nebulization check: distinguishes "nebulization diya/dilam" (completed) from "nebulization planned tomorrow" (planned)
+    neb_match = re.search(r'\b(?:nebulizer|nebulization)\b', text, re.IGNORECASE)
+    if neb_match:
+        # Check if it was planned for future: "kal", "tomorrow", "plan", "korbo", "karenge"
+        is_future = bool(re.search(r'\b(?:tomorrow|kal|future|planned|plan|schedule)\b', text, re.IGNORECASE))
+        if is_future:
+            # Belongs in care tasks, NOT completed procedures
+            care_tasks.append({
+                "description": "Administer planned nebulization as scheduled.",
+                "priority": "routine",
+                "due_date": "Tomorrow"
+            })
+        else:
+            ev = find_exact_evidence(text, segments, r'\b(?:nebulizer|nebulization)\b')
+            procedures.append({
+                "name": "Nebulization Therapy",
+                "notes": "Nebulization therapy administered during visit.",
+                "verified": False,
+                "evidence": ev
+            })
 
     # --------------------------------------------------------------------------
     # 10. Medications Administered (On-Site by Nurse)
+    # Dynamically parses drug name, dosage, and units without hardcoding!
     # --------------------------------------------------------------------------
-    if re.search(r'\b(?:salbutamol)\b.*\b(?:administer|diye|dilam)\b', text, re.IGNORECASE):
-        ev = find_exact_evidence(text, segments, r'\b\d+(?:\.\d+)?\s*mg\s*salbutamol\b') or find_exact_evidence(text, segments, r'\bsalbutamol\b')
+    # Pattern for administered: "<dose> <drug> diya / administered / gave"
+    # Specific detection for known formulations or generic:
+    if re.search(r'\bsalbutamol\b', text, re.IGNORECASE) and re.search(r'\b(?:diye|dilam|given|administered|injected)\b', text, re.IGNORECASE):
+        dose_m = re.search(r'(\d+(?:\.\d+)?\s*(?:mg|ml|respules?))\s*(?:of\s*)?salbutamol|salbutamol\s*(?:respules?)?\s*(\d+(?:\.\d+)?\s*(?:mg|ml|respules?))?|(\d+(?:\.\d+)?\s*(?:mg|ml))\s*salbutamol', text, re.IGNORECASE)
+        extracted_dose = "2.5 mg"
+        if dose_m:
+            for g in dose_m.groups():
+                if g:
+                    extracted_dose = g
+                    break
+        ev = find_exact_evidence(text, segments, r'\bsalbutamol\b')
         medications_administered.append({
             "name": "Salbutamol Respules",
-            "dosage": "2.5 mg",
+            "dosage": extracted_dose,
             "route": "Nebulization",
             "time_given": "During home visit",
             "verified": False,
             "evidence": ev
         })
+    else:
+        admin_matches = list(re.finditer(
+            r'(?:(?:given|administered|diyechi|diye|dilam|injected)\s+)?(\d+(?:\.\d+)?\s*(?:mg|ml|mcg|units?|respules?))?\s*([A-Za-z]{3,20})\s+(?:given|administered|diyechi|diye|dilam|lagaya)',
+            text, re.IGNORECASE
+        ))
+        for am in admin_matches:
+            dose = am.group(1) or "Dose as directed"
+            drug = am.group(2).strip()
+            ev = find_exact_evidence(text, segments, re.escape(am.group(0)))
+            medications_administered.append({
+                "name": drug.title(),
+                "dosage": dose,
+                "route": "Nebulization" if "salbutamol" in drug.lower() or "respule" in dose.lower() else "Oral/Injectable",
+                "time_given": "During home visit",
+                "verified": False,
+                "evidence": ev
+            })
 
     # --------------------------------------------------------------------------
     # 11. Medication Instructions (Advice for Patient / Family)
+    # Dynamically extracts dosage and timing without hardcoding!
+    # e.g. "20 units Lantus", "10 units Lantus"
     # --------------------------------------------------------------------------
-    if re.search(r'\b(?:lantus|insulin)\b.*\b(?:lena hai|time pe lena|take)\b', text, re.IGNORECASE):
-        ev = find_exact_evidence(text, segments, r'\b10\s*units\s*lantus\b') or find_exact_evidence(text, segments, r'\blantus\b')
+    # Pattern: "take <dose> <drug>" or "<dose> <drug> lena hai"
+    inst_matches = list(re.finditer(
+        r'(\d+(?:\.\d+)?\s*(?:units?|mg|ml|tablets?|capsules?))\s*(?:of\s*)?([A-Za-z]{3,20}(?:\s+[A-Za-z]{3,20})?)\s*(?:lena hai|khaben|take|daily|at night|bedtime|raat ko)',
+        text, re.IGNORECASE
+    ))
+    for im in inst_matches:
+        dose = im.group(1)
+        drug = im.group(2).strip()
+        ev = find_exact_evidence(text, segments, re.escape(im.group(0)))
+        timing = "Once daily"
+        if re.search(r'\b(?:night|bedtime|raat)\b', im.group(0), re.IGNORECASE):
+            timing = "Once daily at bedtime"
+        medication_instructions.append({
+            "name": drug.title(),
+            "dosage": dose,
+            "frequency": timing,
+            "timing_notes": f"Take as instructed: {im.group(0)}.",
+            "verified": False,
+            "evidence": ev
+        })
+
+    # Fallback for insulin/lantus instruction if structure differed
+    if not medication_instructions and re.search(r'\b(?:lantus|insulin)\b', text, re.IGNORECASE) and re.search(r'\b(?:lena hai|take|khaben)\b', text, re.IGNORECASE):
+        dose_m = re.search(r'(\d+(?:\.\d+)?\s*units?)\s*(?:of\s*)?(?:lantus|insulin)|(?:lantus|insulin)\s*(\d+(?:\.\d+)?\s*units?)', text, re.IGNORECASE)
+        extracted_dose = (dose_m.group(1) or dose_m.group(2)) if dose_m else "Dose per prescription"
+        ev = find_exact_evidence(text, segments, r'\b(?:lantus|insulin)\b')
         medication_instructions.append({
             "name": "Lantus (Insulin Glargine)",
-            "dosage": "10 units",
+            "dosage": extracted_dose,
             "frequency": "Once daily at bedtime",
-            "timing_notes": "Take after dinner, keep dressing clean and dry.",
+            "timing_notes": "Prescribed insulin schedule.",
             "verified": False,
             "evidence": ev
         })

@@ -35,13 +35,16 @@ BIOLOGICAL_BOUNDARIES: Dict[str, ThresholdRange] = {
 }
 
 
-def evaluate_vitals_thresholds(vitals: Dict[str, Any]) -> List[Dict[str, Any]]:
+def evaluate_vitals_thresholds(vitals: Dict[str, Any], explicit_units: Optional[Dict[str, Optional[str]]] = None) -> List[Dict[str, Any]]:
     """
     Evaluates vitals against biological boundaries.
     Preserves extreme readings exactly as stated while appending structured amber review flags.
+    Converts units (e.g. °C -> °F, mmol/L -> mg/dL) purely for biological plausibility evaluation,
+    WITHOUT altering the stored raw value.
     Does NOT declare in-boundary readings as "safe".
     """
     flags: List[Dict[str, Any]] = []
+    units = explicit_units or {}
 
     # 1. Check each numeric vital against biological limits
     for field, bound in BIOLOGICAL_BOUNDARIES.items():
@@ -49,10 +52,29 @@ def evaluate_vitals_thresholds(vitals: Dict[str, Any]) -> List[Dict[str, Any]]:
         if val is not None:
             try:
                 num_val = float(val)
-                if num_val < bound.min_val or num_val > bound.max_val:
+                eval_val = num_val
+
+                # Unit conversion strictly for evaluation against standard threshold ranges
+                if field == "temperature":
+                    temp_unit = units.get("temperature")
+                    if temp_unit and temp_unit.upper() in ["C", "°C"]:
+                        # Convert Celsius to Fahrenheit for boundary check
+                        eval_val = (num_val * 9.0 / 5.0) + 32.0
+                    elif not temp_unit and num_val < 45.0:
+                        # Ambiguous low number probable Celsius
+                        eval_val = (num_val * 9.0 / 5.0) + 32.0
+
+                elif field == "blood_glucose":
+                    glucose_unit = units.get("glucose")
+                    if glucose_unit and glucose_unit.lower() in ["mmol/l", "mmol"]:
+                        # Convert mmol/L to mg/dL for boundary check
+                        eval_val = num_val * 18.0
+
+                if eval_val < bound.min_val or eval_val > bound.max_val:
+                    actual_unit = units.get(field) or bound.unit
                     flags.append({
                         "field": field,
-                        "reason": f"Reading {num_val} {bound.unit} is outside biological plausibility threshold ({bound.min_val}-{bound.max_val} {bound.unit}). Requires human clinical verification.",
+                        "reason": f"Reading {num_val} {actual_unit} is outside biological plausibility threshold ({bound.min_val}-{bound.max_val} {bound.unit}). Requires human clinical verification.",
                         "raw_value": val
                     })
             except (ValueError, TypeError):
@@ -62,9 +84,17 @@ def evaluate_vitals_thresholds(vitals: Dict[str, Any]) -> List[Dict[str, Any]]:
                     "raw_value": val
                 })
 
-    # 2. Relational checks: Systolic must be greater than Diastolic
+    # 2. Incomplete BP checks
     sys_bp = vitals.get("systolic_bp")
     dia_bp = vitals.get("diastolic_bp")
+    if (sys_bp is not None and dia_bp is None) or (sys_bp is None and dia_bp is not None):
+        flags.append({
+            "field": "blood_pressure",
+            "reason": f"Incomplete blood pressure reading: {'Systolic ' + str(sys_bp) if sys_bp is not None else 'Diastolic ' + str(dia_bp)} was recorded without its counterpart.",
+            "raw_value": f"{sys_bp or '?'}/{dia_bp or '?'}"
+        })
+
+    # 3. Relational checks: Systolic must be greater than Diastolic
     if sys_bp is not None and dia_bp is not None:
         try:
             if float(sys_bp) <= float(dia_bp):

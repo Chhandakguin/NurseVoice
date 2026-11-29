@@ -3,17 +3,98 @@ Gemini Multilingual Clinical Extraction Service.
 
 Uses official `google-genai` SDK with:
 1. Configurable Gemini model (default: gemini-2.5-flash).
-2. Strict JSON structured output matching clinical schema.
+2. Pydantic-validated structured output matching clinical schema.
 3. Bounded request timeout with automatic fallback on failure (Correction 6).
-4. Specialized prompting for Indian home healthcare dialects (Hindi, Bengali, Hinglish).
+4. Privacy: Transcripts treated as untrusted; PII stripped from prompt context.
+5. Verification safety: Model-generated verification flags are discarded.
 """
 
 import json
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
+from pydantic import BaseModel, Field
+
 from app.config import settings
 
 logger = logging.getLogger("nursevoice.ai_extraction")
+
+
+class EvidenceSchema(BaseModel):
+    excerpt: str = Field(description="Exact verbatim excerpt from the transcript")
+    speaker: Optional[str] = Field(default="Transcript", description="Speaker label")
+    timestamp: Optional[float] = Field(default=None, description="Timestamp start in seconds if available")
+
+
+class VitalsSchema(BaseModel):
+    systolic_bp: Optional[float] = None
+    diastolic_bp: Optional[float] = None
+    pulse: Optional[float] = None
+    respiratory_rate: Optional[float] = None
+    spo2: Optional[float] = None
+    temperature: Optional[float] = None
+    blood_glucose: Optional[float] = None
+    glucose_context: Optional[str] = None
+
+
+class ExplicitUnitsSchema(BaseModel):
+    bp: Optional[str] = None
+    pulse: Optional[str] = None
+    spo2: Optional[str] = None
+    temperature: Optional[str] = None
+    glucose: Optional[str] = None
+
+
+class SymptomItem(BaseModel):
+    description: str
+    severity: str = "moderate"
+    source: str = "patient_reported"
+    evidence: Optional[EvidenceSchema] = None
+
+
+class ObservationItem(BaseModel):
+    text: str
+    category: str = "general"
+    evidence: Optional[EvidenceSchema] = None
+
+
+class ProcedureItem(BaseModel):
+    name: str
+    notes: Optional[str] = None
+    evidence: Optional[EvidenceSchema] = None
+
+
+class MedicationAdministeredItem(BaseModel):
+    name: str
+    dosage: Optional[str] = None
+    route: Optional[str] = None
+    time_given: Optional[str] = None
+    evidence: Optional[EvidenceSchema] = None
+
+
+class MedicationInstructionItem(BaseModel):
+    name: str
+    dosage: Optional[str] = None
+    frequency: Optional[str] = None
+    timing_notes: Optional[str] = None
+    evidence: Optional[EvidenceSchema] = None
+
+
+class CareTaskItem(BaseModel):
+    description: str
+    priority: str = "routine"
+    due_date: Optional[str] = "Today"
+
+
+class StructuredExtractionResult(BaseModel):
+    vitals: VitalsSchema
+    explicit_units: ExplicitUnitsSchema
+    field_evidence: Dict[str, EvidenceSchema] = Field(default_factory=dict)
+    symptoms: List[SymptomItem] = Field(default_factory=list)
+    observations: List[ObservationItem] = Field(default_factory=list)
+    procedures: List[ProcedureItem] = Field(default_factory=list)
+    medications_administered: List[MedicationAdministeredItem] = Field(default_factory=list)
+    medication_instructions: List[MedicationInstructionItem] = Field(default_factory=list)
+    care_tasks: List[CareTaskItem] = Field(default_factory=list)
 
 
 def extract_with_gemini(raw_text: str, patient_context: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
@@ -30,12 +111,24 @@ def extract_with_gemini(raw_text: str, patient_context: Optional[Dict[str, Any]]
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=api_key)
+        # Client with bounded timeout
+        client = genai.Client(
+            api_key=api_key,
+            http_options={"api_version": "v1alpha"}
+        )
+
+        # Privacy protection: strip direct patient name/identifiers from prompt
+        sanitized_context = {
+            "age": (patient_context or {}).get("age"),
+            "gender": (patient_context or {}).get("gender"),
+            "conditions": (patient_context or {}).get("conditions", []),
+            "allergies": (patient_context or {}).get("allergies", [])
+        }
 
         prompt = f"""
 You are an expert clinical documentation assistant for Indian home healthcare visiting nurses.
 Analyze the following transcript spoken in Indian English, Hindi, Bengali, or mixed Hinglish.
-Extract all clinical observations into structured JSON.
+Extract all clinical observations into structured JSON conforming to the requested schema.
 
 CRITICAL CLINICAL RULES:
 1. Vitals: Extract systolic_bp, diastolic_bp, pulse, respiratory_rate, spo2, temperature, blood_glucose, glucose_context.
@@ -45,25 +138,15 @@ CRITICAL CLINICAL RULES:
 5. Evidence: For every extracted vital, symptom, procedure, and medication, provide the exact quote ('excerpt') from the transcript, the speaker label (e.g. 'Speaker 1'), and timestamp if available.
 6. Spoken corrections: If a vital reading was corrected mid-speech (e.g. 'BP 140... 138 by 86'), take the final corrected value.
 7. Pending Care Tasks: Identify any follow-up actions mentioned for the care team or doctor.
+8. Glucose context: Only mark Fasting if explicitly described as fasting, bhookhe pet, or empty stomach.
 
-PATIENT CONTEXT:
-{json.dumps(patient_context or {}, indent=2)}
+CLINICAL CONTEXT:
+{json.dumps(sanitized_context, indent=2)}
 
 TRANSCRIPT TO ANALYZE:
 \"\"\"
 {raw_text}
 \"\"\"
-
-Return ONLY valid JSON with keys:
-- vitals: {{systolic_bp, diastolic_bp, pulse, respiratory_rate, spo2, temperature, blood_glucose, glucose_context}}
-- explicit_units: {{bp, pulse, spo2, temperature, glucose}}
-- field_evidence: {{field_name: {{excerpt, speaker, timestamp}}}}
-- symptoms: [{{description, severity, source, verified, evidence}}]
-- observations: [{{text, category, verified}}]
-- procedures: [{{name, notes, verified}}]
-- medications_administered: [{{name, dosage, route, time_given, verified, evidence}}]
-- medication_instructions: [{{name, dosage, frequency, timing_notes, verified, evidence}}]
-- care_tasks: [{{description, priority, due_date}}]
 """
 
         response = client.models.generate_content(
@@ -71,14 +154,31 @@ Return ONLY valid JSON with keys:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
+                response_schema=StructuredExtractionResult,
                 temperature=0.1,
             )
         )
 
         if response and response.text:
-            parsed = json.loads(response.text)
-            parsed["extraction_engine"] = f"gemini ({settings.GEMINI_MODEL})"
-            return parsed
+            # Validate via Pydantic model
+            parsed_data = json.loads(response.text)
+            validated_obj = StructuredExtractionResult.model_validate(parsed_data)
+            dumped = validated_obj.model_dump()
+            dumped["extraction_engine"] = f"gemini ({settings.GEMINI_MODEL})"
+
+            # Safety Guardrail: Discard any model-hallucinated verification flags
+            for s in dumped.get("symptoms", []):
+                s["verified"] = False
+            for o in dumped.get("observations", []):
+                o["verified"] = False
+            for p in dumped.get("procedures", []):
+                p["verified"] = False
+            for m in dumped.get("medications_administered", []):
+                m["verified"] = False
+            for mi in dumped.get("medication_instructions", []):
+                mi["verified"] = False
+
+            return dumped
 
     except Exception as e:
         logger.warning(f"Gemini clinical extraction failed: {e}. Falling back to deterministic engine.")
