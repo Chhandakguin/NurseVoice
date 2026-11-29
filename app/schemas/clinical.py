@@ -9,12 +9,13 @@ class VitalSignUnits(BaseModel):
     spo2: Optional[str] = None
     temperature: Optional[str] = None
     glucose: Optional[str] = None
+    respiratory_rate: Optional[str] = None
 
 
 class SymptomItem(BaseModel):
     description: str
-    severity: Optional[str] = "moderate"
-    source: Optional[str] = "patient_reported"  # "patient_reported" or "nurse_observed"
+    severity: Optional[str] = None
+    source: Optional[str] = None
     verified: bool = False
 
 
@@ -33,7 +34,7 @@ class ProcedureItem(BaseModel):
 class MedicationAdministeredItem(BaseModel):
     name: str
     dosage: Optional[str] = None
-    route: Optional[str] = "Oral"  # "Oral", "Nebulization", "Subcutaneous", "IV", "Topical"
+    route: Optional[str] = None
     time_given: Optional[str] = None
     verified: bool = False
 
@@ -59,7 +60,7 @@ class ClinicalRecordBase(BaseModel):
     respiratory_rate: Optional[int] = Field(None, ge=4, le=80)
     spo2: Optional[float] = Field(None, ge=20.0, le=100.0)
     temperature: Optional[float] = Field(None, ge=30.0, le=120.0)
-    blood_glucose: Optional[float] = Field(None, ge=20.0, le=1000.0)
+    blood_glucose: Optional[float] = Field(None, ge=1.0, le=1000.0)
     glucose_context: Optional[str] = Field(None, description="Fasting, Postprandial, or Random")
 
     measurement_units: VitalSignUnits = Field(default_factory=VitalSignUnits)

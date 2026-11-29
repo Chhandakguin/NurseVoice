@@ -35,13 +35,18 @@ BIOLOGICAL_BOUNDARIES: Dict[str, ThresholdRange] = {
 }
 
 
-def evaluate_vitals_thresholds(vitals: Dict[str, Any], explicit_units: Optional[Dict[str, Optional[str]]] = None) -> List[Dict[str, Any]]:
+def evaluate_vitals_thresholds(
+    vitals: Dict[str, Any],
+    explicit_units: Optional[Dict[str, Optional[str]]] = None,
+    raw_transcript: Optional[str] = None
+) -> List[Dict[str, Any]]:
     """
     Evaluates vitals against biological boundaries.
     Preserves extreme readings exactly as stated while appending structured amber review flags.
     Converts units (e.g. °C -> °F, mmol/L -> mg/dL) purely for biological plausibility evaluation,
     WITHOUT altering the stored raw value.
     Does NOT declare in-boundary readings as "safe".
+    Flags conflicting readings if multiple readings occur without explicit spoken correction.
     """
     flags: List[Dict[str, Any]] = []
     units = explicit_units or {}
@@ -106,12 +111,27 @@ def evaluate_vitals_thresholds(vitals: Dict[str, Any], explicit_units: Optional[
         except (ValueError, TypeError):
             pass
 
+    # 4. Conflicting BP checks: Multiple distinct readings in transcript without spoken correction
+    if raw_transcript:
+        import re
+        bp_all = list(re.finditer(r'\b(\d{2,3})\s*(?:\/|by|bata)\s*(\d{2,3})\b', raw_transcript, re.IGNORECASE))
+        if len(bp_all) >= 2:
+            pairs = list(dict.fromkeys((int(m.group(1)), int(m.group(2))) for m in bp_all))
+            has_correction = bool(re.search(r'\b(?:wait|sorry|correction|change|corrected|bhul|likhun|naki)\b', raw_transcript, re.IGNORECASE))
+            if len(pairs) >= 2 and not has_correction:
+                pairs_str = ", ".join(f"{p[0]}/{p[1]}" for p in pairs)
+                flags.append({
+                    "field": "blood_pressure",
+                    "reason": f"Multiple conflicting blood pressure readings detected in transcript ({pairs_str}) without explicit spoken correction.",
+                    "raw_value": pairs_str
+                })
+
     return flags
 
 
 def evaluate_unit_ambiguities(vitals: Dict[str, Any], explicit_units: Dict[str, Optional[str]]) -> List[Dict[str, Any]]:
     """
-    Flags ambiguous or missing measurement units (Correction 2).
+    Flags ambiguous, missing, or unsupported measurement units (Correction 2).
     Never silently assumes or infers an ambiguous unit.
     """
     flags: List[Dict[str, Any]] = []
@@ -133,9 +153,23 @@ def evaluate_unit_ambiguities(vitals: Dict[str, Any], explicit_units: Dict[str, 
                 "raw_value": f"{temp} {unit}"
             })
 
-    # Blood glucose timing context check
+    # Blood glucose unit check & timing context check
     glucose = vitals.get("blood_glucose")
     if glucose is not None:
+        g_unit = explicit_units.get("glucose")
+        if not g_unit:
+            flags.append({
+                "field": "glucose_unit",
+                "reason": "Blood glucose reading recorded without explicit unit. Must be confirmed as mg/dL or mmol/L.",
+                "raw_value": glucose
+            })
+        elif g_unit.lower() not in ["mg/dl", "mmol/l"]:
+            flags.append({
+                "field": "glucose_unit",
+                "reason": f"Blood glucose reading recorded with unsupported unit '{g_unit}'. Must be confirmed as mg/dL or mmol/L.",
+                "raw_value": f"{glucose} {g_unit}"
+            })
+
         context = vitals.get("glucose_context")
         if not context or context.lower() in ["unspecified", "unknown", "none", ""]:
             flags.append({

@@ -140,7 +140,7 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
 
     # 3. Clinical Safety Rules: Flag thresholds, ambiguities, and missing fields
     flags: List[Dict[str, Any]] = []
-    flags.extend(evaluate_vitals_thresholds(vitals, explicit_units))
+    flags.extend(evaluate_vitals_thresholds(vitals, explicit_units, raw_transcript=raw_text))
     flags.extend(evaluate_unit_ambiguities(vitals, explicit_units))
     
     patient_conditions = visit.patient.conditions if visit.patient else []
@@ -161,7 +161,9 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
         "pulse": explicit_units.get("pulse"),
         "spo2": explicit_units.get("spo2"),
         "temperature": explicit_units.get("temperature"),
-        "glucose": explicit_units.get("glucose")
+        "glucose": explicit_units.get("blood_glucose") or explicit_units.get("glucose"),
+        "blood_glucose": explicit_units.get("blood_glucose") or explicit_units.get("glucose"),
+        "respiratory_rate": explicit_units.get("respiratory_rate")
     }
 
     # 6. Create or Update ClinicalRecord with Revision Management
@@ -231,9 +233,9 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
     for task_item in care_tasks_data:
         task = CareTask(
             visit_id=visit_id,
-            description=task_item.get("description", "Care follow-up"),
-            priority=task_item.get("priority", "routine"),
-            due_date=task_item.get("due_date", "Today"),
+            description=task_item.get("description") or "Care follow-up",
+            priority=task_item.get("priority") or "routine",
+            due_date=task_item.get("due_date") or "Today",
             is_completed=False
         )
         db.add(task)
