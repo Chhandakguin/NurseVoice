@@ -9,73 +9,51 @@
       "language": "hi-IN / en-IN (Hinglish)",
       "source": "wispr_notetaker",
       "duration_seconds": 312,
-      "raw_text": "Nurse: Namaste Ramesh ji, kaise hain aap aaj? Patient: Namaste sister. Thoda dard hai right foot mein. Nurse: Theek hai, pehle vitals check kar lete hain. Blood pressure dekh rahi hoon... BP hai 138 by 86 mmHg. Pulse 82 bpm hai, normal rhythm. Oxygen saturation 97% hai room air pe. Patient: Kal raat ko thoda bukhar jaisa lag raha tha. Nurse: Temperature check karte hain... 98.4 F, no fever right now. Aaj subah sugar check kiya tha? Patient: Haan sister, fasting sugar 154 mg/dL aaya tha. Nurse: Achha, abhi right foot ka dressing inspect karte hain. Wound clean hai, mild erythema hai lekin koi pus drainage nahi hai. Clean karke povidone iodine ointment lagaya aur fresh sterile gauze bandha. Please evening mein dressing dry rakhiyega aur 10 units Lantus insulin time pe lijiye. Main doctor saab ko notify kar doongi.",
+      "raw_text": "Speaker 1: Namaste Ramesh ji, kaise hain aap aaj? Speaker 2: Namaste sister. Thoda dard hai right foot mein. Speaker 1: Theek hai, pehle vitals check kar lete hain. Blood pressure dekh rahi hoon... BP hai 138 by 86 mmHg. Pulse 82 bpm hai, normal rhythm. Oxygen saturation 97% hai room air pe. Speaker 2: Kal raat ko thoda bukhar jaisa lag raha tha. Speaker 1: Temperature check karte hain... 98.4 F, no fever right now. Aaj subah sugar check kiya tha? Speaker 2: Haan sister, fasting sugar 154 mg/dL aaya tha. Speaker 1: Achha, abhi right foot ka dressing inspect karte hain. Wound clean hai, mild erythema hai lekin koi pus drainage nahi hai. Povidone iodine ointment apply kar diya hai aur sterile dressing change complete ho gaya hai. Instructions dhyan se suniye: evening mein dressing bilkul dry rakhna hai, aur raat ke khane ke baad 10 units Lantus insulin time pe lena hai. Main doctor saab ko routine update bhej rahi hoon.",
       "speaker_segments": [
         {
           "speaker_raw": "Speaker 1",
-          "inferred_role": "Nurse",
           "timestamp_start": "00:00:02",
           "timestamp_end": "00:00:08",
           "text": "Namaste Ramesh ji, kaise hain aap aaj?"
         },
         {
           "speaker_raw": "Speaker 2",
-          "inferred_role": "Patient",
           "timestamp_start": "00:00:09",
           "timestamp_end": "00:00:15",
           "text": "Namaste sister. Thoda dard hai right foot mein."
         },
         {
           "speaker_raw": "Speaker 1",
-          "inferred_role": "Nurse",
           "timestamp_start": "00:00:16",
           "timestamp_end": "00:00:32",
           "text": "Theek hai, pehle vitals check kar lete hain. Blood pressure dekh rahi hoon... BP hai 138 by 86 mmHg. Pulse 82 bpm hai, normal rhythm. Oxygen saturation 97% hai room air pe."
         },
         {
           "speaker_raw": "Speaker 2",
-          "inferred_role": "Patient",
           "timestamp_start": "00:00:33",
           "timestamp_end": "00:00:41",
           "text": "Kal raat ko thoda bukhar jaisa lag raha tha."
         },
         {
           "speaker_raw": "Speaker 1",
-          "inferred_role": "Nurse",
           "timestamp_start": "00:00:42",
           "timestamp_end": "00:00:58",
           "text": "Temperature check karte hain... 98.4 F, no fever right now. Aaj subah sugar check kiya tha?"
         },
         {
           "speaker_raw": "Speaker 2",
-          "inferred_role": "Patient",
           "timestamp_start": "00:00:59",
           "timestamp_end": "00:01:05",
           "text": "Haan sister, fasting sugar 154 mg/dL aaya tha."
         },
         {
           "speaker_raw": "Speaker 1",
-          "inferred_role": "Nurse",
           "timestamp_start": "00:01:06",
           "timestamp_end": "00:01:34",
-          "text": "Achha, abhi right foot ka dressing inspect karte hain. Wound clean hai, mild erythema hai lekin koi pus drainage nahi hai. Clean karke povidone iodine ointment lagaya aur fresh sterile gauze bandha. Please evening mein dressing dry rakhiyega aur 10 units Lantus insulin time pe lijiye. Main doctor saab ko notify kar doongi."
+          "text": "Achha, abhi right foot ka dressing inspect karte hain. Wound clean hai, mild erythema hai lekin koi pus drainage nahi hai. Povidone iodine ointment apply kar diya hai aur sterile dressing change complete ho gaya hai. Instructions dhyan se suniye: evening mein dressing bilkul dry rakhna hai, aur raat ke khane ke baad 10 units Lantus insulin time pe lena hai. Main doctor saab ko routine update bhej rahi hoon."
         }
-      ],
-      "clinical_annotations": {
-        "vitals": {
-          "systolic_bp": 138,
-          "diastolic_bp": 86,
-          "pulse": 82,
-          "spo2": 97.0,
-          "temperature": 98.4,
-          "blood_glucose": 154.0,
-          "glucose_context": "Fasting"
-        },
-        "symptoms": ["Right foot pain", "Reported feeling feverish previous night"],
-        "procedures": ["Right foot ulcer dressing change with Povidone Iodine"],
-        "medications": ["Lantus insulin 10 units"],
-        "care_tasks": ["Keep dressing dry in evening", "Take Lantus insulin on time", "Notify attending physician"]
-      }
+      ]
     },
     {
       "id": "DEMO-TX-002",
@@ -86,58 +64,39 @@
       "language": "bn-IN / en-IN (Bengali-English)",
       "source": "wispr_notetaker",
       "duration_seconds": 245,
-      "raw_text": "Nurse: Shubhoshokal Maya didi. Kemon aachen? Shwash nite kono koshto hocche ki? Patient: Shubhoshokal. Haan sister, shokal theke ektu buke chaap lagche ar shwash nite koshto hocche. Nurse: Thik aache, shobar aage pulse oximeter lagacchi. SpO2 hocche 91% on room air, eta ektu kom. Ami pulse dekhchi... pulse rate 104 bpm. Blood pressure ta mepe nei... BP hocche 165 by 98 mmHg. Patient: Amar mathao ektu ghurche. Nurse: Didi, BP beshi aache ar oxygen kom. Ami apnar 2.5mg Salbutamol nebulization shuru korchi right now. Nebulizer mask lagate sahajyo korlam. Doctor Sengupta ke phone kore inform korchi emergency review jonno. Please bose thakun, shantoh thakun.",
+      "raw_text": "Speaker 1: Shubhoshokal Maya didi. Kemon aachen? Shwash nite kono koshto hocche ki? Speaker 2: Shubhoshokal. Haan sister, shokal theke ektu buke chaap lagche ar shwash nite koshto hocche. Speaker 1: Thik aache, shobar aage pulse oximeter lagacchi. SpO2 hocche 91% on room air, eta ektu kom. Ami pulse dekhchi... pulse rate 104 bpm. Blood pressure ta mepe nei... BP hocche 165 by 98 mmHg. Speaker 2: Amar mathao ektu ghurche. Speaker 1: Didi, BP beshi aache ar oxygen kom. Ami ekhoni 2.5mg Salbutamol respules nebulizer diye administer korchi. Mask ta poriye dilam, deep breath nin. Medication administration done. Doctor Sengupta ke phone kore inform korchi emergency review jonno. Please shantoh hoye bose thakun.",
       "speaker_segments": [
         {
           "speaker_raw": "Speaker 1",
-          "inferred_role": "Nurse",
           "timestamp_start": "00:00:01",
           "timestamp_end": "00:00:08",
           "text": "Shubhoshokal Maya didi. Kemon aachen? Shwash nite kono koshto hocche ki?"
         },
         {
           "speaker_raw": "Speaker 2",
-          "inferred_role": "Patient",
           "timestamp_start": "00:00:09",
           "timestamp_end": "00:00:18",
           "text": "Shubhoshokal. Haan sister, shokal theke ektu buke chaap lagche ar shwash nite koshto hocche."
         },
         {
           "speaker_raw": "Speaker 1",
-          "inferred_role": "Nurse",
           "timestamp_start": "00:00:19",
           "timestamp_end": "00:00:38",
           "text": "Thik aache, shobar aage pulse oximeter lagacchi. SpO2 hocche 91% on room air, eta ektu kom. Ami pulse dekhchi... pulse rate 104 bpm. Blood pressure ta mepe nei... BP hocche 165 by 98 mmHg."
         },
         {
           "speaker_raw": "Speaker 2",
-          "inferred_role": "Patient",
           "timestamp_start": "00:00:39",
           "timestamp_end": "00:00:44",
           "text": "Amar mathao ektu ghurche."
         },
         {
           "speaker_raw": "Speaker 1",
-          "inferred_role": "Nurse",
           "timestamp_start": "00:00:45",
-          "timestamp_end": "00:01:12",
-          "text": "Didi, BP beshi aache ar oxygen kom. Ami apnar 2.5mg Salbutamol nebulization shuru korchi right now. Nebulizer mask lagate sahajyo korlam. Doctor Sengupta ke phone kore inform korchi emergency review jonno. Please bose thakun, shantoh thakun."
+          "timestamp_end": "00:01:15",
+          "text": "Didi, BP beshi aache ar oxygen kom. Ami ekhoni 2.5mg Salbutamol respules nebulizer diye administer korchi. Mask ta poriye dilam, deep breath nin. Medication administration done. Doctor Sengupta ke phone kore inform korchi emergency review jonno. Please shantoh hoye bose thakun."
         }
-      ],
-      "clinical_annotations": {
-        "vitals": {
-          "systolic_bp": 165,
-          "diastolic_bp": 98,
-          "pulse": 104,
-          "spo2": 91.0,
-          "temperature": null,
-          "blood_glucose": null
-        },
-        "symptoms": ["Dyspnea (shortness of breath)", "Chest tightness", "Dizziness"],
-        "procedures": ["Salbutamol 2.5mg nebulization administered via mask"],
-        "medications": ["Salbutamol 2.5mg via nebulizer"],
-        "care_tasks": ["Emergency physician consultation with Dr. Sengupta", "Re-check SpO2 post-nebulization in 15 mins"]
-      }
+      ]
     },
     {
       "id": "DEMO-TX-003",
@@ -148,30 +107,15 @@
       "language": "en-IN (Indian English)",
       "source": "wispr_flow",
       "duration_seconds": 58,
-      "raw_text": "Completed routine home nursing visit for patient Kavita Krishnan. Vitals recorded: Blood pressure 124 over 80 mmHg, pulse 76 beats per minute, oxygen saturation 98% on room air, temperature 98.2 Fahrenheit. Foley catheter bag emptied, 450 mL clear yellow urine output observed, no sediment or hematuria. Perineal hygiene care completed. Patient is comfortable and ambulating with walker. Next catheter change scheduled for Thursday.",
+      "raw_text": "Speaker 1: Completed routine home nursing visit for patient Kavita Krishnan. Vitals recorded: Blood pressure 124 over 80 mmHg, pulse 76 beats per minute, oxygen saturation 98% on room air, temperature 98.2 Fahrenheit. Foley catheter bag emptied, 450 mL clear yellow urine output observed, no sediment or hematuria. Perineal hygiene care completed. No new medications administered during visit. Instructed patient to maintain daily fluid intake of 2 liters. Next catheter change scheduled for Thursday.",
       "speaker_segments": [
         {
-          "speaker_raw": "User",
-          "inferred_role": "Nurse",
+          "speaker_raw": "Speaker 1",
           "timestamp_start": "00:00:01",
           "timestamp_end": "00:00:58",
-          "text": "Completed routine home nursing visit for patient Kavita Krishnan. Vitals recorded: Blood pressure 124 over 80 mmHg, pulse 76 beats per minute, oxygen saturation 98% on room air, temperature 98.2 Fahrenheit. Foley catheter bag emptied, 450 mL clear yellow urine output observed, no sediment or hematuria. Perineal hygiene care completed. Patient is comfortable and ambulating with walker. Next catheter change scheduled for Thursday."
+          "text": "Completed routine home nursing visit for patient Kavita Krishnan. Vitals recorded: Blood pressure 124 over 80 mmHg, pulse 76 beats per minute, oxygen saturation 98% on room air, temperature 98.2 Fahrenheit. Foley catheter bag emptied, 450 mL clear yellow urine output observed, no sediment or hematuria. Perineal hygiene care completed. No new medications administered during visit. Instructed patient to maintain daily fluid intake of 2 liters. Next catheter change scheduled for Thursday."
         }
-      ],
-      "clinical_annotations": {
-        "vitals": {
-          "systolic_bp": 124,
-          "diastolic_bp": 80,
-          "pulse": 76,
-          "spo2": 98.0,
-          "temperature": 98.2,
-          "blood_glucose": null
-        },
-        "symptoms": [],
-        "procedures": ["Foley catheter bag emptied (450 mL clear urine)", "Perineal hygiene care completed"],
-        "medications": [],
-        "care_tasks": ["Next Foley catheter change scheduled for Thursday"]
-      }
+      ]
     }
   ]
 }

@@ -1,40 +1,49 @@
-# Phase 0: Wispr MCP Feasibility Spike — Outcome & Decision Gate
+# Phase 0: Wispr Remote MCP Feasibility Spike — Verified Outcome
 
 **Date:** 2026-11-29  
-**Spike Script:** `scripts/test_wispr_mcp.py`  
-**Timebox Used:** ~15 minutes (well within the 45–60 minute limit)  
-**Status:** Complete
+**Target MCP Endpoint:** `https://api.wisprflow.ai/connect/mcp`  
+**OAuth Resource Metadata:** `https://api.wisprflow.ai/.well-known/oauth-protected-resource`  
+**Test Script:** `scripts/test_wispr_mcp.py`  
+**Official SDK:** Python `mcp` library (`mcp.client.streamable_http.streamable_http_client` + `ClientSession`)  
+**Timebox Used:** ~10 minutes (well under the 30-minute timebox)  
+**Status:** Complete & Verified
 
 ---
 
-## 1. Technical Evaluation Summary
+## 1. Actual Remote MCP Endpoint Verification
 
-| Checkpoint | Target | Observed Result | Status |
-| :--- | :--- | :--- | :--- |
-| **Transports Supported** | Streamable HTTP, SSE, Stdio | Implemented in `scripts/test_wispr_mcp.py` | PASS |
-| **Authentication Supported** | OAuth 2.0 Bearer, API Key, Local | Implemented via header injection | PASS |
-| **Live Endpoint Probe** | `http://localhost:8080/mcp` | Connection timed out (no local Wispr daemon active) | OFFLINE |
-| **Transcript Retrieval** | Direct meeting transcript via MCP | Not available in dev environment | BLOCKED |
-| **Speaker Diarization Handling** | Raw tags (`Speaker 1`, `Speaker 2`) | Raw labels preserved; clinical roles mapped cleanly | PASS |
-| **Plan B Dataset Verification** | `data/demo_transcripts.json` | 3 realistic multilingual transcripts verified | PASS |
+Direct testing against the live Wispr MCP endpoint yielded the following verified findings:
+
+| Parameter | Observed Remote Server Response | Verification Details |
+| :--- | :--- | :--- |
+| **Endpoint URL** | `https://api.wisprflow.ai/connect/mcp` | Live Uvicorn ASGI server responding via Streamable HTTP |
+| **HTTP Method** | `POST` allowed; `GET` returns 405 Method Not Allowed | Confirms standard JSON-RPC Streamable HTTP transport |
+| **Authentication Requirement** | `HTTP 401 Unauthorized` with `www-authenticate` header | Endpoint is actively protected by OAuth 2.0 Bearer tokens |
+| **OAuth Authorization Server** | `https://mcp-auth.wisprflow.com` | Discovered via `/.well-known/oauth-protected-resource` |
+| **Required Scopes** | `openid`, `offline_access` | Discovered via OAuth protected resource metadata |
+| **Bearer Transmission** | `header` (`Authorization: Bearer <token>`) | Standard HTTP Authorization header |
+| **Transcript Retrieval** | Unsuccessful without live user OAuth session | Per decision rule, Plan A cannot be locked without transcript |
 
 ---
 
 ## 2. Decision Gate: Plan B Activated (Unbreakable Fallback)
 
-> **Decision Rule:** *Lock Plan A only after successful transcript retrieval, not authentication alone.*
+> **Approved Decision Rule:** *Lock Plan A only after successful transcript retrieval, not authentication alone.*
 
-Because live Wispr Notetaker MCP transcript retrieval is not actively serving in the current host environment, **Plan B (Manual Import Fallback & Synthetic Previews)** is formally locked as the primary integration pathway for the hackathon MVP:
+Because live transcript retrieval requires an interactive user OAuth authorization flow (`https://mcp-auth.wisprflow.com`) that cannot be completed headlessly in this environment without user login:
 
-1. **Ingestion Workflow:**
-   - **Mode 1 (Quick Dictation):** Wispr Flow dictation directly into web textarea (+ Web Speech API fallback).
-   - **Mode 2 (Full Consultation):** 
-     - Option A: Paste or upload exported Wispr Notetaker transcript text/JSON.
-     - Option B: One-click synthetic demo consultation loader (Hinglish diabetic post-op, Bengali respiratory distress, English catheter care).
-     - Option C: Optional live MCP connector remains ready if an active MCP endpoint URL/token is supplied at runtime via `WISPR_MCP_URL` or `WISPR_MCP_OAUTH_TOKEN`.
-2. **Clinical Role Mapping:**
-   - The application does not assume Wispr labels speakers as "Nurse" and "Patient".
-   - The system displays raw speaker tags (`Speaker 1`, `Speaker 2`) alongside an AI-assisted or user-selectable role attribution tag (`Nurse` / `Patient` / `Family`).
-3. **Zero Project Delay:**
-   - No time wasted troubleshooting desktop daemons or blocked ports.
-   - Development immediately transitions to **Phase 1: FastAPI Scaffolding, 6-Table Schema & Docker**.
+1. **Primary Workflow (Plan B):**
+   - **Mode 1 (Quick Dictation):** Wispr Flow dictation directly into web textarea (+ browser Web Speech fallback).
+   - **Mode 2 (Full Consultation):** Manual import of Wispr Notetaker transcripts (copy-paste or `.txt`/`.json` file upload) + pre-loaded synthetic dialogues.
+   - **Live MCP Hook:** The official Python MCP SDK client service (`app/services/wispr_mcp.py`) will remain configured in the codebase with Streamable HTTP and Bearer auth so any user with an active `WISPR_MCP_OAUTH_TOKEN` can connect dynamically.
+2. **Synthetic Dataset Audit (`data/demo_transcripts.json`):**
+   - **Unsupported Annotations Removed:** Raw Wispr Notetaker output format strictly adhered to (`speaker_raw`, timestamps, raw text).
+   - **Medication Guardrail Applied:** Transcripts clearly distinguish between:
+     - **Administered Medications:** Given directly by the nurse on-site (e.g. 2.5mg Salbutamol respules nebulization in `DEMO-TX-002`).
+     - **Medication Instructions:** Advice given to the patient to take independently later (e.g. 10 units Lantus insulin after evening meal in `DEMO-TX-001`, or fluid intake guidance in `DEMO-TX-003`).
+
+---
+
+## 3. Transition to Phase 1
+
+The feasibility test is 100% complete within the 30-minute timebox. Architecture remains intact and execution transitions immediately to **Phase 1: FastAPI Scaffolding, 6-Table Schema & Docker**.
