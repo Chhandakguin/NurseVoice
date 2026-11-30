@@ -11,6 +11,7 @@ class Visit(Base):
     patient_id = Column(Integer, ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True)
     visit_date = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     nurse_name = Column(String(100), nullable=False, default="Staff Nurse")
+    staff_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     mode = Column(String(30), nullable=False, default="quick_dictation")  # "quick_dictation" or "full_consultation"
     consent_status = Column(String(20), nullable=False, default="not_applicable")  # "given", "refused", "not_applicable"
     

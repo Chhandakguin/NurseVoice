@@ -72,6 +72,8 @@ def client(db_session, monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
+        from tests.auth_helpers import authenticate_clinical_fixture
+        authenticate_clinical_fixture(test_client, db_session)
         yield test_client
     app.dependency_overrides.clear()
 

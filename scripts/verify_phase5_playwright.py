@@ -27,6 +27,9 @@ os.environ["DATABASE_URL"] = "sqlite:///" + (Path(_temp.name) / "phase5.sqlite")
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["WISPR_MCP_OAUTH_TOKEN"] = ""
 
+os.environ["DEMO_MODE"] = "false"
+os.environ["COOKIE_SECURE"] = "false"
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import requests
@@ -34,6 +37,7 @@ import uvicorn
 from playwright.sync_api import sync_playwright
 
 from app.database import SessionLocal, init_db
+from scripts.browser_fixture import create_browser_account, sign_in
 from app.models.patient import Patient
 from app.models.visit import Visit
 from app.models.transcript import Transcript
@@ -115,7 +119,7 @@ def setup_phase5_test_data():
             symptoms=[{"description": "Mild incision tenderness", "severity": "mild", "source": "patient", "verified": True}],
             procedures=[{"name": "Surgical dressing change", "notes": "Clean healing incision", "verified": True}],
             medications_administered=[],
-            medication_instructions=[{"name": "Amlodipine", "dosage": "5 mg", "frequency": "Once daily morning", "verified": True}],
+            medication_instructions=[{"name": "Amlodipine", "dosage": "5 mg", "frequency": "Once daily", "timing_notes": "in the morning", "verified": True}],
             extraction_engine="synthetic_fixture"
         )
         db.add(rec1)
@@ -172,6 +176,7 @@ def run_phase5_playwright_acceptance():
 
     print("[PHASE 5 TEST SETUP] Seeding dedicated demonstration patient...")
     patient_id, visit_id = setup_phase5_test_data()
+    password = create_browser_account(patient_id)
     print(f"  -> Patient #{patient_id} and Visit #{visit_id} ready.")
 
     with sync_playwright() as p:
@@ -191,7 +196,7 @@ def run_phase5_playwright_acceptance():
 
         # 1. Open Dashboard & Navigate to History via Direct Button
         print("\n[STEP 1] Testing Dashboard Direct History Navigation...")
-        page.goto(f"{base_url}/")
+        sign_in(page, base_url, password)
         page.wait_for_load_state("networkidle")
         history_btn = page.locator(f"a[href='/patient/{patient_id}/history']")
         assert history_btn.count() > 0, "Direct History button not found on dashboard"
@@ -281,7 +286,7 @@ def run_phase5_playwright_acceptance():
             pdf_link.click()
         download = download_info.value
         assert "pdf" in download.suggested_filename.lower()
-        pdf_path = "docs/sample_clinical_visit_summary.pdf"
+        pdf_path = str(Path(_temp.name) / "clinical_visit_summary.pdf")
         download.save_as(pdf_path)
         print(f"  -> Official clinical PDF successfully exported and saved to {pdf_path}.")
 

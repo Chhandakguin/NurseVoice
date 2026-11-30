@@ -24,6 +24,9 @@ os.environ["DATABASE_URL"] = "sqlite:///" + (Path(_temp.name) / "mayo_ui.sqlite"
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["WISPR_MCP_OAUTH_TOKEN"] = ""
 
+os.environ["DEMO_MODE"] = "false"
+os.environ["COOKIE_SECURE"] = "false"
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import requests
@@ -31,6 +34,7 @@ import uvicorn
 from playwright.sync_api import sync_playwright
 
 from app.database import SessionLocal, init_db
+from scripts.browser_fixture import create_browser_account, sign_in
 from app.models.patient import Patient
 from app.models.visit import Visit
 from app.models.transcript import Transcript
@@ -87,7 +91,7 @@ def setup_test_data():
 
         tx1 = Transcript(
             visit_id=v1.id,
-            raw_text="BP 138 by 86 mmHg. Pulse 78 bpm. SpO2 98 percent. Temperature 98.4 Fahrenheit. Fasting glucose 110 mg/dL. RR 16 breaths/min. Right foot surgical dressing changed with povidone iodine, clean healing incision. Amlodipine 5 mg administered. Check dressing tomorrow morning.",
+            raw_text="BP 138 by 86 mmHg. Pulse 78 bpm. SpO2 98 percent. Temperature 98.4 Fahrenheit. Fasting glucose 110 mg/dL. RR 16 breaths/min. Mild foot discomfort. Right foot surgical dressing changed with povidone iodine using aseptic technique. Clean healing incision without purulent discharge. Amlodipine 5 mg given orally this morning. Examine right foot surgical dressing for exudate or erythema tomorrow morning at 09:00.",
             source="synthetic_demo"
         )
         db.add(tx1)
@@ -95,7 +99,7 @@ def setup_test_data():
         rec1 = ClinicalRecord(
             visit_id=v1.id,
             record_revision=1,
-            verification_status="verified",
+            verification_status="finalized",
             systolic_bp=138,
             diastolic_bp=86,
             pulse=78,
@@ -103,31 +107,34 @@ def setup_test_data():
             temperature=98.4,
             blood_glucose=110.0,
             respiratory_rate=16,
+            glucose_context="Fasting",
+            verified_vitals={key: True for key in (
+                "blood_pressure", "pulse", "spo2", "temperature", "blood_glucose", "respiratory_rate"
+            )},
             measurement_units={
                 "bp": "mmHg",
                 "pulse": "bpm",
                 "spo2": "%",
                 "temperature": "deg F",
                 "glucose": "mg/dL",
-                "glucose_context": "fasting",
                 "respiratory_rate": "breaths/min"
             },
-            symptoms=[{"description": "Mild foot discomfort", "severity": "mild", "is_verified": True}],
-            observations=[{"text": "Clean healing incision without purulent discharge", "category": "wound_care", "is_verified": True}],
-            procedures=[{"name": "Right foot dressing change with povidone iodine", "notes": "Aseptic technique maintained", "is_verified": True}],
-            medications_administered=[{"name": "Amlodipine", "dosage": "5 mg", "route": "oral", "time": "morning", "is_verified": True}],
+            symptoms=[{"description": "Mild foot discomfort", "severity": "mild", "verified": True}],
+            observations=[{"text": "Clean healing incision without purulent discharge", "category": "wound_care", "verified": True}],
+            procedures=[{"name": "Right foot dressing change with povidone iodine", "notes": "Aseptic technique maintained", "verified": True}],
+            medications_administered=[{"name": "Amlodipine", "dosage": "5 mg", "route": "oral", "time_given": "morning", "verified": True}],
             medication_instructions=[],
             flagged_ambiguities=[],
             missing_fields=[],
-            extraction_engine="gemini_structured_pydantic",
+            extraction_engine="synthetic_fixture",
             confirmed_by_nurse=True,
             field_evidence={
-                "systolic_bp": {"excerpt": "BP 138 by 86 mmHg", "speaker": "Sister Ananya", "timestamp": "00:04"},
-                "pulse": {"excerpt": "Pulse 78 bpm", "speaker": "Sister Ananya", "timestamp": "00:08"},
-                "spo2": {"excerpt": "SpO2 98 percent", "speaker": "Sister Ananya", "timestamp": "00:12"},
-                "temperature": {"excerpt": "Temperature 98.4 Fahrenheit", "speaker": "Sister Ananya", "timestamp": "00:16"},
-                "blood_glucose": {"excerpt": "Fasting glucose 110 mg/dL", "speaker": "Sister Ananya", "timestamp": "00:20"},
-                "respiratory_rate": {"excerpt": "RR 16 breaths/min", "speaker": "Sister Ananya", "timestamp": "00:24"}
+                "systolic_bp": {"excerpt": "BP 138 by 86 mmHg"},
+                "pulse": {"excerpt": "Pulse 78 bpm"},
+                "spo2": {"excerpt": "SpO2 98 percent"},
+                "temperature": {"excerpt": "Temperature 98.4 Fahrenheit"},
+                "blood_glucose": {"excerpt": "Fasting glucose 110 mg/dL"},
+                "respiratory_rate": {"excerpt": "RR 16 breaths/min"}
             }
         )
         db.add(rec1)
@@ -152,7 +159,7 @@ def setup_test_data():
             nurse_name="Sister Priya",
             visit_date=datetime.now(timezone.utc),
             mode="quick_dictation",
-            status="verified",
+            status="in_review",
             consent_status="not_applicable"
         )
         db.add(v2)
@@ -168,7 +175,7 @@ def setup_test_data():
         rec2 = ClinicalRecord(
             visit_id=v2.id,
             record_revision=1,
-            verification_status="verified",
+            verification_status="in_review",
             systolic_bp=140,
             diastolic_bp=90,
             pulse=82,
@@ -182,7 +189,8 @@ def setup_test_data():
             medication_instructions=[],
             flagged_ambiguities=[],
             missing_fields=["blood_glucose", "respiratory_rate"],
-            extraction_engine="fallback_conservative",
+            extraction_engine="synthetic_fixture",
+            verified_vitals={},
             confirmed_by_nurse=False
         )
         db.add(rec2)
@@ -196,7 +204,7 @@ def setup_test_data():
 
 
 def run_verification():
-    port = 8765
+    port = get_free_port()
     print(f"[MAYO UI TEST] Starting ephemeral server on port {port}...")
     start_server(port)
 
@@ -217,6 +225,7 @@ def run_verification():
 
     print("[MAYO UI TEST] Seeding clinical demonstration data...")
     patient_id, finalized_visit_id, inprogress_visit_id = setup_test_data()
+    password = create_browser_account(patient_id)
     print(f"  -> Patient #{patient_id}, Finalized Visit #{finalized_visit_id}, In-progress Visit #{inprogress_visit_id}")
 
     screenshots_dir = Path("docs/screenshots")
@@ -238,7 +247,7 @@ def run_verification():
 
         # 1. Dashboard Desktop
         print("\n[STEP 1] Testing Dashboard (Desktop 1440x900)...")
-        page.goto(f"{base_url}/")
+        sign_in(page, base_url, password)
         page.wait_for_load_state("networkidle")
 
         # Verify no JavaScript runtime errors occurred during load
@@ -285,10 +294,10 @@ def run_verification():
         assert initial_visible_rows > 0, f"Expected initial patient rows, found {initial_visible_rows}"
 
         # 1. Filter by known existing name
-        search_input.fill("Sunita")
+        search_input.fill("Rukmini")
         page.wait_for_timeout(300)
-        sunita_rows = page.locator("#patientDirectoryTable tbody tr.patient-row:not(.d-none)").count()
-        assert sunita_rows > 0 and sunita_rows <= initial_visible_rows, f"Expected matching rows for 'Sunita', got {sunita_rows}"
+        matching_rows = page.locator("#patientDirectoryTable tbody tr.patient-row:not(.d-none)").count()
+        assert matching_rows > 0 and matching_rows <= initial_visible_rows, f"Expected matching rows for 'Rukmini', got {matching_rows}"
 
         # 2. Filter by nonexistent query to test empty state
         search_input.fill("XYZ_NONEXISTENT_999")
@@ -303,7 +312,7 @@ def run_verification():
         page.wait_for_timeout(300)
         restored_rows = page.locator("#patientDirectoryTable tbody tr.patient-row:not(.d-none)").count()
         assert restored_rows == initial_visible_rows, f"Expected {initial_visible_rows} restored rows, got {restored_rows}"
-        print(f"  -> Patient directory search filter verified (all: {initial_visible_rows}, filtered: {sunita_rows}, empty: ok, restored: {restored_rows}).")
+        print(f"  -> Patient directory search filter verified (all: {initial_visible_rows}, filtered: {matching_rows}, empty: ok, restored: {restored_rows}).")
 
         # Test Cookie Preferences Modal (Mandatory, Non-Skippable)
         cookie_pref_btn = page.locator("#cookiePreferencesBtn, a[data-bs-target='#cookiePreferencesModal']").first
@@ -395,12 +404,16 @@ def run_verification():
 
         # Open SBAR Modal
         sbar_btn = page.locator(".generate-patient-sbar-btn").first
-        if sbar_btn.is_visible():
-            sbar_btn.click()
-            time.sleep(1)
-            sbar_modal_path = screenshots_dir / "mayo_sbar_modal_desktop.png"
-            page.screenshot(path=str(sbar_modal_path))
-            print(f"  -> SBAR Modal screenshot saved: {sbar_modal_path}")
+        assert sbar_btn.is_visible()
+        sbar_btn.click()
+        modal = page.locator("#sbarModal")
+        modal.wait_for(state="visible")
+        modal.get_by_text("Situation").first.wait_for()
+        modal.locator("#sbarSituationSummary").wait_for(state="visible")
+        assert "138/86" in modal.inner_text()
+        assert "dressing" in modal.inner_text().lower()
+        sbar_modal_path = screenshots_dir / "mayo_sbar_modal_desktop.png"
+        page.screenshot(path=str(sbar_modal_path))
 
         desktop_ctx.close()
 
@@ -418,7 +431,7 @@ def run_verification():
         mobile_page.on("pageerror", lambda err: mobile_errors.append(str(err)))
 
         # Dashboard Mobile
-        mobile_page.goto(f"{base_url}/")
+        sign_in(mobile_page, base_url, password)
         mobile_page.wait_for_load_state("networkidle")
         dashboard_mobile_path = screenshots_dir / "mayo_dashboard_mobile.png"
         mobile_page.screenshot(path=str(dashboard_mobile_path), full_page=True)

@@ -2,9 +2,9 @@
 
 **Project:** NurseVoice — Multilingual Voice-First Nursing Documentation Assistant  
 **Workspace:** `India Runs On Voice`  
-**Current Milestone:** Phase 5 remediation complete — independent review pending
-**Current Phase:** Phase 5 (Completed)  
-**Status:** Phase 5 acceptance passed on isolated synthetic records; awaiting independent review
+**Current Milestone:** Authentication, patient portal and clinical integrity  
+**Current Phase:** Phase 7 engineering verification  
+**Status:** Acceptance evidence tracked in the Phase 7 outcome  
 **Last Updated:** 2026-11-30
 
 ---
@@ -26,8 +26,9 @@ The offline suite passed on Windows and in the Python 3.11.18 deployment image (
 | **WP2** | Conservative Extraction & Clinical Rules Enforcement | ✅ **COMPLETED** |
 | **WP3** | Verification Integrity, Evidence Traceability & Care Tasks | ✅ **COMPLETED** |
 | **Phase 5** | Patient History, Handover & PDF Generation | ✅ **COMPLETED** ([OUTCOME.md](phases/05-safe-sbar-handovers-pdf-export/OUTCOME.md)) |
-| **Phase 6 (Remediation)** | Final UI Cleanup, Functional Footer & Transparency | 🟡 **IN PROGRESS** ([PLAN.md](phases/06-premium-ui-ux-mayo-clinic/PLAN.md)) |
-| **Phase 7** | E2E Testing, Demo Video & Submission Readiness | ⏳ Pending |
+| **Phase 6** | Institutional UI, header, footer and transparency pages | In Progress (Remediation) |
+| **Phase 7** | Authentication, patient portal and critical backend stabilization | ✅ Stabilized (Focused tests & Docker verified; Full regression pending) |
+| **Phase 8** | Final acceptance and submission | Deferred |
 
 ---
 
@@ -46,6 +47,6 @@ The offline suite passed on Windows and in the Python 3.11.18 deployment image (
 ---
 
 ## Explicit Non-Goals Preserved
-- Phase 6 remains pending.
+- Phase 6 institutional presentation is retained. Submission work follows Phase 7 acceptance.
 - No unnecessary external frameworks or dependencies added.
 - Existing clinical verification design system and UI structure strictly preserved.

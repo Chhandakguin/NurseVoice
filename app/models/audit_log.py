@@ -11,6 +11,7 @@ class AuditLog(Base):
     visit_id = Column(Integer, ForeignKey("visits.id", ondelete="CASCADE"), nullable=False, index=True)
     action = Column(String(60), nullable=False)  # "consent_recorded", "extracted", "voice_correction", "manual_edit", "verification_reset", "all_verified", "finalized"
     actor = Column(String(100), nullable=False, default="Nurse")
+    actor_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     revision = Column(Integer, nullable=False, default=1)
     details = Column(JSON, nullable=True)  # delta, field name, previous vs new value, etc.
     timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)

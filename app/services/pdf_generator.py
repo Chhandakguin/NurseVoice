@@ -275,8 +275,8 @@ def generate_clinical_record_pdf(visit: Visit, record: ClinicalRecord, sbar) -> 
         ("Reported symptoms", record.symptoms, ("description", "severity", "source")),
         ("Nursing observations", record.observations, ("text", "category")),
         ("Procedures", record.procedures, ("name", "notes")),
-        ("Administered medications", record.medications_administered, ("name", "dosage", "route", "time")),
-        ("Medication instructions", record.medication_instructions, ("name", "dosage", "route", "frequency", "time", "instructions")),
+        ("Administered medications", record.medications_administered, ("name", "dosage", "route", "time_given", "time")),
+        ("Medication instructions", record.medication_instructions, ("name", "dosage", "route", "frequency", "timing_notes", "time", "instructions")),
     ):
         for item in verified(items):
             detail = " · ".join(str(item[key]) for key in fields if item.get(key))

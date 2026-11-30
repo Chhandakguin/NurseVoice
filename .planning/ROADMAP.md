@@ -95,20 +95,14 @@ Phase 3: Multilingual Extraction & Ambiguity Flagging ────────�
 
 ---
 
-### Phase 6: E2E Automated Tests, Polish & Hackathon Deliverables
-- **Goal:** Full test coverage, container verification, and submission packaging.
-- **Tasks:**
-  1. Write Pytest test suite in `tests/`:
-     - Database CRUD, revisions, and consent status
-     - Universal verification and backend enforcement
-     - Implausible value flagging
-     - SBAR handover guardrails (no recommendations)
-     - Limited demo fallback engine accuracy
-     - FastAPI endpoints with HTTPX
-  2. Verify zero-key boot via `docker compose up --build`.
-  3. Prepare hackathon deliverables:
-     - Public GitHub repository configuration
-     - 3-minute YouTube demo script and walkthrough guide (`docs/demo_guide.md`)
-     - Pitch deck outline (`docs/pitch_deck.md`)
-     - Deployment configuration for Render (optional live demo)
-- **Exit Criteria:** 100% green tests; Docker container starts with zero keys; all deliverables ready.
+### Phase 6 ? Institutional clinical UI
+
+Implemented in ba8902d, fb16000 and 480036f. See the [Phase 6 outcome](phases/06-premium-ui-ux-mayo-clinic/OUTCOME.md).
+
+### Phase 7 ? Authentication, patient portal and clinical integrity
+
+Deliver local accounts, sessions, assignment checks, a restricted patient report, authenticated attribution, additive schema migration, consultation consent and verification corrections. Exercise real login and isolated synthetic clinical workflows before acceptance. See the [authorization inventory and operations guide](../docs/AUTHORIZATION.md).
+
+### Phase 8 ? Final acceptance and submission
+
+Deferred. Demo packaging, external service acceptance and visual refinement are separate work.

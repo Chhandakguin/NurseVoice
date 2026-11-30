@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             btn.disabled = true;
             try {
-                const res = await fetch(btn.dataset.endpoint, {
+                const res = await clinicalRequest(btn.dataset.endpoint, {
                     method: "PUT",
                     body: JSON.stringify({is_completed: btn.dataset.completed !== "true"}),
                     headers: { "Content-Type": "application/json" }
@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             btn.disabled = true;
             try {
-                const res = await fetch(`/api/visits/${visitId}/handover`);
+                const res = await clinicalRequest(`/api/visits/${visitId}/handover`);
                 if (!res.ok) {
                     const err = await res.json();
                     feedback(`Cannot load SBAR Handover: ${err.detail || "Error loading handover"}`);
@@ -178,7 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             btn.disabled = true;
             try {
-                const res = await fetch(`/api/patients/${patientId}/handover`);
+                const res = await clinicalRequest(`/api/patients/${patientId}/handover`);
                 if (!res.ok) {
                     const err = await res.json();
                     feedback(`Cannot load longitudinal SBAR: ${err.detail || "Error loading handover"}`);

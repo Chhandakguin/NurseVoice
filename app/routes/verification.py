@@ -37,38 +37,14 @@ from app.services.correction_parser import (
     parse_conversational_correction,
     CorrectionPreviewResult
 )
-from app.services.clinical_rules import evaluate_vitals_thresholds, evaluate_unit_ambiguities
+from app.services.clarification import apply_clarification, reconcile_measured_state
 
 logger = logging.getLogger("nursevoice.verification")
 router = APIRouter(prefix="/api/visits", tags=["Clinical Verification"])
 
-SUPPORTED_CLARIFICATION_FIELDS = {
-    "pulse": {"kind": "number", "field": "pulse", "flag_fields": ["pulse"]},
-    "temperature": {"kind": "number", "field": "temperature", "flag_fields": ["temperature"]},
-    "spo2": {"kind": "number", "field": "spo2", "flag_fields": ["spo2"]},
-    "blood_glucose": {"kind": "number", "field": "blood_glucose", "flag_fields": ["blood_glucose"]},
-    "respiratory_rate": {"kind": "number", "field": "respiratory_rate", "flag_fields": ["respiratory_rate"]},
-    "systolic_bp": {"kind": "integer", "field": "systolic_bp", "flag_fields": ["systolic_bp", "blood_pressure"]},
-    "diastolic_bp": {"kind": "integer", "field": "diastolic_bp", "flag_fields": ["diastolic_bp", "blood_pressure"]},
-    "glucose_context": {"kind": "glucose_context", "field": "glucose_context", "flag_fields": ["glucose_context"]},
-    "temperature_unit": {"kind": "temperature_unit", "field": None, "flag_fields": ["temperature_unit", "temperature"]},
-    "glucose_unit": {"kind": "glucose_unit", "field": None, "flag_fields": ["glucose_unit", "blood_glucose"]},
-    "blood_pressure": {"kind": "blood_pressure", "field": None, "flag_fields": ["blood_pressure", "systolic_bp", "diastolic_bp"]}
-}
-
-
 def _preview_signature(visit_id: int, revision: int, command_text: str, preview: CorrectionPreviewResult) -> str:
     serial = f"{visit_id}|{revision}|{command_text.strip()}|{preview.target_field}|{preview.action}|{preview.target_category}|{preview.proposed_value}|{preview.current_value}"
     return hashlib.sha256(serial.encode("utf-8")).hexdigest()
-
-
-def _clear_matching_flags(record: ClinicalRecord, field_names: List[str]):
-    names = {name.lower() for name in field_names}
-    record.flagged_ambiguities = [
-        f for f in (record.flagged_ambiguities or [])
-        if (f.get("field") or "").lower() not in names
-    ]
-    flag_modified(record, "flagged_ambiguities")
 
 
 def _reset_record_verification_state(record: ClinicalRecord, care_tasks: List[CareTask]):
@@ -155,13 +131,8 @@ def verify_individual_item(
 
     # 1. Acknowledging an ambiguity or biological warning
     if payload.acknowledge_extreme and cat == "ambiguity":
-        target_flag = None
-        for f in record.flagged_ambiguities or []:
-            if f.get("field") == key or key in f.get("field", ""):
-                target_flag = f
-                break
-
-        if not target_flag:
+        matching_flags = [f for f in record.flagged_ambiguities or [] if f.get("field") == key]
+        if not matching_flags:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Review flag for '{key}' not found."
@@ -170,8 +141,8 @@ def verify_individual_item(
         # Verification Integrity Gateway:
         # Unknown units, conflicting readings, unsupported evidence, and missing glucose context
         # CANNOT be resolved through simple acknowledgment; they strictly require clarification or correction!
-        field_lower = (target_flag.get("field") or "").lower()
-        reason_lower = (target_flag.get("reason") or "").lower()
+        field_lower = key.lower()
+        reason_lower = " ".join((f.get("reason") or "").lower() for f in matching_flags)
         ineligible_tokens = ["unit", "conflict", "multiple", "unsupported", "missing", "context", "evidence"]
 
         if any(tok in field_lower for tok in ineligible_tokens) or any(tok in reason_lower for tok in ["unit", "conflict", "multiple", "unsupported", "missing"]):
@@ -184,7 +155,7 @@ def verify_individual_item(
         remaining_flags = []
         for f in record.flagged_ambiguities or []:
             f_copy = dict(f)
-            if f_copy.get("field") == key or key in f_copy.get("field", ""):
+            if f_copy.get("field") == key:
                 f_copy["acknowledged"] = True
             remaining_flags.append(f_copy)
         record.flagged_ambiguities = remaining_flags
@@ -352,7 +323,7 @@ def verify_all_items(
         action="all_verified",
         actor="Nurse",
         revision=record.record_revision,
-        details={"signature": payload.nurse_signature, "all_confirmed": True}
+        details={"all_confirmed": True}
     )
     db.add(audit)
     db.commit()
@@ -521,25 +492,7 @@ def apply_conversational_correction(
     flag_modified(record, "correction_evidence")
 
     # Re-evaluate thresholds on updated vitals
-    vitals_dict = {
-        "systolic_bp": record.systolic_bp,
-        "diastolic_bp": record.diastolic_bp,
-        "pulse": record.pulse,
-        "spo2": record.spo2,
-        "temperature": record.temperature,
-        "blood_glucose": record.blood_glucose,
-        "glucose_context": record.glucose_context,
-        "respiratory_rate": record.respiratory_rate
-    }
-    flags = []
-    flags.extend(evaluate_vitals_thresholds(vitals_dict, record.measurement_units))
-    flags.extend(evaluate_unit_ambiguities(vitals_dict, record.measurement_units))
-    related = {preview.target_field}
-    if preview.target_field == "blood_pressure":
-        related.update(("systolic_bp", "diastolic_bp"))
-    retained = [flag for flag in record.flagged_ambiguities or [] if flag.get("field") not in related]
-    record.flagged_ambiguities = retained + [flag for flag in flags if flag.get("field") in related]
-    flag_modified(record, "flagged_ambiguities")
+    reconcile_measured_state(record, preview.target_field)
 
     # Log audit entry
     audit = AuditLog(
@@ -582,116 +535,10 @@ def clarify_missing_or_ambiguous_field(
     visit, record = _get_active_record_or_fail(visit_id, db, payload.expected_revision)
     field = payload.field
 
-    spec = SUPPORTED_CLARIFICATION_FIELDS.get(field)
-    if not spec:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported clarification field '{field}'."
-        )
-
-    if payload.not_measured:
-        if not payload.clinical_rationale or not payload.clinical_rationale.strip():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A clinical rationale is strictly required when marking a field as 'Not Measured'."
-            )
-        # Remove from missing fields; annotate rationale
-        missing = [m for m in record.missing_fields or [] if m != field]
-        record.missing_fields = missing
-        not_measured = dict(getattr(record, "not_measured_fields", {}) or {})
-        not_measured[field] = True
-        setattr(record, "not_measured_fields", not_measured)
-        flag_modified(record, "not_measured_fields")
-        obs = list(record.observations or [])
-        obs.append({
-            "text": f"{field.replace('_', ' ').title()} not measured during visit: {payload.clinical_rationale.strip()}.",
-            "category": "general",
-            "verified": True
-        })
-        record.observations = obs
-        flag_modified(record, "observations")
-        flag_modified(record, "missing_fields")
-        _clear_matching_flags(record, spec["flag_fields"])
-    else:
-        if not payload.value or not str(payload.value).strip():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Clarification value for '{field}' cannot be empty."
-            )
-        val_str = str(payload.value).strip()
-        val_lower = val_str.lower()
-        not_measured = dict(getattr(record, "not_measured_fields", {}) or {})
-        if field in not_measured:
-            del not_measured[field]
-            setattr(record, "not_measured_fields", not_measured)
-            flag_modified(record, "not_measured_fields")
-
-        if spec["kind"] == "glucose_context":
-            if val_lower not in ["fasting", "postprandial", "random", "pp"]:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid glucose context. Must be Fasting, Postprandial, or Random."
-                )
-            if val_lower in ["fasting", "fast"]:
-                record.glucose_context = "Fasting"
-            elif val_lower in ["postprandial", "pp"]:
-                record.glucose_context = "Postprandial"
-            elif val_lower == "random":
-                record.glucose_context = "Random"
-
-        elif spec["kind"] == "temperature_unit":
-            units = dict(record.measurement_units or {})
-            if val_lower in ["°f", "fahrenheit", "f"]:
-                units["temperature"] = "°F"
-            elif val_lower in ["°c", "celsius", "c"]:
-                units["temperature"] = "°C"
-            else:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid temperature unit. Must be °F or °C."
-                )
-            record.measurement_units = units
-            flag_modified(record, "measurement_units")
-
-        elif spec["kind"] == "glucose_unit":
-            units = dict(record.measurement_units or {})
-            if val_lower == "mg/dl":
-                units["glucose"] = "mg/dL"
-            elif val_lower == "mmol/l":
-                units["glucose"] = "mmol/L"
-            else:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid glucose unit. Must be mg/dL or mmol/L."
-                )
-            record.measurement_units = units
-            flag_modified(record, "measurement_units")
-
-        elif spec["kind"] == "blood_pressure":
-            bp_match = None
-            import re
-            bp_match = re.match(r"^\s*(\d{2,3})\s*(?:/|by|over|-)+\s*(\d{2,3})\s*$", val_str, re.IGNORECASE)
-            if not bp_match:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Blood pressure clarification must be formatted as systolic/diastolic."
-                )
-            record.systolic_bp = int(bp_match.group(1))
-            record.diastolic_bp = int(bp_match.group(2))
-
-        else:
-            try:
-                num_val = float(val_str)
-                if spec["kind"] == "integer":
-                    num_val = int(num_val)
-                setattr(record, spec["field"], num_val)
-            except (ValueError, TypeError):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Invalid value '{val_str}' for clinical field '{field}'."
-                )
-
-        _clear_matching_flags(record, spec["flag_fields"])
+    try:
+        apply_clarification(record, payload)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
 
     # Increment revision and reset verification upon clarification mutation
     new_rev = record.record_revision + 1

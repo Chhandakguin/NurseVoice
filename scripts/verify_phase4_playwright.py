@@ -28,6 +28,16 @@ import sys
 import time
 import socket
 import threading
+from pathlib import Path
+import tempfile
+
+_temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+os.environ["DATABASE_URL"] = "sqlite:///" + (Path(_temp.name) / "phase4.sqlite").as_posix()
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["WISPR_MCP_OAUTH_TOKEN"] = ""
+
+os.environ["DEMO_MODE"] = "false"
+os.environ["COOKIE_SECURE"] = "false"
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -35,6 +45,7 @@ import uvicorn
 from playwright.sync_api import sync_playwright
 
 from app.database import SessionLocal, Base, engine, init_db
+from scripts.browser_fixture import create_browser_account, sign_in
 from app.models.patient import Patient
 from app.models.visit import Visit
 from app.models.transcript import Transcript
@@ -89,7 +100,7 @@ def run_e2e_playwright():
         "Temperature 98.4 Fahrenheit hai. Patient reports mild foot pain. Dressing completed. "
         "Dressing check tomorrow morning."
     )
-    tx = Transcript(visit_id=visit.id, raw_text=transcript_text, source="wispr_flow_dictation")
+    tx = Transcript(visit_id=visit.id, raw_text=transcript_text, source="synthetic_demo")
     db.add(tx)
     db.commit()
 
@@ -103,6 +114,8 @@ def run_e2e_playwright():
     db.close()
 
     print(f"[TEST SETUP] Visit #{visit_id} created for Patient #{patient_id} with extracted record #{rec_id}.")
+
+    password = create_browser_account(patient_id)
 
     # Start Uvicorn in background thread
     config = uvicorn.Config("app.main:app", host="127.0.0.1", port=port, log_level="warning")
@@ -127,6 +140,7 @@ def run_e2e_playwright():
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(viewport={"width": 1280, "height": 900})
         page = context.new_page()
+        sign_in(page, base_url, password)
         console_errors = []
         failed_requests = []
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
@@ -134,7 +148,7 @@ def run_e2e_playwright():
 
         # Handle dialogs automatically
         dialog_messages = []
-        page.on("dialog", lambda dialog: (dialog_messages.append(dialog.message), dialog.accept()))
+        page.on("dialog", lambda dialog: (dialog_messages.append(dialog.message), dialog.accept("Unavailable during this visit") if dialog.type == "prompt" else dialog.accept()))
 
         # =====================================================================
         # Step 1: Verify Extraction Review Page
@@ -239,12 +253,12 @@ def run_e2e_playwright():
 
         # Not Measured flow with persistence and disabled verify state
         nm_button = page.locator(".not-measured-btn[data-field='blood_glucose']")
-        if nm_button.count() > 0:
-            dialog_messages.clear()
-            nm_button.click()
-            page.wait_for_load_state("networkidle")
-            assert any("not measuring blood_glucose" in message.lower() for message in dialog_messages), "Not Measured rationale prompt did not appear"
-            assert "Not Measured" in page.locator("#displayGlucose").inner_text(), "Blood glucose did not persist as Not Measured"
+        assert nm_button.is_visible()
+        dialog_messages.clear()
+        nm_button.click()
+        page.wait_for_load_state("networkidle")
+        assert any("not measuring blood_glucose" in message.lower() for message in dialog_messages), "Not Measured rationale prompt did not appear"
+        assert "Not Measured" in page.locator("#displayGlucose").inner_text(), "Blood glucose did not persist as Not Measured"
 
         # =====================================================================
         # Step 5: Finalization Gateway Enforcement

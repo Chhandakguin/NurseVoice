@@ -40,19 +40,17 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td><strong>Strictly Essential</strong></td>
-                        <td>Server Session ID (Cookie)</td>
-                        <td>Maintains active HTTP session continuity between documentation views and prevents CSRF. Required for application routing.</td>
+                        <td>Essential session cookie</td><td><code>nv_session</code></td>
+                        <td>Identifies a server-side sign-in session. The HttpOnly and SameSite attributes restrict browser access.
+                            HTTPS deployments use the Secure attribute. Sessions expire after the configured duration (eight hours by default) or when revoked on sign-out.</td>
                     </tr>
                     <tr>
-                        <td><strong>Strictly Essential</strong></td>
-                        <td><code>nursevoice_cookie_preferences</code> (localStorage)</td>
-                        <td>Stores your affirmative cookie and storage choices so the preference dialog does not re-appear on every visit.</td>
+                        <td>Essential sign-in cookie</td><td><code>nv_login_csrf</code></td>
+                        <td>Checks the sign-in form against a short-lived browser cookie. Authenticated changes require a session-bound CSRF token sent with each form or API request.</td>
                     </tr>
                     <tr>
-                        <td><strong>Functional UI State</strong></td>
-                        <td><code>speechSynthesis</code> &amp; UI State (localStorage)</td>
-                        <td>Remembers your preferred dictation speech language (e.g., <code>en-IN</code>, <code>hi-IN</code>, <code>bn-IN</code>) and dismissed educational hints.</td>
+                        <td>Preference storage</td><td><code>nursevoice_cookie_preferences</code> (localStorage)</td>
+                        <td>Remembers the choice saved in Cookie Preferences on this browser.</td>
                     </tr>
                 </tbody>
             </table>

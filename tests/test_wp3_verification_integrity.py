@@ -75,6 +75,8 @@ def client(isolated_db, monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as c:
+        from tests.auth_helpers import authenticate_clinical_fixture
+        authenticate_clinical_fixture(c, isolated_db)
         yield c
     app.dependency_overrides.clear()
 
@@ -85,6 +87,9 @@ def sample_visit(isolated_db):
     p = Patient(patient_uid="PT-WP3-001", name="Smt. Maya Sen", age=68, gender="Female", conditions=["Hypertension"])
     isolated_db.add(p)
     isolated_db.flush()
+
+    from tests.auth_helpers import assign_regression_patient
+    assign_regression_patient(isolated_db, p)
 
     v = Visit(patient_id=p.id, nurse_name="Nurse Ananya", mode="quick_dictation", status="in_review")
     isolated_db.add(v)
@@ -409,6 +414,8 @@ def test_transcript_import_replacement_invalidates_existing_verification(client,
     p = Patient(patient_uid="PT-REIMPORT-001", name="Reimport Patient", age=60, gender="Female")
     isolated_db.add(p)
     isolated_db.flush()
+    from tests.auth_helpers import assign_regression_patient
+    assign_regression_patient(isolated_db, p)
     v = Visit(patient_id=p.id, nurse_name="Nurse Reimport", mode="quick_dictation", consent_status="not_applicable", status="draft")
     isolated_db.add(v)
     isolated_db.commit()
@@ -694,3 +701,74 @@ def test_finalized_record_cannot_be_mutated_across_endpoints(client, sample_visi
     # 6. import-transcript
     r6 = client.post(f"/api/transcripts/import", json={"visit_id": v_id, "raw_text": "new text", "source": "wispr", "speaker_segments": []})
     assert r6.status_code == 409
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("pulse", "NaN"), ("respiratory_rate", "Infinity"), ("pulse", "83.5"),
+    ("systolic_bp", "118.5"), ("spo2", "101"), ("temperature", "-10"),
+    ("blood_pressure", "999/999"), ("blood_glucose", "-1"),
+])
+def test_clarification_rejects_invalid_numbers(client, sample_visit, field, value):
+    record = sample_visit.clinical_record
+    result = client.post(f"/api/visits/{sample_visit.id}/clarify", json={
+        "field": field, "value": value, "expected_revision": 1,
+    })
+    assert result.status_code == 400
+    assert record.record_revision == 1
+
+
+@pytest.mark.parametrize("field", ["glucose_context", "glucose_unit", "temperature_unit"])
+def test_metadata_cannot_be_marked_unmeasured(client, sample_visit, field):
+    result = client.post(f"/api/visits/{sample_visit.id}/clarify", json={
+        "field": field, "not_measured": True, "clinical_rationale": "unknown",
+        "expected_revision": 1,
+    })
+    assert result.status_code == 400
+    assert sample_visit.clinical_record.record_revision == 1
+
+
+def test_clarification_reconciles_values_missingness_and_flags(client, sample_visit, isolated_db):
+    record = sample_visit.clinical_record
+    record.verified_vitals = {"blood_pressure": True}
+    record.missing_fields = ["blood_pressure", "temperature"]
+    isolated_db.commit()
+    url = f"/api/visits/{sample_visit.id}/clarify"
+    result = client.post(url, json={"field": "blood_pressure", "expected_revision": 1,
+        "not_measured": True, "clinical_rationale": "Recording from prior visit"})
+    assert result.status_code == 200
+    assert (record.systolic_bp, record.diastolic_bp) == (None, None)
+    assert record.not_measured_fields["blood_pressure"]
+    assert record.verified_vitals == {}
+    assert record.missing_fields == ["temperature"]
+    result = client.post(url, json={"field": "blood_pressure", "expected_revision": 2, "value": "250/95"})
+    assert result.status_code == 200
+    assert record.not_measured_fields == {}
+    assert (record.systolic_bp, record.diastolic_bp) == (250, 95)
+    assert {f["field"] for f in record.flagged_ambiguities} == {"temperature_unit", "systolic_bp"}
+
+
+def test_clarification_preserves_unknown_units(client, sample_visit, isolated_db):
+    record = sample_visit.clinical_record
+    record.temperature = None
+    record.measurement_units = {"temperature": None}
+    record.missing_fields = ["temperature"]
+    isolated_db.commit()
+    url = f"/api/visits/{sample_visit.id}/clarify"
+    assert client.post(url, json={"field": "temperature", "expected_revision": 1, "value": "37"}).status_code == 200
+    assert record.missing_fields == []
+    assert {f["field"] for f in record.flagged_ambiguities} == {"temperature_unit", "systolic_bp"}
+    assert client.post(url, json={"field": "temperature_unit", "expected_revision": 2, "value": "C"}).status_code == 200
+    assert {f["field"] for f in record.flagged_ambiguities} == {"systolic_bp"}
+
+def test_acknowledgement_cannot_match_multiple_fields_by_substring(client, sample_visit, isolated_db):
+    record = sample_visit.clinical_record
+    record.flagged_ambiguities = [
+        {"field": "blood_glucose", "reason": "Reading exceeds biological range."},
+        {"field": "glucose_unit", "reason": "Unit unspecified."},
+    ]
+    isolated_db.commit()
+    result = client.post(f"/api/visits/{sample_visit.id}/verify-item", json={
+        "expected_revision": 1, "item_category": "ambiguity",
+        "item_key": "glucose", "acknowledge_extreme": True,
+    })
+    assert result.status_code == 404
+    assert all(not f.get("acknowledged") for f in record.flagged_ambiguities)

@@ -43,97 +43,101 @@ def setup_database():
     )
     db.add(p)
     db.commit()
+    from tests.auth_helpers import assign_regression_patient
+    assign_regression_patient(db, p)
     db.close()
     yield
     Base.metadata.drop_all(bind=engine)
 
 
-@pytest.mark.asyncio
-async def test_healthcheck():
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/health")
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["status"] == "healthy"
-        assert data["database"] == "connected"
+from fastapi.testclient import TestClient
+
+def get_auth_client():
+    client = TestClient(app)
+    db = TestingSessionLocal()
+    try:
+        from tests.auth_helpers import authenticate_clinical_fixture
+        authenticate_clinical_fixture(client, db)
+    finally:
+        db.close()
+    return client
 
 
-@pytest.mark.asyncio
-async def test_dashboard_page():
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/")
-        assert resp.status_code == 200
-        assert "text/html" in resp.headers["content-type"]
-        assert "NurseVoice" in resp.text
+def test_healthcheck():
+    client = TestClient(app)
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "healthy"
+    assert data["database"] == "connected"
 
 
-@pytest.mark.asyncio
-async def test_list_patients_api():
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/api/patients")
-        assert resp.status_code == 200
-        patients = resp.json()
-        assert len(patients) >= 1
-        assert patients[0]["patient_uid"] == "SYN-PAT-API-01"
+def test_dashboard_page():
+    client = TestClient(app)
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "NurseVoice" in resp.text
 
 
-@pytest.mark.asyncio
-async def test_create_visit_duplicate_prevention():
+def test_list_patients_api():
+    client = get_auth_client()
+    resp = client.get("/api/patients")
+    assert resp.status_code == 200
+    patients = resp.json()
+    assert len(patients) >= 1
+    assert patients[0]["patient_uid"] == "SYN-PAT-API-01"
+
+
+def test_create_visit_duplicate_prevention(monkeypatch):
     """Minor Correction 3: API returns 409 Conflict on duplicate external_meeting_id."""
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # First creation succeeds
-        payload = {
-            "patient_id": 1,
-            "nurse_name": "Sister Anita",
-            "mode": "full_consultation",
-            "consent_status": "given",
-            "external_meeting_id": "wispr-notetaker-unique-999"
-        }
-        r1 = await client.post("/api/visits", json=payload)
-        assert r1.status_code == 201
+    from app.config import settings
+    monkeypatch.setattr(settings, "WISPR_MEETING_PATIENTS", {"wispr-notetaker-unique-999": "SYN-PAT-API-01"})
+    client = get_auth_client()
+    payload = {
+        "patient_id": 1,
+        "nurse_name": "Sister Anita",
+        "mode": "full_consultation",
+        "consent_status": "given",
+        "external_meeting_id": "wispr-notetaker-unique-999"
+    }
+    r1 = client.post("/api/visits", json=payload)
+    assert r1.status_code == 201
 
-        # Second creation with identical external_meeting_id fails with 409 Conflict
-        r2 = await client.post("/api/visits", json=payload)
-        assert r2.status_code == 409
-        assert "already been imported" in r2.json()["detail"]
+    r2 = client.post("/api/visits", json=payload)
+    assert r2.status_code == 409
+    assert "already been imported" in r2.json()["detail"]
 
 
-@pytest.mark.asyncio
-async def test_import_transcript_with_speaker_segments():
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # Create visit
-        v_resp = await client.post("/api/visits", json={
-            "patient_id": 1,
-            "nurse_name": "Sister Anita",
-            "mode": "quick_dictation",
-            "consent_status": "not_applicable"
-        })
-        visit_id = v_resp.json()["id"]
+def test_import_transcript_with_speaker_segments():
+    client = get_auth_client()
+    v_resp = client.post("/api/visits", json={
+        "patient_id": 1,
+        "nurse_name": "Sister Anita",
+        "mode": "quick_dictation",
+        "consent_status": "not_applicable"
+    })
+    assert v_resp.status_code == 201
+    visit_id = v_resp.json()["id"]
 
-        # Import transcript
-        tx_payload = {
-            "visit_id": visit_id,
-            "raw_text": "BP is 130/80, pulse 76.",
-            "source": "wispr_flow",
-            "detected_language": "en",
-            "speaker_segments": [
-                {
-                    "speaker_raw": "Speaker 1",
-                    "inferred_role": "Nurse",
-                    "text": "BP is 130/80, pulse 76.",
-                    "timestamp_start": None,
-                    "timestamp_end": None
-                }
-            ]
-        }
-        tx_resp = await client.post("/api/transcripts/import", json=tx_payload)
-        assert tx_resp.status_code == 201
-        data = tx_resp.json()
-        assert data["source"] == "wispr_flow"
-        assert len(data["speaker_segments"]) == 1
-        assert data["speaker_segments"][0]["speaker_raw"] == "Speaker 1"
+    tx_payload = {
+        "visit_id": visit_id,
+        "raw_text": "BP is 130/80, pulse 76.",
+        "source": "wispr_flow",
+        "detected_language": "en",
+        "speaker_segments": [
+            {
+                "speaker_raw": "Speaker 1",
+                "inferred_role": "Nurse",
+                "text": "BP is 130/80, pulse 76.",
+                "timestamp_start": None,
+                "timestamp_end": None
+            }
+        ]
+    }
+    tx_resp = client.post("/api/transcripts/import", json=tx_payload)
+    assert tx_resp.status_code == 201
+    data = tx_resp.json()
+    assert data["source"] == "wispr_flow"
+    assert len(data["speaker_segments"]) == 1
+    assert data["speaker_segments"][0]["speaker_raw"] == "Speaker 1"

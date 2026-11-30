@@ -1,11 +1,15 @@
 import os
 from typing import Optional
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     ENV: str = "development"
     PORT: int = 8000
+    DEMO_MODE: bool = False
+    COOKIE_SECURE: bool = True
+    SESSION_HOURS: int = Field(default=8, ge=1, le=168)
     DATABASE_URL: str = "sqlite:///./instance/nursevoice.db"
     
     # AI Clinical Extraction (Optional - falls back to Regex engine if None)
@@ -14,6 +18,7 @@ class Settings(BaseSettings):
     EXTRACTION_TIMEOUT_SECONDS: float = 15.0
     
     # Wispr MCP Integration
+    WISPR_MEETING_PATIENTS: dict[str, str] = {}  # operator-provisioned meeting ID -> patient UID
     WISPR_MCP_URL: str = "https://api.wisprflow.ai/connect/mcp"
     WISPR_MCP_OAUTH_TOKEN: Optional[str] = None
 

@@ -80,7 +80,9 @@
                 {% for a in visit.patient.allergies %}
                 <span class="nv-badge nv-badge-danger"><i class="ph-bold ph-warning-circle"></i> Allergy: {{ a }}</span>
                 {% endfor %}
-                {% endif %}
+                {% else %}
+                        <span class="caption-5 text-muted">Allergies: {{ 'None known' if visit.patient and visit.patient.allergies else 'Not recorded' }}</span>
+                        {% endif %}
             </div>
         </div>
 
@@ -462,6 +464,23 @@
             </div>
         </div>
 
+        {% if record.missing_fields %}
+        <div class="nv-card mb-4">
+            <h3 class="title-3">Missing information</h3>
+            {% for field in record.missing_fields %}
+            <div class="my-2">
+                <span>{{ field | replace('_', ' ') | capitalize }}</span>
+                <button type="button" class="nv-btn nv-btn-outline button-xsm clarify-trigger-btn"
+                        data-field="{{ field }}" data-reason="Missing information">Clarify</button>
+                {% if field in ['blood_pressure', 'pulse', 'respiratory_rate', 'spo2', 'temperature', 'blood_glucose'] %}
+                <button type="button" class="nv-btn nv-btn-outline button-xsm not-measured-btn"
+                        data-field="{{ field }}">Mark not measured</button>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <!-- Conversational Voice & Text Correction Workspace (Correction C7) -->
         <div class="nv-card mb-4" id="voiceCorrectionCard">
             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -737,7 +756,7 @@
     window.CURRENT_VISIT_ID = {{ visit.id }};
     window.CURRENT_PATIENT_ID = {{ visit.patient_id }};
     window.CURRENT_REVISION = {{ record.record_revision }};
-    window.VERIFICATION_STATUS = "{{ record.verification_status }}";
+    window.VERIFICATION_STATUS = {{ record.verification_status | tojson }};
 </script>
 <script src="/static/js/verification.js"></script>
 {% endblock %}

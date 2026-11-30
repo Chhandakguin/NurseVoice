@@ -37,43 +37,36 @@ def get_db():
         db.close()
 
 
-def init_db():
-    # Import all models to ensure registration before create_all
-    import app.models  # noqa: F401
-    Base.metadata.create_all(bind=engine)
+def init_db(bind=None):
+    """Apply additive SQLite migrations; historical staff attribution stays NULL."""
+    from sqlalchemy import inspect, text
+    from sqlalchemy.exc import SQLAlchemyError
+    import app.models  # register all tables
 
-    # Auto-migration for SQLite schema updates
-    if settings.DATABASE_URL.startswith("sqlite"):
-        from sqlalchemy import text
-        with engine.connect() as conn:
-            try:
-                # clinical_records migrations
-                res = conn.execute(text("PRAGMA table_info(clinical_records)"))
-                cols = [row[1] for row in res.fetchall()]
-                if cols and "verified_vitals" not in cols:
-                    conn.execute(text("ALTER TABLE clinical_records ADD COLUMN verified_vitals JSON DEFAULT '{}'"))
-                    conn.commit()
-                if cols and "correction_evidence" not in cols:
-                    conn.execute(text("ALTER TABLE clinical_records ADD COLUMN correction_evidence JSON DEFAULT '{}'"))
-                    conn.commit()
-                if cols and "not_measured_fields" not in cols:
-                    conn.execute(text("ALTER TABLE clinical_records ADD COLUMN not_measured_fields JSON DEFAULT '{}'"))
-                    conn.commit()
+    target = bind if bind is not None else engine
+    additions = {
+        "clinical_records": {"verified_vitals": "JSON DEFAULT '{}'",
+                             "correction_evidence": "JSON DEFAULT '{}'",
+                             "not_measured_fields": "JSON DEFAULT '{}'"},
+        "care_tasks": {"is_verified": "BOOLEAN DEFAULT 0",
+                       "provenance": "VARCHAR(50) DEFAULT 'extracted'",
+                       "evidence": "JSON DEFAULT '{}'"},
+        "visits": {"staff_user_id": "INTEGER REFERENCES users(id)"},
+        "audit_logs": {"actor_user_id": "INTEGER REFERENCES users(id)"},
+    }
+    try:
+        with target.begin() as conn:
+            if target.dialect.name == "sqlite":
+                conn.exec_driver_sql("BEGIN IMMEDIATE")
+            Base.metadata.create_all(bind=conn)
+            for table, fields in additions.items():
+                columns = {col["name"] for col in inspect(conn).get_columns(table)}
+                for name, definition in fields.items():
+                    if name not in columns:
+                        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+    except SQLAlchemyError as exc:
+        raise RuntimeError("NurseVoice database migration failed. Check schema and database permissions.") from exc
 
-                # care_tasks migrations
-                t_res = conn.execute(text("PRAGMA table_info(care_tasks)"))
-                t_cols = [row[1] for row in t_res.fetchall()]
-                if t_cols and "is_verified" not in t_cols:
-                    conn.execute(text("ALTER TABLE care_tasks ADD COLUMN is_verified BOOLEAN DEFAULT 0"))
-                    conn.commit()
-                if t_cols and "provenance" not in t_cols:
-                    conn.execute(text("ALTER TABLE care_tasks ADD COLUMN provenance VARCHAR(50) DEFAULT 'extracted'"))
-                    conn.commit()
-                if t_cols and "evidence" not in t_cols:
-                    conn.execute(text("ALTER TABLE care_tasks ADD COLUMN evidence JSON DEFAULT '{}'"))
-                    conn.commit()
-            except Exception:
-                pass
 
 def lock_visit(db, visit_id):
     """Reserve the SQLite write transaction before evaluating mutable visit state."""

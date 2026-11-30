@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.transcript import TranscriptRead
 from app.schemas.clinical import ClinicalRecordRead
@@ -48,7 +48,8 @@ class VisitBase(BaseModel):
 
 
 class VisitCreate(VisitBase):
-    pass
+    mode: Literal["quick_dictation", "full_consultation"] = "quick_dictation"
+    consent_status: Literal["not_applicable", "given", "refused"] = "not_applicable"
 
 
 class VisitUpdate(BaseModel):

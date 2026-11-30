@@ -50,7 +50,9 @@
                     {% for a in visit.patient.allergies %}
                     <span class="nv-badge nv-badge-danger"><i class="ph-bold ph-warning-circle"></i> Allergy: {{ a }}</span>
                     {% endfor %}
-                {% endif %}
+                {% else %}
+                        <span class="caption-5 text-muted">Allergies: {{ 'None known' if visit.patient and visit.patient.allergies else 'Not recorded' }}</span>
+                        {% endif %}
             </div>
         </div>
 

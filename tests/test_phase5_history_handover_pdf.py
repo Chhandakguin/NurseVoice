@@ -52,6 +52,8 @@ def p5_client(p5_db_session):
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as c:
+        from tests.auth_helpers import authenticate_clinical_fixture
+        authenticate_clinical_fixture(c, p5_db_session)
         yield c
     app.dependency_overrides.clear()
 
@@ -68,6 +70,8 @@ def _seed_finalized_test_patient_and_visit(db):
     )
     db.add(p)
     db.flush()
+    from tests.auth_helpers import assign_regression_patient
+    assign_regression_patient(db, p)
 
     v = Visit(
         patient_id=p.id,
@@ -176,6 +180,8 @@ def test_unfinalized_visit_sbar_handover_blocked(p5_client, p5_db_session):
     p = Patient(patient_uid="PT-DRAFT-01", name="Draft Patient", age=45, gender="Male")
     p5_db_session.add(p)
     p5_db_session.flush()
+    from tests.auth_helpers import assign_regression_patient
+    assign_regression_patient(p5_db_session, p)
 
     v = Visit(patient_id=p.id, nurse_name="Nurse Draft", mode="quick_dictation", status="draft", consent_status="not_applicable")
     p5_db_session.add(v)
@@ -255,6 +261,8 @@ def test_export_unfinalized_visit_pdf_blocked(p5_client, p5_db_session):
     p = Patient(patient_uid="PT-UNFIN-01", name="Unfinalized Patient", age=50, gender="Male")
     p5_db_session.add(p)
     p5_db_session.flush()
+    from tests.auth_helpers import assign_regression_patient
+    assign_regression_patient(p5_db_session, p)
 
     v = Visit(patient_id=p.id, nurse_name="Nurse Unfin", mode="quick_dictation", status="draft", consent_status="not_applicable")
     p5_db_session.add(v)
@@ -446,3 +454,18 @@ def test_long_pdf_preserves_verified_markup_as_text(p5_client, p5_db_session):
         text = " ".join(page.get_text() for page in doc)
         assert "Synthetic finding 89: A < B & C" in text
         assert "unverified marker" not in text
+
+def test_verified_medication_times_survive_export(p5_client, p5_db_session):
+    import fitz
+
+    patient, visit, record, _ = _seed_finalized_test_patient_and_visit(p5_db_session)
+    record.medications_administered = [{"name": "Synthetic A", "time_given": "08:25", "verified": True}]
+    record.medication_instructions = [{"name": "Synthetic B", "timing_notes": "After evening meal", "verified": True}]
+    p5_db_session.commit()
+    html = p5_client.get(f"/patient/{patient.id}/history").text
+    pdf = p5_client.get(f"/api/visits/{visit.id}/pdf")
+    with fitz.open(stream=pdf.content, filetype="pdf") as document:
+        text = " ".join(page.get_text() for page in document)
+    for timing in ("08:25", "After evening meal"):
+        assert timing in html
+        assert timing in text

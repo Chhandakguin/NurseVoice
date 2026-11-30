@@ -7,11 +7,11 @@
             <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
                 Data Transparency
             </span>
-            <span class="caption-4 text-white-50">DPDP Act 2023 Alignment</span>
+            
         </div>
         <h1>Privacy Policy & Data Processing Disclosure</h1>
         <p>
-            Detailed disclosure of personal and health data processing, local storage architecture, third-party service dependencies, and statutory privacy alignment for the NurseVoice demonstration platform.
+            Detailed disclosure of personal and health data processing, local storage architecture, third-party service dependencies, and access controls for the NurseVoice demonstration platform.
         </p>
     </div>
 
@@ -23,7 +23,7 @@
             <strong>Synthetic Data Notice:</strong> The current NurseVoice deployment is an interactive clinical engineering prototype. The application is seeded with <strong>100% synthetic patient identities</strong>, simulated medical histories, and fictional clinical dialogues. Users must not enter real-world, unredacted, or identifiable personal health information (PHI) into this demonstration environment.
         </div>
         <p>
-            This privacy disclosure is structured in accordance with the principles of the Indian <strong>Digital Personal Data Protection Act, 2023 (DPDP Act, 2023)</strong> and the phased governance guidelines under the <strong>DPDP Rules, 2025</strong>. It discloses exact data flows, storage locations, and limitations without unsupported security guarantees.
+            Public demo credentials are for isolated synthetic demonstrations. Deployment operators provision accounts and determine patient assignments.
         </p>
     </div>
 
@@ -55,13 +55,13 @@
                     </tr>
                     <tr>
                         <td><strong>Attending Staff Data</strong></td>
-                        <td>Visiting nurse name and operational role.</td>
-                        <td>Medicolegal audit trail attribution and digital report signature stamping.</td>
+                        <td>Username, display name, role, Argon2id password hash, patient linkage or staff assignments, session digests and expiry, and login throttling records.</td>
+                        <td>Sign-in, patient access controls, and attribution of new clinical actions.</td>
                     </tr>
                     <tr>
                         <td><strong>Audio & Transcripts</strong></td>
                         <td>Spoken dictation text, diarized consultation dialogue, speaker labels (e.g., Speaker 1, Speaker 2), and audio timestamps.</td>
-                        <td>Input for natural language parsing and permanent verbatim evidence verification.</td>
+                        <td>Input for natural language parsing and review of the original transcript.</td>
                     </tr>
                     <tr>
                         <td><strong>Clinical Findings</strong></td>
@@ -87,7 +87,7 @@
         <ul>
             <li><strong>Local SQLite Storage:</strong> All patient records, clinical visits, transcripts, and audit logs are stored locally in an embedded SQLite database configured with Write-Ahead Logging (WAL) mode located in the server's <code>instance/</code> directory.</li>
             <li><strong>Honest Security Status:</strong> Database records are stored in standard SQLite files on the host filesystem. <em>NurseVoice does not claim proprietary encryption at rest in this prototype demonstration.</em> Organizations planning production deployment must configure full-disk encryption (such as BitLocker or LUKS) and strict access controls on the host operating system.</li>
-            <li><strong>Browser Storage:</strong> The application uses browser <code>localStorage</code> solely for UI preferences (such as dismissed hints and cookie consent selections). No sensitive patient identifiers or medical records are cached in persistent browser cookies.</li>
+            <li><strong>Browser storage.</strong> An essential HttpOnly cookie identifies your session. Authenticated changes require a CSRF token. Sessions expire after the configured duration or on sign-out. Browser localStorage holds the preference choice.</li>
         </ul>
     </div>
 
@@ -98,9 +98,9 @@
             Depending on deployment configuration, specific external services may be invoked:
         </p>
         <ul>
-            <li><strong>Google Gemini API (Cloud AI Extraction):</strong> When configured with an authorized API key, clinical transcripts and synthetic patient context are transmitted over HTTPS to Google's generative AI endpoints for structured Pydantic extraction. All requests are bounded by a strict 15-second timeout, and API keys are scrubbed from logs. <em>When unconfigured, NurseVoice operates 100% locally using its built-in rule-based fallback engine.</em></li>
-            <li><strong>Wispr Flow & Notetaker MCP (Voice Integration):</strong> If integrated with Wispr's remote Model Context Protocol endpoint, audio streams and meeting transcripts are processed via OAuth-authorized endpoints according to Wispr's privacy terms.</li>
-            <li><strong>Browser Web Speech API:</strong> Dictation speech recognition is handled natively by the user's web browser engine on supported devices.</li>
+            <li><strong>Google Gemini API (Cloud AI Extraction):</strong> When configured with an authorized API key, clinical transcripts and synthetic patient context are transmitted over HTTPS to Google's generative AI endpoints for structured Pydantic extraction. Rule-based extraction runs on the server when Gemini is unavailable.</li>
+            <li><strong>Wispr Flow & Notetaker MCP (Voice Integration):</strong> If integrated with Wispr's remote Model Context Protocol endpoint, the server retrieves consultation transcripts authorized for the selected patient. Wispr handles its own recording service.</li>
+            <li><strong>Browser Web Speech API:</strong> The browser's speech service may send audio to its provider for recognition.</li>
             <li><strong>Static CDN Assets:</strong> Fonts and iconography are loaded via Google Fonts, Bootstrap CDN, and Phosphor Icons CDN. These providers receive standard HTTP request headers (IP address, user agent) but never receive patient names, transcripts, or clinical findings.</li>
         </ul>
     </div>

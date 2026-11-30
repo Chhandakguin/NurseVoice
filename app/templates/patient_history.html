@@ -219,8 +219,8 @@
                             ('Symptoms', rec.symptoms, ['description', 'severity']),
                             ('Nursing observations', rec.observations, ['text', 'category']),
                             ('Procedures', rec.procedures, ['name', 'notes']),
-                            ('Administered medications', rec.medications_administered, ['name', 'dosage', 'route', 'time']),
-                            ('Medication instructions', rec.medication_instructions, ['name', 'dosage', 'frequency', 'route', 'time', 'instructions'])] %}
+                            ('Administered medications', rec.medications_administered, ['name', 'dosage', 'route', 'time_given', 'time']),
+                            ('Medication instructions', rec.medication_instructions, ['name', 'dosage', 'frequency', 'route', 'time', 'timing_notes', 'instructions'])] %}
                             {% for item in verified(items) %}
                             <p class="caption-4"><strong>{{ label }}</strong>
                             {% for key in fields if item.get(key) %} {{ item[key] }}{% endfor %}</p>

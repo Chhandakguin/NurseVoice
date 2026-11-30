@@ -136,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!text || !text.trim()) return;
 
         try {
-            const res = await fetch(`/api/visits/${visitId}/correct/preview`, {
+            const res = await clinicalRequest(`/api/visits/${visitId}/correct/preview`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ command_text: text.trim() })
@@ -183,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             try {
-                const res = await fetch(`/api/visits/${visitId}/correct/apply`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/correct/apply`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -227,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const key = btn.getAttribute("data-key");
 
             try {
-                const res = await fetch(`/api/visits/${visitId}/verify-item`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/verify-item`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -274,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.addEventListener("click", async () => {
             const field = btn.getAttribute("data-field");
             try {
-                const res = await fetch(`/api/visits/${visitId}/verify-item`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/verify-item`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -310,13 +310,13 @@ document.addEventListener("DOMContentLoaded", () => {
             const reason = btn.getAttribute("data-reason");
 
             let promptMsg = `Provide clarification for ${field} (${reason}):\n`;
-            if (field.includes("glucose") || reason.toLowerCase().includes("glucose")) {
-                promptMsg += `Enter context (Fasting / Postprandial / Random) or unit (mg/dL / mmol/L):`;
-            } else if (field.includes("temperature") || reason.toLowerCase().includes("temperature")) {
-                promptMsg += `Enter unit (°F / °C) or corrected temperature:`;
-            } else {
-                promptMsg += `Enter corrected value or clarification:`;
-            }
+            const hints = {
+                glucose_context: "Enter Fasting, Postprandial or Random.",
+                glucose_unit: "Enter mg/dL or mmol/L.",
+                temperature_unit: "Enter Celsius or Fahrenheit.",
+                blood_pressure: "Enter the systolic and diastolic readings."
+            };
+            promptMsg += hints[field] || "Enter the documented value.";
 
             const nurseInput = prompt(promptMsg);
             if (nurseInput === null || !nurseInput.trim()) return;
@@ -329,7 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             try {
-                const res = await fetch(`/api/visits/${visitId}/clarify`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/clarify`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
@@ -363,7 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.addEventListener("click", async () => {
             const taskId = btn.getAttribute("data-key");
             try {
-                const res = await fetch(`/api/visits/${visitId}/care-tasks/${taskId}/complete`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/care-tasks/${taskId}/complete`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ expected_revision: currentRevision })
@@ -394,7 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (rationale === null) return;
 
             try {
-                const res = await fetch(`/api/visits/${visitId}/clarify`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/clarify`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -434,12 +434,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (verifyAllBtn) {
         verifyAllBtn.addEventListener("click", async () => {
             try {
-                const res = await fetch(`/api/visits/${visitId}/verify-all`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/verify-all`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        expected_revision: currentRevision,
-                        nurse_signature: "Visiting Nurse Verified"
+                        expected_revision: currentRevision
                     })
                 });
 
@@ -475,7 +474,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             try {
-                const res = await fetch(`/api/visits/${visitId}/finalize`, {
+                const res = await clinicalRequest(`/api/visits/${visitId}/finalize`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({

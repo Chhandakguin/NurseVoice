@@ -35,7 +35,7 @@ def db_session():
 
     # Seed test patient
     p = Patient(
-        patient_uid="TEST-PAT-201",
+        patient_uid="SYN-PAT-101",
         name="Sunita Deshmukh",
         age=58,
         gender="Female",
@@ -62,6 +62,8 @@ def client(db_session):
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
+        from tests.auth_helpers import authenticate_clinical_fixture
+        authenticate_clinical_fixture(test_client, db_session)
         yield test_client
     app.dependency_overrides.clear()
 
@@ -72,7 +74,7 @@ def client(db_session):
 
 def test_dashboard_page_render(client):
     """Test dashboard HTML response and Geist/Navy/Teal design system elements."""
-    response = client.get("/")
+    response = client.get("/dashboard")
     assert response.status_code == 200
     assert "NurseVoice" in response.text
     assert "Active Patients Directory" in response.text
@@ -201,13 +203,15 @@ def test_wispr_status_endpoint(client):
     assert "refresh_token" not in data
 
 
-def test_wispr_demo_scenarios_endpoint(client):
+def test_wispr_demo_scenarios_endpoint(client, db_session):
     """Verify synthetic demo scenarios endpoint returns clean, uncorrupted dataset."""
-    res = client.get("/api/wispr/demo-scenarios")
+    patient = db_session.query(Patient).one()
+    res = client.get("/api/wispr/demo-scenarios", params={"patient_id": patient.id})
     assert res.status_code == 200
     data = res.json()
     assert "scenarios" in data
-    assert len(data["scenarios"]) >= 2
+    assert [scenario["id"] for scenario in data["scenarios"]] == ["DEMO-TX-001"]
+    assert all(s["patient_uid"] == patient.patient_uid for s in data["scenarios"])
     scen1 = data["scenarios"][0]
     assert "raw_text" in scen1
     assert "speaker_segments" in scen1
@@ -250,8 +254,10 @@ def test_import_consultation_synthetic_demo_with_consent(client, db_session):
     assert visit_json["transcript"]["raw_text"] is not None
 
 
-def test_import_consultation_duplicate_meeting_prevention(client, db_session):
+def test_import_consultation_duplicate_meeting_prevention(client, db_session, monkeypatch):
     """Verify duplicate external meeting IDs are blocked with 409 Conflict."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "WISPR_MEETING_PATIENTS", {"wispr-meet-abc-123": "SYN-PAT-101"})
     p = db_session.query(Patient).first()
 
     # Create visit 1 and attach external meeting ID
@@ -274,3 +280,61 @@ def test_import_consultation_duplicate_meeting_prevention(client, db_session):
     })
     assert v2.status_code == 409
     assert "already been imported" in v2.json()["detail"]
+
+def test_consultation_requires_consented_consultation_mode(client, db_session):
+    patient = db_session.query(Patient).first()
+    for mode, consent in [("quick_dictation", "given"), ("full_consultation", "refused")]:
+        visit = Visit(patient_id=patient.id, mode=mode, consent_status=consent)
+        db_session.add(visit)
+        db_session.commit()
+        res = client.post("/api/wispr/import-consultation", json={
+            "visit_id": visit.id, "source_type": "manual_import", "raw_text": "synthetic test",
+        })
+        assert res.status_code == 400
+        assert visit.transcript is None
+
+
+@pytest.mark.parametrize("state", ["withdrawn", "finalized"])
+def test_live_retrieval_rechecks_visit_state(client, db_session, monkeypatch, state):
+    from app.config import settings
+    from app.routes import wispr
+    patient = db_session.query(Patient).first()
+    visit = Visit(patient_id=patient.id, mode="full_consultation", consent_status="given")
+    db_session.add(visit)
+    db_session.commit()
+    monkeypatch.setattr(settings, "WISPR_MEETING_PATIENTS", {"fixture-meeting": patient.patient_uid})
+
+    async def retrieve(meeting_id):
+        with TestingSessionLocal() as writer:
+            current = writer.get(Visit, visit.id)
+            if state == "withdrawn":
+                current.consent_status = "refused"
+            else:
+                current.status = "finalized"
+            writer.commit()
+        return {"raw_text": "synthetic", "speaker_segments": []}
+
+    monkeypatch.setattr(wispr, "retrieve_meeting_transcript", retrieve)
+    res = client.post("/api/wispr/import-consultation", json={
+        "visit_id": visit.id, "source_type": "wispr_mcp", "external_meeting_id": "fixture-meeting",
+    })
+    assert res.status_code == (400 if state == "withdrawn" else 409)
+    assert visit.transcript is None
+
+
+def test_meetings_are_scoped_and_other_patient_cannot_import(client, db_session, monkeypatch):
+    from app.config import settings
+    patient = db_session.query(Patient).first()
+    monkeypatch.setattr(settings, "WISPR_MEETING_PATIENTS", {
+        "assigned": patient.patient_uid, "another": "OTHER-PATIENT",
+    })
+    result = client.get("/api/wispr/meetings", params={"patient_id": patient.id})
+    assert [m["id"] for m in result.json()["meetings"]] == ["assigned"]
+    visit = Visit(patient_id=patient.id, mode="full_consultation", consent_status="given")
+    db_session.add(visit)
+    db_session.commit()
+    res = client.post("/api/wispr/import-consultation", json={
+        "visit_id": visit.id, "source_type": "wispr_mcp", "external_meeting_id": "another",
+    })
+    assert res.status_code == 404
+    assert visit.transcript is None

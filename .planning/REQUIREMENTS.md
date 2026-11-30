@@ -146,3 +146,7 @@
    - Instead, NurseVoice detects **biologically implausible** values (e.g., Systolic BP > 300 or < 40 mmHg, SpO2 > 100% or < 30%, Pulse > 250 bpm, Temp > 115°F) or **ambiguous context** (e.g., blood glucose recorded without fasting/post-meal context) and highlights them with amber review flags.
 5. **Strict Handover Guardrail:**
    - The SBAR handover generator synthesizes **only confirmed observations and documented care tasks**. It strictly refuses to invent or extrapolate clinical diagnoses or medical recommendations.
+
+## 5. Phase 7 identity and access requirements
+
+Use Argon2id credentials, digest-only expiring and revocable sessions, login throttling and session-bound CSRF. Staff require a persisted assignment to access a patient. Patient accounts require an independently verified link to one patient and receive a separate finalized, nurse-confirmed view. Preserve legacy clinical identities while recording authenticated staff IDs for new visits and audit events. Live meeting access requires an operator-supplied consultation-to-patient mapping and affirmative consent. The [authorization inventory](../docs/AUTHORIZATION.md) specifies the schema, route coverage, deployment and demo provisioning.

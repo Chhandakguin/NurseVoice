@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.security import assigned_visits, require_patient, staff
+from app.services.consultation_access import require_meeting_for_patient
 from app.models.visit import Visit
 from app.models.patient import Patient
 from app.models.audit_log import AuditLog
@@ -12,9 +14,9 @@ router = APIRouter(prefix="/api/visits", tags=["Visits"])
 
 
 @router.get("", response_model=List[VisitSummary])
-def list_visits(patient_id: int = None, db: Session = Depends(get_db)):
+def list_visits(patient_id: int = None, db: Session = Depends(get_db), user=Depends(staff)):
     """List visits, optionally filtered by patient_id."""
-    query = db.query(Visit)
+    query = assigned_visits(db, user)
     if patient_id:
         query = query.filter(Visit.patient_id == patient_id)
     visits = query.order_by(Visit.visit_date.desc()).all()
@@ -39,20 +41,19 @@ def list_visits(patient_id: int = None, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=VisitRead, status_code=status.HTTP_201_CREATED)
-def create_visit(payload: VisitCreate, db: Session = Depends(get_db)):
+def create_visit(payload: VisitCreate, db: Session = Depends(get_db), user=Depends(staff)):
     """Start a new nursing documentation session with duplicate prevention and consent tracking."""
     # 1. Verify patient exists
-    patient = db.query(Patient).filter(Patient.id == payload.patient_id).first()
-    if not patient:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Patient ID {payload.patient_id} not found")
+    patient = require_patient(db, user, payload.patient_id)
 
     # 2. Check for duplicate Wispr meeting imports (Minor Correction 3)
     if payload.external_meeting_id:
+        require_meeting_for_patient(payload.external_meeting_id, patient.patient_uid)
         existing_meeting = db.query(Visit).filter(Visit.external_meeting_id == payload.external_meeting_id).first()
         if existing_meeting:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"Wispr meeting ID '{payload.external_meeting_id}' has already been imported as Visit #{existing_meeting.id}."
+                detail="Meeting has already been imported."
             )
 
     # 3. Backend Consent Enforcement (Correction 1)
@@ -66,7 +67,8 @@ def create_visit(payload: VisitCreate, db: Session = Depends(get_db)):
     # 4. Create visit
     visit = Visit(
         patient_id=payload.patient_id,
-        nurse_name=payload.nurse_name,
+        nurse_name=user.display_name,
+        staff_user_id=user.id,
         mode=payload.mode,
         consent_status=payload.consent_status,
         external_meeting_id=payload.external_meeting_id,
@@ -79,7 +81,7 @@ def create_visit(payload: VisitCreate, db: Session = Depends(get_db)):
     log = AuditLog(
         visit_id=visit.id,
         action="visit_created",
-        actor=payload.nurse_name,
+        actor=user.display_name,
         revision=1,
         details={"mode": payload.mode, "consent_status": payload.consent_status, "external_meeting_id": payload.external_meeting_id}
     )

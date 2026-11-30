@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-4">
+<h1>{{ profile.name }}</h1>
+<p>{{ profile.uid }} · {{ profile.age }} years</p>
+<p>Conditions: {{ profile.conditions|join(', ') or 'Not recorded' }}</p>
+<p>Allergies: {{ profile.allergies|join(', ') or 'Not recorded' }}</p>
+{% if trends %}<h2>Verified measurement trends</h2>
+{% for label, points in trends %}<h3>{{ label }}</h3><ul>{% for point in points %}<li>{{ point }}</li>{% endfor %}</ul>{% endfor %}{% endif %}
+<h2>Finalized visits</h2>
+{% for visit in visits %}<article><h3>{{ visit.date }}</h3>
+<a href="/patient/visits/{{ visit.id }}/pdf">Download visit report</a>
+{% if visit.measurements %}<h4>Verified measurements</h4><ul>
+{% for row in visit.measurements %}<li>{{ row.label }}: {{ row.display }}</li>{% endfor %}</ul>{% endif %}
+{% for heading, lines in visit.sections.items() %}{% if lines %}<h4>{{ heading }}</h4><ul>
+{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}{% endfor %}
+</article>{% else %}<p>No finalized visits are available yet.</p>{% endfor %}</section>
+{% endblock %}

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 import os
 
 from app.database import get_db
+from app.security import assigned_patients, assigned_visits, clinical_scope, staff
 from app.services.handover import measurements, verified
 from app.models.patient import Patient
 from app.models.visit import Visit
@@ -16,11 +17,11 @@ templates.env.globals.update(measurements=measurements, verified=verified)
 router = APIRouter(include_in_schema=False)
 
 
-@router.get("/")
+@router.get("/dashboard", dependencies=[Depends(clinical_scope)])
 def dashboard_page(request: Request, db: Session = Depends(get_db)):
     """Render the primary NurseVoice clinical dashboard."""
-    patients = db.query(Patient).all()
-    recent_visits = db.query(Visit).order_by(Visit.visit_date.desc()).limit(10).all()
+    patients = assigned_patients(db, request.state.user).all()
+    recent_visits = assigned_visits(db, request.state.user).order_by(Visit.visit_date.desc()).limit(10).all()
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
@@ -32,10 +33,10 @@ def dashboard_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
-@router.get("/documentation")
+@router.get("/documentation", dependencies=[Depends(clinical_scope)])
 def documentation_page(request: Request, patient_id: int = None, visit_id: int = None, mode: str = None, db: Session = Depends(get_db)):
     """Render the dual-mode voice documentation interface."""
-    patients = db.query(Patient).all()
+    patients = assigned_patients(db, request.state.user).all()
     selected_patient = None
     if patient_id:
         selected_patient = db.query(Patient).filter(Patient.id == patient_id).first()
@@ -54,7 +55,7 @@ def documentation_page(request: Request, patient_id: int = None, visit_id: int =
     )
 
 
-@router.get("/patient/{patient_id}/history")
+@router.get("/patient/{patient_id}/history", dependencies=[Depends(clinical_scope)])
 def patient_history_page(request: Request, patient_id: int, db: Session = Depends(get_db)):
     """Render the patient timeline, past visits, and trends."""
     patient = db.query(Patient).filter(Patient.id == patient_id).first()
@@ -89,7 +90,7 @@ def patient_history_page(request: Request, patient_id: int, db: Session = Depend
     )
 
 
-@router.get("/visit/{visit_id}/extraction")
+@router.get("/visit/{visit_id}/extraction", dependencies=[Depends(clinical_scope)])
 def visit_extraction_preview_page(request: Request, visit_id: int, db: Session = Depends(get_db)):
     """Render the clinical extraction preview with field evidence and ambiguity flags."""
     visit = db.query(Visit).filter(Visit.id == visit_id).first()
@@ -112,7 +113,7 @@ def visit_extraction_preview_page(request: Request, visit_id: int, db: Session =
     )
 
 
-@router.get("/visit/{visit_id}/verify")
+@router.get("/visit/{visit_id}/verify", dependencies=[Depends(clinical_scope)])
 def visit_verification_page(request: Request, visit_id: int, db: Session = Depends(get_db)):
     """Render the interactive clinical verification workspace with voice corrections."""
     visit = db.query(Visit).filter(Visit.id == visit_id).first()
@@ -134,7 +135,7 @@ def visit_verification_page(request: Request, visit_id: int, db: Session = Depen
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
     )
 
-@router.get("/api/patients/{patient_id}/history-data")
+@router.get("/api/patients/{patient_id}/history-data", dependencies=[Depends(clinical_scope)])
 def patient_history_data(patient_id: int, db: Session = Depends(get_db)):
     patient = db.get(Patient, patient_id)
     if not patient:

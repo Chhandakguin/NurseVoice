@@ -31,8 +31,8 @@
                                 data-uid="{{ p.patient_uid }}"
                                 data-name="{{ p.name }}"
                                 data-demographics="{{ p.age }}y, {{ p.gender }}"
-                                data-conditions="{{ p.conditions | join(', ') }}"
-                                data-allergies="{{ p.allergies | join(', ') }}"
+                                data-conditions='{{ p.conditions | tojson }}'
+                                data-allergies='{{ p.allergies | tojson }}'
                                 {% if selected_patient and selected_patient.id == p.id %}selected{% endif %}>
                             {{ p.name }} ({{ p.patient_uid }}) — {{ p.age }}y {{ p.gender }}
                         </option>
@@ -42,13 +42,13 @@
                 <div class="col-md-4">
                     <label class="form-label caption-1 text-secondary mb-1">Documentation Workflow</label>
                     <select class="form-select form-select-sm" id="sessionWorkflowMode" {% if draft %}disabled{% endif %}>
-                        <option value="quick_dictation">Mode 1: Quick Dictation (Post-Visit Observations)</option>
-                        <option value="full_consultation">Mode 2: Full Consultation (Bedside Dialogue)</option>
+                        <option value="quick_dictation" {% if draft and draft.mode == "quick_dictation" %}selected{% endif %}>Mode 1: Quick Dictation (Post-Visit Observations)</option>
+                        <option value="full_consultation" {% if draft and draft.mode == "full_consultation" %}selected{% endif %}>Mode 2: Full Consultation (Bedside Dialogue)</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label caption-1 text-secondary mb-1">Attending Nurse</label>
-                    <input type="text" id="attendingNurseInput" class="form-control form-control-sm" value="{{ draft.nurse_name if draft else 'Staff Nurse Ananya' }}" {% if draft %}readonly{% endif %} placeholder="Nurse name">
+                    <input type="text" id="attendingNurseInput" class="form-control form-control-sm" value="{{ request.state.user.display_name }}" readonly>
                 </div>
             </div>
 
@@ -81,6 +81,8 @@
                             {% for a in selected_patient.allergies %}
                             <span class="nv-badge nv-badge-warning"><i class="ph-bold ph-warning-circle"></i> {{ a }}</span>
                             {% endfor %}
+                        {% else %}
+                        <span class="caption-5 text-muted">Allergies: {{ 'None known' if selected_patient and selected_patient.allergies else 'Not recorded' }}</span>
                         {% endif %}
                     </div>
                 </div>
@@ -169,7 +171,13 @@
                     </button>
                 </div>
 
-                <textarea id="quickDictationTextarea" 
+                <label for="quickNoteSource" class="form-label">Dictation source</label>
+                <select id="quickNoteSource" class="form-select form-select-sm mb-2">
+                    <option value="manual_import">Typed or pasted note</option>
+                    <option value="wispr_flow_dictation">Dictated using Wispr Flow</option>
+                    <option value="web_speech" disabled>Browser speech recognition</option>
+                </select>
+                <textarea id="quickDictationTextarea" data-source="{{ draft.transcript.source if draft and draft.transcript else 'manual_import' }}" 
                           class="form-control font-sans body-4" 
                           rows="6" 
                           style="border-color: var(--nv-concrete); border-radius: var(--radius-sm);"

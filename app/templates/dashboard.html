@@ -141,7 +141,7 @@
                                     </span>
                                     {% endfor %}
                                 {% else %}
-                                    <span class="caption-5 text-muted">None Known</span>
+                                    <span class="caption-5 text-muted">{{ 'None Known' if p.allergies else 'Not recorded' }}</span>
                                 {% endif %}
                             </td>
                             <td class="text-end pe-3">

@@ -20,7 +20,9 @@ from app.routes import (
     reports_router,
     care_tasks_router
 )
-from scripts.seed_database import seed_patients
+from scripts.provision_accounts import provision_demo
+from app.security import clinical_scope
+from app.routes import auth, portal
 
 
 @asynccontextmanager
@@ -30,16 +32,10 @@ async def lifespan(app: FastAPI):
     print("[LIFESPAN] Initializing database schema...")
     init_db()
 
-    # 2. Auto-seed synthetic patients if table is empty
-    from app.database import SessionLocal
-    db = SessionLocal()
-    try:
-        count = seed_patients(db=db)
-        print(f"[LIFESPAN] Database ready. Synthetic patients seeded/verified ({count} newly inserted).")
-    except Exception as e:
-        print(f"[LIFESPAN ERROR] Seeding encountered: {e}")
-    finally:
-        db.close()
+    if settings.DEMO_MODE:
+        from app.database import SessionLocal
+        with SessionLocal() as db:
+            provision_demo(db)
 
     yield
     print("[LIFESPAN] Application shutdown complete.")
@@ -50,8 +46,7 @@ app = FastAPI(
     description="Voice-First Nursing Documentation Assistant for Indian Home Healthcare",
     version="0.1.0",
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc"
+    docs_url=None, redoc_url=None, openapi_url=None
 )
 
 # Mount static files
@@ -60,16 +55,18 @@ if os.path.exists(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 # Mount Routers
+app.include_router(auth.router)
+app.include_router(portal.router)
 app.include_router(pages_router)
-app.include_router(patients_router)
-app.include_router(visits_router)
-app.include_router(transcripts_router)
-app.include_router(wispr_router)
-app.include_router(extraction_router)
-app.include_router(verification_router)
-app.include_router(handovers_router)
-app.include_router(reports_router)
-app.include_router(care_tasks_router)
+app.include_router(patients_router, dependencies=[Depends(clinical_scope)])
+app.include_router(visits_router, dependencies=[Depends(clinical_scope)])
+app.include_router(transcripts_router, dependencies=[Depends(clinical_scope)])
+app.include_router(wispr_router, dependencies=[Depends(clinical_scope)])
+app.include_router(extraction_router, dependencies=[Depends(clinical_scope)])
+app.include_router(verification_router, dependencies=[Depends(clinical_scope)])
+app.include_router(handovers_router, dependencies=[Depends(clinical_scope)])
+app.include_router(reports_router, dependencies=[Depends(clinical_scope)])
+app.include_router(care_tasks_router, dependencies=[Depends(clinical_scope)])
 
 
 @app.get("/health", tags=["System"])
@@ -78,17 +75,19 @@ def healthcheck(db: Session = Depends(get_db)):
     try:
         # Run simple SELECT 1
         db.execute(text("SELECT 1"))
-        db_status = "connected"
-    except Exception as e:
-        db_status = f"unhealthy: {str(e)}"
+    except Exception:
+        return JSONResponse({"status": "unavailable"}, status_code=503)
+    return {"status": "healthy", "database": "connected"}
 
-    return {
-        "status": "healthy" if db_status == "connected" else "degraded",
-        "service": "nursevoice",
-        "version": "0.1.0",
-        "environment": settings.ENV,
-        "database": db_status
-    }
+
+@app.middleware("http")
+async def private_responses(request: Request, call_next):
+    response = await call_next(request)
+    if not request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 if __name__ == "__main__":
