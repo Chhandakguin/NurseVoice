@@ -90,13 +90,28 @@ cp .env.example .env
 
 ## Wispr Flow Notetaker MCP Setup (Optional)
 
-To connect live Wispr Notetaker consultations:
-1. Run interactive OAuth authorization:
+NurseVoice supports live bedside consultation ingestion from Wispr Flow via Model Context Protocol (MCP).
+
+### Option A: Key-Free Environment Variable
+Pass an existing valid OAuth token directly:
+```bash
+WISPR_MCP_OAUTH_TOKEN=your_token docker compose up
+```
+
+### Option B: Interactive Local OAuth & Writable Volume Override
+1. Run interactive OAuth authorization on your host:
    ```bash
    python scripts/wispr_oauth_login.py
    ```
-2. Your browser will prompt you to authorize NurseVoice with Wispr Flow. Tokens are saved securely to `.wispr_token.json`.
-3. If using Docker, `.wispr_token.json` is automatically mounted into the container as a read-only volume.
+2. Authorize NurseVoice in your browser. Tokens are saved securely to `.wispr_token.json` and `.wispr_client.json`.
+3. To enable automatic refresh persistence inside Docker, place your credential files into a `credentials/` folder and enable the override:
+   ```bash
+   mkdir -p credentials
+   cp .wispr_token.json .wispr_client.json credentials/
+   cp docker-compose.override.yml.example docker-compose.override.yml
+   docker compose up -d
+   ```
+   *Note: On a fresh clone without credentials, running `docker compose up --build` works out of the box in key-free demo mode.*
 
 ---
 

@@ -1,0 +1,7 @@
+services:
+  web:
+    environment:
+      - WISPR_CREDENTIALS_DIR=/app/credentials
+    volumes:
+      # Optional directory mount containing .wispr_token.json and .wispr_client.json
+      - ./credentials:/app/credentials:rw

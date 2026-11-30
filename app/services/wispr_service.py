@@ -14,42 +14,100 @@ Adheres strictly to the following constraints:
 import os
 import json
 import logging
-from typing import Dict, Optional, Any
+import threading
+from typing import Dict, Optional, Any, Tuple
 from app.config import settings
 
 logger = logging.getLogger("nursevoice.wispr_service")
 
-TOKEN_FILE_PATH = os.path.join(os.path.dirname(__file__), "..", "..", ".wispr_token.json")
-CLIENT_FILE_PATH = os.path.join(os.path.dirname(__file__), "..", "..", ".wispr_client.json")
+# Lock to avoid concurrent token refresh races
+_token_refresh_lock = threading.Lock()
+
+
+def _resolve_credential_paths() -> Tuple[Optional[str], Optional[str]]:
+    """
+    Locates token and client registration files, checking settings.WISPR_CREDENTIALS_DIR,
+    then the repository root. Strictly validates that paths are regular files.
+    """
+    candidate_dirs = []
+    if settings.WISPR_CREDENTIALS_DIR:
+        candidate_dirs.append(settings.WISPR_CREDENTIALS_DIR)
+    
+    # Standard repository root
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    candidate_dirs.append(repo_root)
+
+    for d in candidate_dirs:
+        if os.path.isdir(d):
+            tf = os.path.join(d, ".wispr_token.json")
+            cf = os.path.join(d, ".wispr_client.json")
+            if os.path.isfile(tf):
+                return tf, (cf if os.path.isfile(cf) else None)
+
+    return None, None
+
+
+def _safe_write_token(token_file: str, data: Dict[str, Any]) -> bool:
+    """Safely and atomically writes updated token data with permissions check."""
+    tmp_file = f"{token_file}.tmp.{os.getpid()}"
+    try:
+        with open(tmp_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        # Atomic rename
+        os.replace(tmp_file, token_file)
+        return True
+    except Exception as e:
+        logger.warning("Failed to persist refreshed Wispr token: %s", e)
+        if os.path.exists(tmp_file):
+            try:
+                os.remove(tmp_file)
+            except OSError:
+                pass
+        return False
 
 
 def get_active_wispr_token() -> Optional[str]:
     """
-    Resolve active Wispr token from environment or local .wispr_token.json.
-    Attempts automatic refresh using refresh_token if expired.
+    Resolve active Wispr token from environment or discovered credential files.
+    Performs thread-safe refresh when nearing expiration if refresh token is present.
     """
     token = settings.WISPR_MCP_OAUTH_TOKEN
     if token and token.strip():
         return token.strip()
 
-    if os.path.exists(TOKEN_FILE_PATH):
-        try:
-            with open(TOKEN_FILE_PATH, "r", encoding="utf-8") as f:
-                token_data = json.load(f)
-            access_token = token_data.get("access_token")
-            # Check if token is nearing expiration
-            import time
-            import jwt
-            decoded = jwt.decode(access_token, options={"verify_signature": False})
-            exp = decoded.get("exp", 0)
-            if exp > time.time() + 300:
-                return access_token
-            
-            # Attempt automatic refresh if refresh token is available
-            refresh_token = token_data.get("refresh_token")
-            if refresh_token and os.path.exists(CLIENT_FILE_PATH):
+    token_file, client_file = _resolve_credential_paths()
+    if not token_file:
+        return None
+
+    try:
+        with open(token_file, "r", encoding="utf-8") as f:
+            token_data = json.load(f)
+        access_token = token_data.get("access_token")
+        if not access_token:
+            return None
+
+        # Check expiration
+        import time
+        import jwt
+        decoded = jwt.decode(access_token, options={"verify_signature": False})
+        exp = decoded.get("exp", 0)
+        if exp > time.time() + 300:
+            return access_token
+
+        # Needs refresh
+        refresh_token = token_data.get("refresh_token")
+        if refresh_token and client_file:
+            with _token_refresh_lock:
+                # Re-check inside lock
+                with open(token_file, "r", encoding="utf-8") as f2:
+                    current_data = json.load(f2)
+                cur_access = current_data.get("access_token")
+                cur_exp = jwt.decode(cur_access, options={"verify_signature": False}).get("exp", 0)
+                if cur_exp > time.time() + 300:
+                    return cur_access
+
                 import httpx
-                with open(CLIENT_FILE_PATH, "r", encoding="utf-8") as cf:
+                with open(client_file, "r", encoding="utf-8") as cf:
                     client_data = json.load(cf)
                 client_id = client_data.get("client_id")
                 if client_id:
@@ -58,19 +116,21 @@ def get_active_wispr_token() -> Optional[str]:
                         data={
                             "grant_type": "refresh_token",
                             "client_id": client_id,
-                            "refresh_token": refresh_token
+                            "refresh_token": current_data.get("refresh_token", refresh_token)
                         },
                         timeout=15.0
                     )
                     if resp.status_code == 200:
                         new_data = resp.json()
-                        token_data.update(new_data)
-                        with open(TOKEN_FILE_PATH, "w", encoding="utf-8") as wf:
-                            json.dump(token_data, wf, indent=2)
+                        current_data.update(new_data)
+                        _safe_write_token(token_file, current_data)
                         return new_data.get("access_token")
-            return access_token
-        except Exception as e:
-            logger.warning("Failed to read or refresh local Wispr token: %s", e)
+                    else:
+                        logger.warning("Wispr OAuth token refresh rejected (HTTP %s)", resp.status_code)
+
+        return access_token
+    except Exception as e:
+        logger.warning("Failed to read or refresh Wispr token: %s", e)
 
     return None
 

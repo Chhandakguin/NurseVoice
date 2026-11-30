@@ -19,9 +19,6 @@ services:
     volumes:
       # Persistent SQLite database storage
       - nursevoice_demo:/app/instance
-      # Mount local token file if present on host for live Wispr MCP
-      - ./.wispr_token.json:/app/.wispr_token.json:ro
-      - ./.wispr_client.json:/app/.wispr_client.json:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 15s
