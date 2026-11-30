@@ -216,7 +216,7 @@ def main():
             print(f"Captured: {login_shot.name}")
 
             # Test demo quick fill button
-            nurse_btn = page_auth.locator("button:has-text('nurse.one')")
+            nurse_btn = page_auth.locator("button:has-text('Explore as Nurse')")
             assert nurse_btn.is_visible()
             nurse_btn.click()
 
@@ -249,7 +249,7 @@ def main():
             time.sleep(0.5)
 
             # Click patient demo button
-            pat_btn = page_patient.locator("button:has-text('patient.one')")
+            pat_btn = page_patient.locator("button:has-text('Explore as Patient')")
             assert pat_btn.is_visible()
             pat_btn.click()
 

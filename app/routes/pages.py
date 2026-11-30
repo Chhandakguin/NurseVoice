@@ -3,6 +3,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 import os
 
+from app.config import settings
 from app.database import get_db
 from app.security import assigned_patients, assigned_visits, clinical_scope, staff
 from app.services.handover import measurements, verified
@@ -12,7 +13,7 @@ from app.models.visit import Visit
 templates_dir = os.path.join(os.path.dirname(__file__), "..", "templates")
 templates = Jinja2Templates(directory=templates_dir)
 
-templates.env.globals.update(measurements=measurements, verified=verified)
+templates.env.globals.update(measurements=measurements, verified=verified, settings=settings)
 
 router = APIRouter(include_in_schema=False)
 

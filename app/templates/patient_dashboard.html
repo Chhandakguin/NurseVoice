@@ -2,58 +2,136 @@
 
 {% block content %}
 <div class="container py-4">
-    <!-- 1. Patient Profile Header -->
-    <div class="nv-card mb-4 border shadow-sm" style="background: linear-gradient(135deg, #F4F6F2 0%, #FFFFFF 100%); border-color: var(--nv-sage-border) !important;">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-            <div>
+    <!-- 1. Personalized Patient Welcome & Profile Card -->
+    <div class="nv-card mb-4 border shadow-sm p-4" style="background: linear-gradient(135deg, #F4F6F2 0%, #FFFFFF 100%); border-color: var(--nv-sage-border) !important;">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <span class="nv-badge nv-badge-sage">Patient Portal</span>
-                    <span class="caption-5 font-mono text-muted">ID: {{ profile.uid }}</span>
+                    <span class="caption-5 font-mono text-muted">MRN: {{ profile.uid }}</span>
+                    <span class="nv-badge nv-badge-outline caption-5" style="border-color: var(--nv-sage-border);">Role-Isolated</span>
                 </div>
-                <h1 class="title-1 mb-1" style="font-family: var(--nv-font-serif); color: var(--nv-black);">
-                    {{ profile.name }}
+                <h1 class="title-1 mb-2" style="font-family: var(--nv-font-serif); color: var(--nv-black);">
+                    Welcome back, {{ profile.name }}
                 </h1>
-                <div class="caption-3 text-secondary">
-                    {{ profile.age }} years &bull; Patient-Released Health Record
+                <p class="caption-3 text-secondary mb-3">
+                    Your personal home healthcare summary. Verified clinical documentation and physiological measurements released directly by your care team.
+                </p>
+                <div class="d-flex flex-wrap align-items-center gap-3 pt-1 caption-4">
+                    <span class="d-inline-flex align-items-center gap-1 text-dark">
+                        <i class="ph-bold ph-calendar text-muted"></i>
+                        <span>Age: <strong>{{ profile.age }} years</strong></span>
+                    </span>
+                    <span class="text-muted">&bull;</span>
+                    <span class="d-inline-flex align-items-center gap-1 text-dark">
+                        <i class="ph-bold ph-folder-notch-open text-muted"></i>
+                        <span>Total Encounters: <strong>{{ visits | length }}</strong></span>
+                    </span>
+                    <span class="text-muted">&bull;</span>
+                    <span class="d-inline-flex align-items-center gap-1 text-dark">
+                        <i class="ph-bold ph-shield-check text-success"></i>
+                        <span>Verified by Attending Nurse</span>
+                    </span>
                 </div>
             </div>
 
-            <!-- Health Snapshot Tags -->
-            <div class="d-flex flex-wrap gap-2">
-                {% if profile.conditions %}
-                <div class="p-2 bg-white rounded border caption-4" style="border-color: var(--nv-concrete-border) !important;">
-                    <span class="text-muted d-block caption-5">Conditions</span>
-                    <strong class="text-dark">{{ profile.conditions | join(', ') }}</strong>
-                </div>
-                {% endif %}
+            <!-- Profile Clinical Health Snapshot (Conditions & Allergies) -->
+            <div class="col-lg-5">
+                <div class="p-3 bg-white rounded-3 border shadow-none" style="border-color: var(--nv-sage-border) !important;">
+                    <div class="mb-3 pb-2 border-bottom">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="caption-5 fw-bold text-uppercase text-muted" style="letter-spacing: 0.05em;">Known Allergies</span>
+                            {% if profile.allergies and profile.allergies[0] != 'None Known' %}
+                            <span class="nv-badge nv-badge-amber caption-5">Attention</span>
+                            {% else %}
+                            <span class="nv-badge nv-badge-sage caption-5">Clear</span>
+                            {% endif %}
+                        </div>
+                        {% if profile.allergies and profile.allergies[0] != 'None Known' %}
+                        <div class="d-flex align-items-center gap-2 p-2 rounded" style="background: rgba(204, 85, 0, 0.08); border: 1px solid rgba(204, 85, 0, 0.25);">
+                            <i class="ph-bold ph-warning-circle text-danger fs-5"></i>
+                            <strong class="caption-3 text-danger">{{ profile.allergies | join(', ') }}</strong>
+                        </div>
+                        {% else %}
+                        <div class="caption-4 text-secondary d-flex align-items-center gap-1">
+                            <i class="ph-bold ph-check-circle text-success"></i>
+                            <span>No known medication or dietary allergies recorded</span>
+                        </div>
+                        {% endif %}
+                    </div>
 
-                <div class="p-2 bg-white rounded border caption-4" style="border-color: var(--nv-concrete-border) !important;">
-                    <span class="text-muted d-block caption-5">Allergies</span>
-                    {% if profile.allergies and profile.allergies[0] != 'None Known' %}
-                    <strong class="text-danger"><i class="ph-bold ph-warning-circle me-1"></i>{{ profile.allergies | join(', ') }}</strong>
-                    {% else %}
-                    <span class="text-secondary">No Known Allergies</span>
-                    {% endif %}
+                    <div>
+                        <span class="caption-5 fw-bold text-uppercase text-muted d-block mb-1" style="letter-spacing: 0.05em;">Documented Conditions</span>
+                        {% if profile.conditions %}
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for cond in profile.conditions %}
+                            <span class="badge bg-light text-dark border caption-4 px-2 py-1" style="border-color: var(--nv-concrete-border) !important; font-weight: 500;">
+                                {{ cond }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <span class="caption-4 text-muted fst-italic">No pre-existing conditions recorded</span>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 2. Verified Measurement Trends -->
+    <!-- 2. Latest Verified Vital Measurements Quick Summary -->
+    <div class="mb-5">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="ph-bold ph-heartbeat fs-4" style="color: var(--nv-sage-deep);"></i>
+                <h2 class="title-2 mb-0" style="font-family: var(--nv-font-serif);">Latest Verified Measurements</h2>
+            </div>
+            {% if visits and visits[0].measurements %}
+            <span class="caption-4 text-muted font-mono">Recorded: {{ visits[0].date }}</span>
+            {% endif %}
+        </div>
+
+        {% if visits and visits[0].measurements %}
+        <div class="row g-3">
+            {% for m in visits[0].measurements %}
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="nv-card p-3 bg-white border text-center h-100 shadow-none" style="border-color: var(--nv-concrete-border) !important;">
+                    <span class="caption-5 text-muted text-uppercase d-block mb-1" style="letter-spacing: 0.04em;">{{ m.label }}</span>
+                    <strong class="title-3 font-mono text-dark d-block mb-1">{{ m.display }}</strong>
+                    <span class="nv-badge nv-badge-sage caption-5">Verified</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <!-- Empty State for Measurements -->
+        <div class="p-4 text-center bg-white border rounded-3" style="border-color: var(--nv-concrete-border) !important;">
+            <div class="p-2 rounded-circle bg-light d-inline-flex mb-2 text-muted">
+                <i class="ph ph-activity fs-3"></i>
+            </div>
+            <h3 class="title-3 mb-1" style="font-size: 16px;">No Verified Measurements on File</h3>
+            <p class="caption-4 text-muted mb-0 max-w-500 mx-auto">
+                Verified physiological measurements will appear here immediately after your visiting nurse signs and finalizes your clinical visit.
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 3. Verified Measurement Longitudinal Trends -->
     {% if trends %}
     <div class="mb-5">
         <div class="d-flex align-items-center gap-2 mb-3">
             <i class="ph-bold ph-chart-line-up fs-4" style="color: var(--nv-sage-deep);"></i>
-            <h2 class="title-2 mb-0" style="font-family: var(--nv-font-serif);">Verified Measurement Trends</h2>
+            <h2 class="title-2 mb-0" style="font-family: var(--nv-font-serif);">Physiological Trends</h2>
         </div>
 
         <div class="row g-3">
             {% for label, points in trends %}
             <div class="col-md-6 col-lg-4">
-                <div class="nv-card h-100 p-3 bg-white border" style="border-color: var(--nv-concrete-border) !important;">
+                <div class="nv-card h-100 p-3 bg-white border shadow-none" style="border-color: var(--nv-concrete-border) !important;">
                     <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
                         <strong class="caption-3 text-dark">{{ label }}</strong>
-                        <span class="nv-badge nv-badge-sage caption-5">Verified</span>
+                        <span class="nv-badge nv-badge-sage caption-5">Multi-Visit</span>
                     </div>
                     <ul class="list-unstyled mb-0 font-mono caption-4">
                         {% for point in points %}
@@ -70,12 +148,12 @@
     </div>
     {% endif %}
 
-    <!-- 3. Finalized Visits Timeline -->
+    <!-- 4. Finalized Clinical Visits Timeline -->
     <div class="mb-5">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div class="d-flex align-items-center gap-2">
                 <i class="ph-bold ph-calendar-check fs-4" style="color: var(--nv-sage-deep);"></i>
-                <h2 class="title-2 mb-0" style="font-family: var(--nv-font-serif);">Finalized Clinical Visits</h2>
+                <h2 class="title-2 mb-0" style="font-family: var(--nv-font-serif);">Completed Visit History</h2>
             </div>
             <span class="caption-4 text-muted">{{ visits | length }} Released Encounters</span>
         </div>
@@ -89,7 +167,7 @@
                     <div>
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <h3 class="title-3 mb-0" style="font-family: var(--nv-font-serif); color: var(--nv-black);">
-                                Encounter on {{ visit.date }}
+                                Clinical Encounter &bull; {{ visit.date }}
                             </h3>
                             <span class="nv-badge nv-badge-success caption-5">Finalized &amp; Signed</span>
                         </div>
@@ -103,10 +181,10 @@
                     </a>
                 </div>
 
-                <!-- Verified Measurements Sub-Section -->
+                <!-- Verified Measurements in this Visit -->
                 {% if visit.measurements %}
                 <div class="mb-4">
-                    <h4 class="caption-3 fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.05em;">Verified Measurements</h4>
+                    <h4 class="caption-4 fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.05em;">Encounter Measurements</h4>
                     <div class="row g-2">
                         {% for row in visit.measurements %}
                         <div class="col-6 col-md-4 col-lg-2">
@@ -144,6 +222,7 @@
             {% endfor %}
         </div>
         {% else %}
+        <!-- Empty State for Visits -->
         <div class="p-5 text-center bg-white border rounded-3" style="border-color: var(--nv-concrete-border) !important;">
             <div class="p-3 rounded-circle bg-light d-inline-flex mb-3 text-muted">
                 <i class="ph ph-folder-open fs-2"></i>

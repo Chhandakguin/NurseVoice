@@ -6,7 +6,7 @@
         <div class="col-12 col-lg-10 col-xl-9">
             <div class="nv-card shadow-sm border p-0 overflow-hidden" style="border-color: var(--nv-concrete-border) !important;">
                 <div class="row g-0">
-                    <!-- Left: Institutional Assurance & Demo Reference -->
+                    <!-- Left: Institutional Assurance & Security Governance -->
                     <div class="col-md-5 p-4 p-lg-5 d-flex flex-column justify-content-between" style="background: var(--nv-sage-light); border-right: 1px solid var(--nv-sage-border);">
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-3">
@@ -36,36 +36,25 @@
                                         <span class="caption-5 text-muted">Salted high-cost cryptographic credential verification.</span>
                                     </div>
                                 </div>
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="ph-bold ph-identification-card text-success fs-5 mt-1"></i>
+                                    <div>
+                                        <strong class="caption-4 text-dark d-block">Patient Isolation</strong>
+                                        <span class="caption-5 text-muted">Patients can access only their own nurse-released records.</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Synthetic Demo Account Quick Reference -->
-                        <div class="p-3 bg-white rounded-2 border" style="border-color: var(--nv-sage-border) !important;">
-                            <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="caption-5 fw-bold text-uppercase" style="color: var(--nv-sage-deep); letter-spacing: 0.05em;">Synthetic Demo Accounts</span>
-                                <span class="nv-badge nv-badge-sage caption-5">Local Demo</span>
-                            </div>
-                            <div class="caption-5 font-mono text-muted mb-2">
-                                Password: <code class="text-dark fw-bold">NurseVoice-demo-only!</code>
-                            </div>
-                            <div class="d-flex flex-wrap gap-1">
-                                <button type="button" class="btn btn-sm btn-light border py-1 px-2 caption-5" onclick="fillDemo('nurse.one')">
-                                    <i class="ph ph-user me-1"></i> nurse.one
-                                </button>
-                                <button type="button" class="btn btn-sm btn-light border py-1 px-2 caption-5" onclick="fillDemo('nurse.two')">
-                                    <i class="ph ph-user me-1"></i> nurse.two
-                                </button>
-                                <button type="button" class="btn btn-sm btn-light border py-1 px-2 caption-5" onclick="fillDemo('patient.one')">
-                                    <i class="ph ph-heart me-1"></i> patient.one
-                                </button>
-                                <button type="button" class="btn btn-sm btn-light border py-1 px-2 caption-5" onclick="fillDemo('patient.two')">
-                                    <i class="ph ph-heart me-1"></i> patient.two
-                                </button>
-                            </div>
+                        <!-- Footer Note -->
+                        <div class="pt-3 border-top" style="border-color: var(--nv-sage-border) !important;">
+                            <span class="caption-5 text-muted d-block">
+                                <i class="ph-bold ph-info me-1"></i> For clinical emergency access protocols, contact your healthcare operations desk.
+                            </span>
                         </div>
                     </div>
 
-                    <!-- Right: Sign-in Form -->
+                    <!-- Right: Sign-in Form with Prominent Demo Section (when DEMO_MODE) -->
                     <div class="col-md-7 p-4 p-lg-5 bg-white d-flex flex-column justify-content-center">
                         <div class="mb-4">
                             <h1 class="title-1 mb-1" style="font-family: var(--nv-font-serif);">Sign in to Workspace</h1>
@@ -79,6 +68,43 @@
                         </div>
                         {% endif %}
 
+                        {% if settings.DEMO_MODE %}
+                        <!-- Prominent Demo Access Section -->
+                        <div class="p-3 mb-4 rounded-3 border" style="background: var(--nv-bg-canvas); border-color: var(--nv-sage-border) !important;">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="ph-bold ph-sparkle text-warning fs-5"></i>
+                                    <strong class="caption-3 text-dark">Instant Demo Access</strong>
+                                </div>
+                                <span class="nv-badge nv-badge-sage caption-5">Demo Mode Active</span>
+                            </div>
+                            <p class="caption-4 text-muted mb-3">
+                                Test NurseVoice with pre-configured synthetic accounts. Choose a role to pre-fill credentials:
+                            </p>
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <button type="button" class="btn btn-outline-secondary w-100 py-2 px-3 text-start d-flex align-items-center justify-content-between bg-white border" onclick="fillDemo('nurse.one')" style="border-color: var(--nv-sage-border) !important;">
+                                        <div>
+                                            <strong class="caption-3 d-block text-dark"><i class="ph-bold ph-stethoscope text-success me-1"></i> Explore as Nurse</strong>
+                                            <span class="caption-5 text-muted">Asha (Staff Workspace)</span>
+                                        </div>
+                                        <i class="ph-bold ph-arrow-right text-muted"></i>
+                                    </button>
+                                </div>
+                                <div class="col-sm-6">
+                                    <button type="button" class="btn btn-outline-secondary w-100 py-2 px-3 text-start d-flex align-items-center justify-content-between bg-white border" onclick="fillDemo('patient.one')" style="border-color: var(--nv-sage-border) !important;">
+                                        <div>
+                                            <strong class="caption-3 d-block text-dark"><i class="ph-bold ph-heart text-danger me-1"></i> Explore as Patient</strong>
+                                            <span class="caption-5 text-muted">Ramesh (Patient Portal)</span>
+                                        </div>
+                                        <i class="ph-bold ph-arrow-right text-muted"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Standard Account Sign-In Form -->
                         <form method="post" action="/login" id="loginForm" autocomplete="on">
                             <input type="hidden" name="csrf_token" value="{{ login_csrf }}">
 
