@@ -16,6 +16,8 @@ htmlcov/
 !.env.example
 .wispr_token.json
 .wispr_client.json
+credentials/
+docker-compose.override.yml
 
 # Database
 *.db

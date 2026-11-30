@@ -38,8 +38,15 @@ def session_csrf(token):
 
 def check_origin(request):
     origin = request.headers.get("origin")
-    if origin and origin != str(request.base_url).rstrip("/"):
-        raise HTTPException(403, "Invalid request origin.")
+    if origin:
+        base = str(request.base_url).rstrip("/")
+        trusted = {base}
+        for t in settings.TRUSTED_ORIGINS:
+            cleaned = str(t).strip().rstrip("/")
+            if cleaned:
+                trusted.add(cleaned)
+        if origin not in trusted:
+            raise HTTPException(403, "Invalid request origin.")
     if request.headers.get("sec-fetch-site") == "cross-site":
         raise HTTPException(403, "Cross-site submission denied.")
 

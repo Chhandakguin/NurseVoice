@@ -32,8 +32,8 @@ The offline suite passed on Windows and in the Python 3.11.18 deployment image (
 | **WP2** | Conservative Extraction & Clinical Rules Enforcement | ✅ **COMPLETED** |
 | **WP3** | Verification Integrity, Evidence Traceability & Care Tasks | ✅ **COMPLETED** |
 | **Phase 5** | Patient History, Handover & PDF Generation | ✅ **COMPLETED** ([OUTCOME.md](.planning/phases/05-safe-sbar-handovers-pdf-export/OUTCOME.md)) |
-| **Phase 6** | Institutional UI, header, footer and transparency pages | In Progress (Remediation) |
-| **Phase 7** | Authentication, patient portal and critical backend stabilization | ✅ Stabilized (Focused tests & Docker verified; Full regression pending) |
+| **Phase 6** | Institutional UI, header, footer and transparency pages | ✅ **COMPLETED** ([OUTCOME.md](.planning/phases/06-premium-ui-ux-mayo-clinic/OUTCOME.md)) |
+| **Phase 7** | Authentication, patient portal and critical backend stabilization | ✅ **STABILIZED & SECURED** (Focused tests & Docker verified; Full regression deferred) |
 | **Phase 8** | Final acceptance and submission | Deferred |
 
 ---

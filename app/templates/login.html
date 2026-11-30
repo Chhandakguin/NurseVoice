@@ -1,12 +1,155 @@
 {% extends "base.html" %}
+
 {% block content %}
-<section class="container py-5">
-<h1>Sign in to NurseVoice</h1>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="/login">
-<input type="hidden" name="csrf_token" value="{{ login_csrf }}">
-<p><label>Username <input name="username" autocomplete="username" required maxlength="100"></label></p>
-<p><label>Password <input type="password" name="password" autocomplete="current-password" required maxlength="1024"></label></p>
-<button class="btn btn-primary" type="submit">Sign in</button>
-</form></section>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-10 col-xl-9">
+            <div class="nv-card shadow-sm border p-0 overflow-hidden" style="border-color: var(--nv-concrete-border) !important;">
+                <div class="row g-0">
+                    <!-- Left: Institutional Assurance & Security Governance -->
+                    <div class="col-md-5 p-4 p-lg-5 d-flex flex-column justify-content-between" style="background: var(--nv-sage-light); border-right: 1px solid var(--nv-sage-border);">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <div class="nv-brand-icon" style="width: 36px; height: 36px; font-size: 18px;">
+                                    <i class="ph-bold ph-microphone"></i>
+                                </div>
+                                <span class="nv-brand-title" style="font-size: 20px;">NurseVoice</span>
+                            </div>
+                            <h2 class="title-2 mb-2" style="font-family: var(--nv-font-serif); color: var(--nv-black);">Clinical Access Portal</h2>
+                            <p class="caption-3 text-secondary mb-4">
+                                Role-isolated access for registered home care nursing staff and verified patients.
+                            </p>
+
+                            <!-- Security Trust Pillars -->
+                            <div class="d-flex flex-column gap-3 mb-4">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="ph-bold ph-shield-check text-success fs-5 mt-1"></i>
+                                    <div>
+                                        <strong class="caption-4 text-dark d-block">Role-Based Isolation</strong>
+                                        <span class="caption-5 text-muted">Staff access is strictly confined to assigned patient rosters.</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="ph-bold ph-lock-key text-success fs-5 mt-1"></i>
+                                    <div>
+                                        <strong class="caption-4 text-dark d-block">Argon2id Hashing</strong>
+                                        <span class="caption-5 text-muted">Salted high-cost cryptographic credential verification.</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="ph-bold ph-identification-card text-success fs-5 mt-1"></i>
+                                    <div>
+                                        <strong class="caption-4 text-dark d-block">Patient Isolation</strong>
+                                        <span class="caption-5 text-muted">Patients can access only their own nurse-released records.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer Note -->
+                        <div class="pt-3 border-top" style="border-color: var(--nv-sage-border) !important;">
+                            <span class="caption-5 text-muted d-block">
+                                <i class="ph-bold ph-info me-1"></i> For clinical emergency access protocols, contact your healthcare operations desk.
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Sign-in Form with Prominent Demo Section (when DEMO_MODE) -->
+                    <div class="col-md-7 p-4 p-lg-5 bg-white d-flex flex-column justify-content-center">
+                        <div class="mb-4">
+                            <h1 class="title-1 mb-1" style="font-family: var(--nv-font-serif);">Sign in to Workspace</h1>
+                            <p class="body-6 text-muted mb-0">Enter your clinical or patient portal credentials below.</p>
+                        </div>
+
+                        {% if error %}
+                        <div class="alert alert-danger py-2 px-3 d-flex align-items-center gap-2 mb-4" role="alert" style="border-radius: 8px;">
+                            <i class="ph-bold ph-warning-circle fs-5"></i>
+                            <div class="caption-4 fw-medium">{{ error }}</div>
+                        </div>
+                        {% endif %}
+
+                        {% if settings.DEMO_MODE %}
+                        <!-- Prominent Demo Access Section -->
+                        <div class="p-3 mb-4 rounded-3 border" style="background: var(--nv-bg-canvas); border-color: var(--nv-sage-border) !important;">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="ph-bold ph-sparkle text-warning fs-5"></i>
+                                    <strong class="caption-3 text-dark">Instant Demo Access</strong>
+                                </div>
+                                <span class="nv-badge nv-badge-sage caption-5">Demo Mode Active</span>
+                            </div>
+                            <p class="caption-4 text-muted mb-3">
+                                Test NurseVoice with pre-configured synthetic accounts. Choose a role to pre-fill credentials:
+                            </p>
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <button type="button" class="btn btn-outline-secondary w-100 py-2 px-3 text-start d-flex align-items-center justify-content-between bg-white border" onclick="fillDemo('nurse.one')" style="border-color: var(--nv-sage-border) !important;">
+                                        <div>
+                                            <strong class="caption-3 d-block text-dark"><i class="ph-bold ph-stethoscope text-success me-1"></i> Explore as Nurse</strong>
+                                            <span class="caption-5 text-muted">Asha (Staff Workspace)</span>
+                                        </div>
+                                        <i class="ph-bold ph-arrow-right text-muted"></i>
+                                    </button>
+                                </div>
+                                <div class="col-sm-6">
+                                    <button type="button" class="btn btn-outline-secondary w-100 py-2 px-3 text-start d-flex align-items-center justify-content-between bg-white border" onclick="fillDemo('patient.one')" style="border-color: var(--nv-sage-border) !important;">
+                                        <div>
+                                            <strong class="caption-3 d-block text-dark"><i class="ph-bold ph-heart text-danger me-1"></i> Explore as Patient</strong>
+                                            <span class="caption-5 text-muted">Ramesh (Patient Portal)</span>
+                                        </div>
+                                        <i class="ph-bold ph-arrow-right text-muted"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Standard Account Sign-In Form -->
+                        <form method="post" action="/login" id="loginForm" autocomplete="on">
+                            <input type="hidden" name="csrf_token" value="{{ login_csrf }}">
+
+                            <div class="mb-3">
+                                <label for="usernameInput" class="form-label caption-3 fw-semibold text-dark mb-1">Username</label>
+                                <div class="nv-input-wrapper position-relative">
+                                    <input type="text" class="form-control py-2 px-3" id="usernameInput" name="username" autocomplete="username" required maxlength="100" placeholder="e.g. nurse.one" style="border-color: var(--nv-concrete-border); font-size: 15px;">
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="passwordInput" class="form-label caption-3 fw-semibold text-dark mb-1">Password</label>
+                                <div class="nv-input-wrapper position-relative">
+                                    <input type="password" class="form-control py-2 px-3" id="passwordInput" name="password" autocomplete="current-password" required maxlength="1024" placeholder="Enter your secure password" style="border-color: var(--nv-concrete-border); font-size: 15px;">
+                                </div>
+                            </div>
+
+                            <button class="nv-btn nv-btn-amber button-md w-100 justify-content-center shadow-sm" type="submit" id="submitLoginBtn">
+                                <i class="ph-bold ph-sign-in"></i>
+                                <span>Sign In</span>
+                            </button>
+                        </form>
+
+                        <div class="mt-4 pt-3 border-top text-center">
+                            <span class="caption-5 text-muted">
+                                Protected by session-bound CSRF and SameSite cookies.
+                                <a href="/privacy" class="text-decoration-none" style="color: var(--nv-sage-deep);">Privacy Notice</a>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillDemo(username) {
+    var u = document.getElementById('usernameInput');
+    var p = document.getElementById('passwordInput');
+    if (u && p) {
+        u.value = username;
+        p.value = 'NurseVoice-demo-only!';
+        u.focus();
+    }
+}
+</script>
 {% endblock %}
