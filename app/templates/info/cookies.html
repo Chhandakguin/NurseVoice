@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Browser Storage
+            </span>
+            <span class="caption-4 text-white-50">Audited Disclosure</span>
+        </div>
+        <h1>Cookie Policy & Storage Disclosure</h1>
+        <p>
+            Transparent audit of cookies, client-side localStorage, and browser storage mechanisms utilized by the NurseVoice platform.
+        </p>
+    </div>
+
+    <!-- 1. Audit Summary -->
+    <div class="nv-info-card">
+        <h2>1. Transparent Browser Storage Audit</h2>
+        <p>
+            NurseVoice values your privacy and digital trust. We have audited all client-side storage mechanisms across the application. <strong>We do not use advertising, marketing, cross-site tracking, or commercial profiling cookies.</strong>
+        </p>
+        <p>
+            We use only essential functional mechanisms strictly required to operate the user interface, maintain clinical session state, and store your explicit privacy preferences.
+        </p>
+    </div>
+
+    <!-- 2. Breakdown Table -->
+    <div class="nv-info-card">
+        <h2>2. Categories of Storage Employed</h2>
+        <div class="table-responsive">
+            <table class="nv-table mb-3">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Storage Type</th>
+                        <th style="width: 25%;">Storage Key / Mechanism</th>
+                        <th>Classification & Purpose</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Strictly Essential</strong></td>
+                        <td>Server Session ID (Cookie)</td>
+                        <td>Maintains active HTTP session continuity between documentation views and prevents CSRF. Required for application routing.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Strictly Essential</strong></td>
+                        <td><code>nursevoice_cookie_preferences</code> (localStorage)</td>
+                        <td>Stores your affirmative cookie and storage choices so the preference dialog does not re-appear on every visit.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Functional UI State</strong></td>
+                        <td><code>speechSynthesis</code> &amp; UI State (localStorage)</td>
+                        <td>Remembers your preferred dictation speech language (e.g., <code>en-IN</code>, <code>hi-IN</code>, <code>bn-IN</code>) and dismissed educational hints.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. Managing Preferences -->
+    <div class="nv-info-card">
+        <h2>3. Managing Your Browser Preferences</h2>
+        <p>
+            You can manage or clear your preferences at any time:
+        </p>
+        <ul>
+            <li>Click <strong>Cookie Preferences</strong> in the footer to review or adjust your functional preference settings.</li>
+            <li>You can also clear your browser's local storage and cache via your browser's security settings (e.g., Chrome Settings &gt; Privacy and Security &gt; Clear Browsing Data).</li>
+        </ul>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="nv-btn nv-btn-amber button-sm" data-bs-toggle="modal" data-bs-target="#cookiePreferencesModal">
+                <i class="ph-bold ph-gear"></i> Open Cookie Preferences Dialog
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

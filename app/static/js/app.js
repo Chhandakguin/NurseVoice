@@ -31,7 +31,50 @@ const NurseVoice = (function () {
   function init() {
     initPatientDirectorySearch();
     initDocumentationWorkspace();
+    initCookiePreferences();
   }
+
+  /**
+   * Cookie Preferences Dialog Handler
+   */
+  function initCookiePreferences() {
+    const saveBtn = document.getElementById("saveCookiePreferencesBtn");
+    const toggle = document.getElementById("functionalCookiesToggle");
+    const alertBox = document.getElementById("cookiePreferenceSavedAlert");
+
+    if (toggle) {
+      const saved = localStorage.getItem("nursevoice_cookie_preferences");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          toggle.checked = parsed.functional !== false;
+        } catch (e) {
+          toggle.checked = true;
+        }
+      }
+    }
+
+    if (saveBtn && toggle) {
+      saveBtn.addEventListener("click", function () {
+        const prefs = {
+          essential: true,
+          functional: toggle.checked,
+          timestamp: new Date().toISOString()
+        };
+        localStorage.setItem("nursevoice_cookie_preferences", JSON.stringify(prefs));
+        if (alertBox) {
+          alertBox.classList.remove("d-none");
+          setTimeout(function () {
+            alertBox.classList.add("d-none");
+            const modalEl = document.getElementById("cookiePreferencesModal");
+            if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+              const modalInstance = window.bootstrap.Modal.getInstance(modalEl);
+              if (modalInstance) modalInstance.hide();
+            }
+          }, 1200);
+        }
+      });
+    }
 
   /**
    * Dashboard: Patient Directory Real-Time Search Filter

@@ -146,3 +146,97 @@ def patient_history_data(patient_id: int, db: Session = Depends(get_db)):
          and visit.clinical_record and visit.clinical_record.confirmed_by_nurse
          and visit.clinical_record.verification_status == "finalized" else []}
         for visit in visits]}
+
+
+# ==============================================================================
+# Informational & Policy Page Routes (Website Transparency)
+# ==============================================================================
+
+@router.get("/about")
+def about_page(request: Request):
+    """About NurseVoice, system architecture, and technology overview."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/about.html",
+        context={"page_title": "About NurseVoice — Voice-First Clinical Documentation"}
+    )
+
+
+@router.get("/user-guide")
+def user_guide_page(request: Request):
+    """Visual step-by-step documentation workflow guide for visiting nurses."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/user_guide.html",
+        context={"page_title": "Visiting Nurse User Guide — NurseVoice"}
+    )
+
+
+@router.get("/faq")
+def faq_page(request: Request):
+    """Frequently Asked Questions covering voice ingestion, units, and safeguards."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/faq.html",
+        context={"page_title": "Frequently Asked Questions — NurseVoice"}
+    )
+
+
+@router.get("/clinical-safety")
+def clinical_safety_page(request: Request):
+    """Comprehensive clinical safety, verification guardrails, and AI extraction oversight."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/clinical_safety.html",
+        context={"page_title": "Clinical Safety & Guardrails — NurseVoice"}
+    )
+
+
+@router.get("/privacy")
+def privacy_policy_page(request: Request):
+    """DPDP Act 2023 aligned privacy policy, local storage, and processing disclosure."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/privacy.html",
+        context={"page_title": "Privacy Policy & Data Processing — NurseVoice"}
+    )
+
+
+@router.get("/terms")
+def terms_page(request: Request):
+    """Terms and conditions of use, clinical responsibility, and service limitations."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/terms.html",
+        context={"page_title": "Terms & Conditions — NurseVoice"}
+    )
+
+
+@router.get("/cookies")
+def cookie_policy_page(request: Request):
+    """Audited cookie policy and browser storage disclosure."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/cookies.html",
+        context={"page_title": "Cookie Policy & Storage Disclosure — NurseVoice"}
+    )
+
+
+@router.get("/accessibility")
+def accessibility_page(request: Request):
+    """Accessibility statement, keyboard navigation, contrast, and motion preferences."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/accessibility.html",
+        context={"page_title": "Accessibility Statement — NurseVoice"}
+    )
+
+
+@router.get("/support")
+def support_page(request: Request):
+    """Technical support, troubleshooting, and verified project contact channel."""
+    return templates.TemplateResponse(
+        request=request,
+        name="info/support.html",
+        context={"page_title": "Contact & Support — NurseVoice"}
+    )

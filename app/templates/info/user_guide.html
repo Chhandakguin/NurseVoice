@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Documentation Manual
+            </span>
+            <span class="caption-4 text-white-50">Operational Guidelines</span>
+        </div>
+        <h1>Visiting Nurse User Guide</h1>
+        <p>
+            Standard operating procedures for documenting bedside care, managing patient consent, verifying extracted vital signs, and generating shift handovers.
+        </p>
+    </div>
+
+    <!-- Guide Step 1: Patient Selection -->
+    <div class="nv-info-card">
+        <h2>1. Selecting a Patient Encounter</h2>
+        <p>
+            Start your shift from the <strong>Clinical Dashboard</strong>. The Active Patients Directory lists registered home care patients, their demographics, chronic diagnoses (e.g., CKD, Hypertension, Type 2 Diabetes), and documented drug allergies.
+        </p>
+        <ul>
+            <li>Use the search filter to locate a patient by full name, UID (e.g., <code>PAT-P5-DEMO</code>), or active condition.</li>
+            <li>Click <strong>History</strong> to review baseline physiological vitals, active care tasks, and previous visit notes.</li>
+            <li>Click <strong>Document</strong> to begin a new clinical documentation session.</li>
+        </ul>
+    </div>
+
+    <!-- Guide Step 2: Choosing Ingestion Mode -->
+    <div class="nv-info-card">
+        <h2>2. Choosing Your Documentation Workflow</h2>
+        <p>
+            NurseVoice provides two distinct capture workflows tailored to bedside clinical context:
+        </p>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="p-3 border rounded-2 h-100" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-border) !important;">
+                    <strong class="title-4 d-block mb-1" style="color: var(--nv-black);">Mode 1: Quick Dictation</strong>
+                    <span class="caption-4 text-secondary d-block mb-2">Recommended for post-procedure documentation</span>
+                    <p class="body-6 mb-0">
+                        Use this mode immediately after dressing changes, medication administration, or catheter care. Tap the central microphone orb to dictate in Hindi, Bengali, or English, or use Wispr Flow dictation.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded-2 h-100" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-border) !important;">
+                    <strong class="title-4 d-block mb-1" style="color: var(--nv-black);">Mode 2: Bedside Consultation</strong>
+                    <span class="caption-4 text-secondary d-block mb-2">Recommended for natural patient dialogue</span>
+                    <p class="body-6 mb-0">
+                        Use this mode to capture consultation dialogue. In accordance with patient privacy regulations, the nurse must affirm the <strong>Patient Recording Consent Gate</strong> before recording or ingesting transcripts.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guide Step 3: Clinical Verification -->
+    <div class="nv-info-card">
+        <h2>3. Clinical Verification & Conversational Corrections</h2>
+        <p>
+            Automated extraction is strictly an assistive step. Every clinical record must be verified by the attending nurse before it can be finalized into the patient's permanent record:
+        </p>
+        <ul>
+            <li><strong>Inspect the 6-Vital Matrix:</strong> Review Blood Pressure, Pulse, SpO2, Temperature, Blood Glucose, and Respiratory Rate against spoken units.</li>
+            <li><strong>Check Biological Warnings:</strong> Extreme physiological readings (e.g., Pulse &gt; 120 bpm, Systolic BP &gt; 180 mmHg) trigger an amber alert box requiring explicit nurse acknowledgment.</li>
+            <li><strong>Transcript Evidence Traceability:</strong> Click on any vital card to see the exact spoken sentence and timestamp from which the value was extracted.</li>
+            <li><strong>Voice Corrections:</strong> If an extracted value needs adjustment, type or speak a correction command (e.g., <em>"Change pulse to 78 bpm"</em>). A two-phase preview dialog will display the exact diff before you confirm the change.</li>
+            <li><strong>Record Revision Tracking:</strong> Any clinical change increments the revision number and resets verification status, ensuring unreviewed alterations cannot bypass verification.</li>
+        </ul>
+    </div>
+
+    <!-- Guide Step 4: SBAR & PDF Finalization -->
+    <div class="nv-info-card">
+        <h2>4. Record Finalization, SBAR Handovers & PDF Export</h2>
+        <p>
+            Once all clinical findings are affirmatively verified, click <strong>Finalize Clinical Record</strong>. This creates an immutable, timestamped audit log entry.
+        </p>
+        <ul>
+            <li><strong>SBAR Handover:</strong> Open the objective SBAR Handover modal to generate a shift transition summary covering Situation, Background, Verified Assessment, and Documented Care Tasks. Click <strong>Listen</strong> for audio narration or <strong>Copy</strong> to transfer notes to handover messaging.</li>
+            <li><strong>Official PDF Summary:</strong> Click <strong>Download PDF</strong> to generate an A4 clinical summary formatted for printing, patient records, or physician review.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

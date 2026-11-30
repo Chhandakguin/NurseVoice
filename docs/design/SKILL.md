@@ -1,35 +1,31 @@
 ---
 name: healthcare-institutional-design
-description: "NurseVoice Design System: Mayo Clinic inspired institutional design language with strict 3-color palette (Sage Green #9CAF88, Concrete Grey #A7A7A7, Burnt Amber #CC5500), typography hierarchy (Source Serif 4, Source Sans 3, Geist Mono), top-anchored institutional header, multi-column institutional footer, and WCAG AA accessibility standards."
+description: "NurseVoice Design System: Institutional healthcare design language adhering strictly to the 60-30-10 color principle (60% Sage Green #9CAF88 dominant, 30% Concrete Grey #A7A7A7 structural, 10% Burnt Amber #CC5500 accent), typography hierarchy (Source Serif 4, Source Sans 3, Geist Mono), simplified top header, compact hero, and 4-column functional Sage Green footer."
 ---
 
 # NurseVoice Institutional Healthcare Design System
-*Inspired by the institutional design authority of Mayo Clinic (`mayoclinic.org`)*
+*Clinical Authority, Calm Focus & Website Transparency*
 
 NurseVoice transforms bedside and home-visit clinical dictation into verified, structured electronic medical records. This design system establishes institutional credibility, calm clinical focus, and rapid legibility for healthcare professionals.
 
 ---
 
-## 1. Color Palette: Strict 3-Color Hierarchy
+## 1. Color Palette: Strict 60–30–10 Color Principle
 
-To avoid visual noise and enforce institutional authority, NurseVoice strictly adheres to a **three-color system** complemented only by functional neutrals (pure white `#FFFFFF` and charcoal/black `#1A1A1A` for text and contrast).
+To enforce visual identity and avoid excessive sterility or uncontrolled accents, NurseVoice strictly applies the **60–30–10 color rule**:
 
-| Color Token | Hex Code | Role & Usage |
+| Color Token | Hex Code | Visual Role (60–30–10 Rule) |
 |---|---|---|
-| **Sage Green** | `#9CAF88` | **Primary Brand & Health Authority:** Main navigation accents, confirmed/verified clinical states, institutional card headers, footer background, calm healthcare surfaces. |
-| **Concrete Grey** | `#A7A7A7` | **Neutral Structure & Division:** Card borders, subtle section dividers, tabular grid lines, secondary button outlines, inactive or background surfaces. |
-| **Burnt Amber** | `#CC5500` | **Primary Action & Attention:** Primary CTA buttons, recording pulse visualizers, physiological warning alerts, pending care task highlights, active focus states. |
-| **Off-Black** | `#1A1A1A` | **High-Contrast Text:** Primary headings, vital sign values, medical body copy, table labels. |
-| **Pure White** | `#FFFFFF` | **Card & Surface Backgrounds:** Elevated clinical cards, input backgrounds, modal surfaces, high contrast contrast layer. |
+| **Sage Green** | `#9CAF88` | **60% Dominant Brand:** Substantial hero background, full-width footer background, verified/confirmed states, table headers, primary navigation accents, calm healthcare surfaces. |
+| **Concrete Grey** | `#A7A7A7` | **30% Structural Neutral:** Card borders, subtle section dividers, tabular gridlines, secondary button outlines, inactive or background surfaces (`#F8F8F8`, `#EDEDED`, `#D6D6D6`). |
+| **Burnt Amber** | `#CC5500` | **10% Controlled Accent:** Primary CTA buttons, recording pulse visualizers, physiological warning alerts, pending care task highlights, active focus states. |
+| **Off-Black** | `#1A1A1A` | **Functional Contrast:** Primary headings, vital sign values, medical body copy, table labels. |
+| **Pure White** | `#FFFFFF` | **Functional Surfaces:** Elevated clinical cards, input backgrounds, modal surfaces, high-contrast contrast layer. |
 
-### Color Tints & Functional Tokens
-- **Sage Subtle / Light:** `#F4F6F2` (10% tint for page background or verified vitals box), `#E8ECE2` (20% tint for subtle badges)
-- **Concrete Light / Surface:** `#F2F2F2` (page canvas background), `#E5E5E5` (subtle border lines)
-- **Burnt Amber Subtle:** `#FDF3EB` (10% tint for pending warning cards), `#B34A00` (hover state for CTA buttons)
-
-### Strictly Prohibited
-- **Zero Navy Blue or Teal** (superseded previous prototype palette).
-- **Zero Deep Forest Green, Burgundy, Cream, Purple, or arbitrary neon hues.**
+### Color Hierarchy Rules
+- **Sage Dominance:** The previous design was excessively white with dominant orange buttons. Sage Green must be visually prominent across hero banners, card accents, table headers, and global footer surfaces.
+- **Accents Restricted:** Burnt Amber is restricted to primary action buttons and urgent warnings; it must never dominate non-interactive background areas.
+- **Strictly Prohibited:** Zero navy blue, teal, deep forest green, burgundy, cream, purple, or arbitrary neon hues.
 
 ---
 
@@ -40,7 +36,7 @@ Clinical documentation requires immediate legibility and institutional trust. Nu
 ### A. Editorial Headlines & Institutional Titles: `Source Serif 4`
 - **Role:** Page hero titles, section headings, institutional card titles, modal headers.
 - **Weights:** 400 (Regular), 600 (Semibold), 700 (Bold).
-- **Aesthetic:** Evokes decades of medical literature, patient care gravitas, and institutional authority modeled after Mayo Clinic.
+- **Aesthetic:** Evokes medical literature gravitas and institutional authority.
 
 ### B. Interface & Running Clinical Copy: `Source Sans 3`
 - **Role:** Body text, form labels, nurse instructions, table contents, navigation links, button text.
@@ -61,50 +57,37 @@ Clinical documentation requires immediate legibility and institutional trust. Nu
 
 ## 3. Structural Layout & Component Architecture
 
-### A. Top-Anchored Institutional Header (Replaces Floating Pill)
-- Anchored flush to the top of the viewport (100% width) with `position: sticky; top: 0; z-index: 1000;`.
-- Clean white background (`#FFFFFF`) with a crisp 1px concrete border (`#E5E5E5`).
-- Institutional brand mark featuring the NurseVoice emblem with Sage Green badge and Mayo-style editorial serif wordmark.
-- Clear clinical navigation tabs (Dashboard, Patients, Clinical Workflow).
-- Quick Action CTA styled in Burnt Amber (`#CC5500`) for immediate visit documentation.
-- Responsive mobile drawer menu for touch screens below 768px.
+### A. Global Header (Clean & Minimal)
+- Fixed to viewport top (100% width) with `position: sticky; top: 0; z-index: 1020;`.
+- Clean white background (`#FFFFFF`) with a 1px concrete bottom border (`#EDEDED`).
+- **Contains strictly:**
+  1. NurseVoice brand icon (Sage Green background with microphone icon) and wordmark (Source Serif 4).
+  2. `Dashboard` navigation link (`/`).
+  3. `Document Visit` navigation link (`/documentation`).
+  4. `New Visit` primary action button (`/documentation`).
+- **Completely removed:** Unnecessary utility bar, promotional badges (`Clinical Active`), and logo subtitles (`Clinical Documentation`).
 
-### B. Institutional 4-Column Footer (Mayo Clinic Model)
-- Background in dignified Sage Green / Concrete contrast with clean white typography.
-- Structured into 4 distinct institutional columns:
-  1. **NurseVoice:** Voice-first clinical documentation platform purpose-built for Indian home healthcare and bedside visits.
-  2. **Clinical Services:** Quick Dictation, Bedside Consultation, Patient Records, SBAR Handover Generation.
-  3. **Resources:** Clinical Workflow Documentation, Operational Guidelines, Healthcare Security, Help & Support.
-  4. **Contact:** Official open-source repository, Clinical operations inquiries, India Home Healthcare support.
-- **Prohibited:** Any references to hackathons, prototypes, phases, or temporary slogans.
+### B. Dashboard Hero Section
+- Clean, compact, elegant Sage Green container (`background: var(--nv-sage-light); border: 1px solid var(--nv-sage-border);`).
+- Contains **only** the primary headline:
+  `Less paperwork. More patient care.`
+- **Removed:** Redundant promotional badges, system status cards, and duplicate workflow buttons inside the hero banner (the two interactive workflow cards immediately below provide those actions).
 
-### C. Hero Section (Dashboard)
-- Headline: *"Less paperwork. More patient care."* (in `Source Serif 4`, 36px/44px).
-- Subtext: *"Voice-first clinical documentation for Indian home healthcare."* (in `Source Sans 3`, 18px/28px).
-- Quick action cards with crisp 1px borders, Sage Green accent icons, and Burnt Amber action triggers.
-
-### D. Recording & Voice Workspace
-- Real-time audio waveform visualizer responding to mic input.
-- Burnt Amber recording pulse indicator (`pulse-amber` animation).
-- Duration counter in `Geist Mono` displaying elapsed time.
-- Distinct states: Idle, Listening/Recording, Processing, and Review Ready.
-
-### E. Clinical Verification Matrix
-- 6-vital physiological grid (BP, Pulse, SpO2, Temp, Resp, Glucose) rendered in high-contrast cards.
-- Verified items carry Sage Green borders and checkmarks.
-- Extreme or unacknowledged items carry Burnt Amber warning borders and explicit review buttons.
-- Two-phase conversational correction preview card with cryptographic revision binding and visual diff.
-
-### F. Patient History Workspace
-- Renamed *"Nursing Follow-up Tasks"* (formerly "Pending Nursing Follow-up Tasks").
-- Explicit guidance: *"Review pending care activities. Mark tasks completed once clinical intervention is performed."*
-- Longitudinal vitals trajectory cards and interactive SBAR Handover modal.
+### C. Functional Sage Green Footer
+- **Background:** Rich Sage Green (`#9CAF88`) with high-contrast text.
+- **Columns & Verified Destinations:**
+  1. **Explore NurseVoice**: Home (`/`), Clinical Dashboard (`/`), Quick Dictation (`/documentation?mode=quick_dictation`), Bedside Consultation (`/documentation?mode=full_consultation`), Patient Records (`/#patientDirectoryTable`).
+  2. **Resources**: About NurseVoice (`/about`), How It Works (`/about#how-it-works`), User Guide (`/user-guide`), Frequently Asked Questions (`/faq`), Clinical Safety (`/clinical-safety`).
+  3. **Legal & Privacy**: Privacy Policy (`/privacy`), Terms & Conditions (`/terms`), Cookie Policy (`/cookies`), Accessibility Statement (`/accessibility`).
+  4. **Support**: Contact & Support (`/support`), Data & Privacy Requests (`/privacy#privacy-requests`), Cookie Preferences (triggers interactive modal dialog).
+- **Copyright:** `© 2026 NurseVoice. All rights reserved.`
+- **Verified Support:** `chhandak45@gmail.com` with email icon, blank message box, and send message icon. Zero fabricated corporate addresses or telephone numbers.
 
 ---
 
-## 4. Accessibility & Motion
+## 4. Accessibility & Website Transparency
 
-- **WCAG AA Compliance:** Text contrast ratios meet or exceed 4.5:1 against card and page backgrounds.
+- **WCAG AA Compliance:** Text contrast ratios meet or exceed 4.5:1 against card, sage, and page backgrounds.
 - **Motion Restraint:** Animations decelerate with `cubic-bezier(0.22, 1, 0.36, 1)`.
 - **`prefers-reduced-motion`:** All continuous pulses and waveform transitions seamlessly collapse to static indicators when reduced motion is preferred.
-- **Full Viewport Responsiveness:** Tested and verified across 360px, 390px, 768px, 1024px, 1440px, and 1920px.
+- **Static Cache Busting:** All CSS and JS asset references include versioned queries (`style.css?v=2.2.0`) preventing stale browser cache issues.

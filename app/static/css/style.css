@@ -372,6 +372,32 @@ p, span, li, label {
   padding: var(--spacing-200);
 }
 
+/* Clean, Compact Sage Branded Hero Header */
+.nv-hero-banner {
+  background: linear-gradient(135deg, var(--nv-sage) 0%, var(--nv-sage-dark) 100%);
+  color: var(--nv-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-400) var(--spacing-400);
+  margin-bottom: var(--spacing-400);
+  box-shadow: 0 4px 16px rgba(109, 128, 91, 0.18);
+  border: 1px solid var(--nv-sage-deep);
+}
+
+.nv-hero-banner h1, .nv-hero-banner .heading-2 {
+  color: #FFFFFF !important;
+  font-family: var(--nv-font-serif);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-bottom: var(--spacing-100);
+}
+
+.nv-hero-banner p, .nv-hero-banner .body-2 {
+  color: rgba(255, 255, 255, 0.94) !important;
+  font-size: 16px;
+  max-width: 680px;
+}
+
 /* Clinical Institutional Banner */
 .nv-institutional-banner {
   background: var(--nv-sage-light);
@@ -837,13 +863,13 @@ p, span, li, label {
 }
 
 /* ==========================================================================
-   INSTITUTIONAL 4-COLUMN FOOTER (Mayo Clinic Model)
-   Rich, authoritative, multi-column institutional reference
+   INSTITUTIONAL 4-COLUMN FOOTER (Sage Green Dominance)
+   Dominant 60% Sage Green brand surface (#9CAF88) with high-contrast text
    ========================================================================== */
 .nv-footer {
-  background: var(--nv-white);
-  border-top: 2px solid var(--nv-sage);
-  color: var(--nv-text-body);
+  background: var(--nv-sage);
+  border-top: 3px solid var(--nv-sage-deep);
+  color: #FFFFFF;
   padding: var(--spacing-600) 0 var(--spacing-400);
   margin-top: var(--spacing-700);
 }
@@ -856,16 +882,16 @@ p, span, li, label {
 
 .nv-footer-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1.2fr;
+  grid-template-columns: 1.8fr 1.2fr 1.2fr 1.4fr;
   gap: var(--spacing-400);
   margin-bottom: var(--spacing-500);
 }
 
 .nv-footer-col h4 {
   font-family: var(--nv-font-serif);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--nv-black);
+  color: #FFFFFF;
   margin-bottom: var(--spacing-200);
   letter-spacing: -0.01em;
 }
@@ -873,7 +899,7 @@ p, span, li, label {
 .nv-footer-col p {
   font-size: 13.5px;
   line-height: 1.6;
-  color: var(--nv-text-secondary);
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .nv-footer-links {
@@ -883,34 +909,39 @@ p, span, li, label {
 }
 
 .nv-footer-links li {
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 
 .nv-footer-links a {
-  color: var(--nv-text-secondary);
+  color: rgba(255, 255, 255, 0.90);
   text-decoration: none;
   font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   transition: color var(--duration-fast) var(--ease-base);
 }
 
 .nv-footer-links a:hover {
-  color: var(--nv-amber);
+  color: #FFFFFF;
+  text-decoration: underline;
 }
 
 .nv-footer-bottom {
-  border-top: 1px solid var(--nv-concrete-subtle);
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
   padding-top: var(--spacing-300);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-200);
-  font-size: 12px;
-  color: var(--nv-text-muted);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .nv-footer-legal-links {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-200);
   list-style: none;
   padding: 0;
@@ -918,12 +949,120 @@ p, span, li, label {
 }
 
 .nv-footer-legal-links a {
-  color: var(--nv-text-muted);
+  color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
 }
 
 .nv-footer-legal-links a:hover {
-  color: var(--nv-amber);
+  color: #FFFFFF;
+  text-decoration: underline;
+}
+
+/* Contact Support Form Box in Footer */
+.nv-footer-contact-box {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-200);
+  margin-top: var(--spacing-100);
+}
+
+.nv-footer-contact-box textarea {
+  width: 100%;
+  background: #FFFFFF;
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: var(--radius-xs);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--nv-black);
+  resize: none;
+}
+
+.nv-footer-contact-box button {
+  background: var(--nv-amber);
+  color: #FFFFFF;
+  border: none;
+  border-radius: var(--radius-xs);
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  transition: background var(--duration-fast) var(--ease-base);
+}
+
+.nv-footer-contact-box button:hover {
+  background: var(--nv-amber-hover);
+}
+
+/* Informational & Policy Page Containers */
+.nv-info-container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.nv-info-hero {
+  background: linear-gradient(135deg, var(--nv-sage) 0%, var(--nv-sage-dark) 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-400) var(--spacing-400);
+  margin-bottom: var(--spacing-400);
+  box-shadow: 0 4px 16px rgba(109, 128, 91, 0.15);
+}
+
+.nv-info-hero h1 {
+  color: #FFFFFF !important;
+  font-family: var(--nv-font-serif);
+  font-size: 32px;
+  margin-bottom: var(--spacing-100);
+}
+
+.nv-info-hero p {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-size: 16px;
+  margin-bottom: 0;
+}
+
+.nv-info-card {
+  background: var(--nv-white);
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-400);
+  margin-bottom: var(--spacing-300);
+  box-shadow: var(--shadow-card);
+}
+
+.nv-info-card h2 {
+  font-family: var(--nv-font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--nv-black);
+  margin-bottom: var(--spacing-200);
+  padding-bottom: var(--spacing-100);
+  border-bottom: 1px solid var(--nv-concrete-subtle);
+}
+
+.nv-info-card h3 {
+  font-family: var(--nv-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--nv-sage-deep);
+  margin-top: var(--spacing-300);
+  margin-bottom: var(--spacing-100);
+}
+
+.nv-info-card p, .nv-info-card li {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--nv-text-body);
+}
+
+.nv-info-card ul {
+  padding-left: 20px;
+  margin-bottom: var(--spacing-200);
 }
 
 /* ==========================================================================

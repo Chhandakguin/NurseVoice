@@ -244,17 +244,76 @@ def run_verification():
         assert "Active Patients Directory" in content, "Missing Active Patients Directory"
         print("  -> Headline and subtext verified.")
 
+        # Verify Header cleanup (no utility bar text, no Clinical Documentation subtitle, no Clinical Active badge)
+        assert "NurseVoice Clinical Documentation System" not in content, "Utility bar text still present"
+        assert "Indian Home Healthcare Operations" not in content, "Utility bar text still present"
+        assert "Clinical Active" not in content, "Clinical Active badge still present"
+        print("  -> Cleaned Header verified (utility bar & status badge removed).")
+
+        # Verify Hero cleanup (no System Status card, no duplicate Dictation/Consultation buttons in hero)
+        assert "Conservative Rules Active" not in content, "System status card still present in hero"
+        assert "SBAR Handover Generator Ready" not in content, "System status card still present in hero"
+        print("  -> Cleaned Hero verified (status cards & duplicate hero buttons removed).")
+
         dashboard_desktop_path = screenshots_dir / "mayo_dashboard_desktop.png"
         page.screenshot(path=str(dashboard_desktop_path), full_page=True)
         print(f"  -> Screenshot saved: {dashboard_desktop_path}")
 
-        # Capture Footer Desktop
+        # Capture Footer Desktop & Verify Links and Developer Contact
         footer_desktop_path = screenshots_dir / "mayo_footer_desktop.png"
         footer_elem = page.locator(".nv-footer")
         if footer_elem.count() > 0:
             footer_elem.scroll_into_view_if_needed()
             page.screenshot(path=str(footer_desktop_path))
             print(f"  -> Footer screenshot saved: {footer_desktop_path}")
+
+        assert "chhandak45@gmail.com" in content, "Developer email missing from footer"
+        assert "2026 NurseVoice. All rights reserved." in content, "Copyright missing from footer"
+        print("  -> Footer developer contact & copyright verified.")
+
+        # Test Cookie Preferences Modal
+        cookie_pref_btn = page.locator("#cookiePreferencesBtn")
+        if cookie_pref_btn.count() > 0:
+            cookie_pref_btn.click()
+            time.sleep(0.5)
+            modal = page.locator("#cookiePreferencesModal")
+            assert modal.is_visible(), "Cookie preferences modal failed to open"
+            save_btn = page.locator("#saveCookiePreferencesBtn")
+            save_btn.click()
+            time.sleep(0.5)
+            # Check localStorage
+            cookie_pref = page.evaluate("() => localStorage.getItem('nursevoice_cookie_preferences')")
+            assert cookie_pref is not None, "Cookie preference was not saved to localStorage"
+            print(f"  -> Cookie Preferences modal and localStorage persistence verified: {cookie_pref}")
+
+        # Verify Informational Pages
+        info_routes = [
+            ("/about", "About NurseVoice"),
+            ("/user-guide", "User Guide"),
+            ("/faq", "Frequently Asked Questions"),
+            ("/clinical-safety", "Clinical Safety"),
+            ("/privacy", "Privacy Policy"),
+            ("/terms", "Terms"),
+            ("/cookies", "Cookie Policy"),
+            ("/accessibility", "Accessibility Statement"),
+            ("/support", "Support"),
+        ]
+        for path_suffix, title_text in info_routes:
+            page.goto(f"{base_url}{path_suffix}")
+            page.wait_for_load_state("networkidle")
+            sub_content = page.content()
+            assert title_text in sub_content, f"Failed to load or verify {path_suffix} with title '{title_text}'"
+        print("  -> All 9 informational and policy routes verified successfully.")
+
+        # Save sample info pages screenshots
+        page.goto(f"{base_url}/privacy")
+        page.wait_for_load_state("networkidle")
+        page.screenshot(path=str(screenshots_dir / "mayo_privacy_desktop.png"), full_page=True)
+
+        page.goto(f"{base_url}/support")
+        page.wait_for_load_state("networkidle")
+        page.screenshot(path=str(screenshots_dir / "mayo_support_desktop.png"), full_page=True)
+        print("  -> Privacy and Support screenshots saved.")
 
         # 2. Quick Dictation Workspace Desktop
         print("\n[STEP 2] Testing Quick Dictation Workspace (Desktop)...")

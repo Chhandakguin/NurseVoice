@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Digital Inclusion
+            </span>
+            <span class="caption-4 text-white-50">WCAG Guidelines</span>
+        </div>
+        <h1>Accessibility Statement</h1>
+        <p>
+            NurseVoice's commitment to inclusive, accessible clinical software design, assistive technology support, and known interface considerations.
+        </p>
+    </div>
+
+    <!-- 1. Design Philosophy -->
+    <div class="nv-info-card">
+        <h2>1. Inclusive Healthcare Design Commitment</h2>
+        <p>
+            Visiting nurses operate in varied, unpredictable physical environments—from dimly lit rural households to fast-paced roadside transitions. NurseVoice is designed to ensure maximum visual contrast, clear typographic hierarchy, and rapid keyboard or touch navigation across desktop, tablet, and mobile devices.
+        </p>
+    </div>
+
+    <!-- 2. Implemented Features -->
+    <div class="nv-info-card">
+        <h2>2. Implemented Accessibility Features</h2>
+        <ul>
+            <li><strong>High-Contrast Color Palette:</strong> Text, badges, and interactive controls adhere to WCAG 2.1 AA contrast ratios (minimum 4.5:1 against card and page backgrounds). Critical alerts use high-visibility Burnt Amber (#CC5500) borders with explicit textual warnings.</li>
+            <li><strong>Keyboard Navigability:</strong> All primary interactive elements—including patient selection dropdowns, workflow triggers, and modal dialogs—are operable via standard keyboard tabs and keys.</li>
+            <li><strong>Visible Focus Indicators:</strong> Interactive buttons and input fields exhibit a prominent 2px focus ring with 2px outline offset when navigated via keyboard.</li>
+            <li><strong>Skip to Clinical Content:</strong> A keyboard-accessible skip link is available at the very top of every page allowing screen reader and keyboard users to bypass navigation.</li>
+            <li><strong>Reduced-Motion Support:</strong> In compliance with <code>prefers-reduced-motion: reduce</code>, continuous audio waveform equalizer bounces, pulsating orb animations, and transitions automatically collapse into static, low-motion indicators.</li>
+            <li><strong>Screen Reader Semantic Tags:</strong> Structural HTML5 elements (<code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;footer&gt;</code>) and ARIA live regions provide auditory status updates during transcription and verification.</li>
+        </ul>
+    </div>
+
+    <!-- 3. Known Limitations -->
+    <div class="nv-info-card">
+        <h2>3. Known Limitations & Ongoing Improvements</h2>
+        <p>
+            While we continuously refine the platform, current limitations include:
+        </p>
+        <ul>
+            <li><strong>Browser Web Speech API:</strong> Dictation speech recognition relies on host operating system speech synthesis engines, which may vary in auditory quality across different Linux or mobile browser distributions.</li>
+            <li><strong>Formal Certification:</strong> The current platform has undergone internal accessibility testing across modern desktop and mobile browsers, but has not yet received a formal third-party VPAT / WCAG AAA audit.</li>
+        </ul>
+        <p class="mb-0">
+            If you encounter an accessibility barrier or have suggestions for improving inclusivity, please reach out to our team at <a href="mailto:chhandak45@gmail.com" class="fw-semibold text-decoration-none" style="color: var(--nv-amber);">chhandak45@gmail.com</a>.
+        </p>
+    </div>
+</div>
+{% endblock %}

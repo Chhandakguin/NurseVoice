@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Clinical Governance
+            </span>
+            <span class="caption-4 text-white-50">Safety Architecture</span>
+        </div>
+        <h1>Clinical Safety & Guardrail Architecture</h1>
+        <p>
+            How NurseVoice enforces deterministic safeguards, prevents artificial hallucination, and guarantees human clinical authority across every electronic record.
+        </p>
+    </div>
+
+    <!-- Principle 1: Human-in-the-Loop Authority -->
+    <div class="nv-info-card">
+        <h2>1. Human-in-the-Loop Authority & Non-Autonomy</h2>
+        <p>
+            In home healthcare, unreviewed automated outputs present unacceptable clinical risks. NurseVoice operates on the non-negotiable principle that <strong>AI and natural language processing are assistive tools, not decision-makers</strong>:
+        </p>
+        <ul>
+            <li><strong>Mandatory Nurse Verification:</strong> No clinical record can transition to <code>finalized</code> status without affirmative, item-level review by the attending nurse.</li>
+            <li><strong>No Auto-Finalization:</strong> Records remain in draft or unverified states until explicitly signed off.</li>
+            <li><strong>Audit Logging:</strong> Every action—from draft ingestion to correction preview and final lock—is recorded with a timestamp, nurse identifier, and record revision number in an immutable audit trail.</li>
+        </ul>
+    </div>
+
+    <!-- Principle 2: Conservative Extraction -->
+    <div class="nv-info-card">
+        <h2>2. Conservative Extraction & Anti-Hallucination Rules</h2>
+        <p>
+            Generative AI models are prone to hallucinating plausible-sounding clinical facts when unconstrained. NurseVoice deploys strict extraction rules to prevent fabricated clinical information:
+        </p>
+        <ul>
+            <li><strong>Clause-Local Context Separation:</strong> Numerical values spoken in one clause are strictly bounded to their explicit context. For example, historical fevers or pulse readings cannot be misattributed to the current body temperature.</li>
+            <li><strong>Zero Invented Medication Parameters:</strong> If a dosage, route, administration time, or frequency is not explicitly spoken in the transcript, it remains strictly unset.</li>
+            <li><strong>Preservation of Spoken Units:</strong> Spoken measurement units (such as mmHg, bpm, %, °F, °C, mg/dL, mmol/L) are captured verbatim. Readings spoken without units are flagged with an explicit <em>Unit Unspecified</em> alert.</li>
+            <li><strong>No Range-Based Guessing:</strong> Standalone numbers are never assigned to vital parameters based on arbitrary numerical ranges. Explicit contextual keywords (such as "BP", "Pulse", "Sugar") are required.</li>
+        </ul>
+    </div>
+
+    <!-- Principle 3: Evidence Traceability -->
+    <div class="nv-info-card">
+        <h2>3. Bidirectional Evidence Traceability</h2>
+        <p>
+            Every extracted clinical entity stores a permanent evidence pointer in <code>field_evidence</code> containing:
+        </p>
+        <ul>
+            <li>The verbatim sentence excerpt from the patient transcript.</li>
+            <li>The attributed speaker identifier (e.g., <em>Speaker 1 (Nurse)</em> vs <em>Speaker 2 (Patient)</em>).</li>
+            <li>The exact audio timestamp (e.g., <code>01:24</code>) for immediate playback verification.</li>
+        </ul>
+        <p class="mb-0">
+            When a nurse modifies a value during verification, the original transcript evidence is preserved intact, and a separate <code>correction_evidence</code> record is created containing the nurse's command, revision number, and timestamp.
+        </p>
+    </div>
+
+    <!-- Principle 4: SBAR & Medicolegal Boundaries -->
+    <div class="nv-info-card">
+        <h2>4. SBAR Handover Guardrails & Finalized Immutability</h2>
+        <p>
+            Shift handovers synthesize only nurse-verified findings:
+        </p>
+        <ul>
+            <li><strong>Refusal of Medical Diagnoses:</strong> The SBAR generator refuses to synthesize speculative medical conclusions (such as diagnosing sepsis or myocardial infarction).</li>
+            <li><strong>Follow-up Care Limitation:</strong> Recommendations are strictly confined to documented follow-up nursing tasks (such as scheduled dressing changes or physician notification).</li>
+            <li><strong>Finalized Record Immutability:</strong> Once finalized, a record cannot be altered by any mutation endpoint. Re-extraction and correction requests on finalized visits are blocked by optimistic concurrency controls and database guards.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

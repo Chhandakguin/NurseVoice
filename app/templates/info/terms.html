@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Legal Terms
+            </span>
+            <span class="caption-4 text-white-50">Operational Agreement</span>
+        </div>
+        <h1>Terms & Conditions of Care</h1>
+        <p>
+            Operational terms, clinical documentation boundaries, professional nurse responsibility, and service limitations governing the use of the NurseVoice platform.
+        </p>
+    </div>
+
+    <!-- 1. Intended Use & Scope -->
+    <div class="nv-info-card">
+        <h2>1. Intended Purpose & Demonstration Context</h2>
+        <p>
+            NurseVoice is an engineering demonstration platform designed to illustrate voice-first clinical documentation workflows for visiting nurses in Indian home healthcare settings. The software is provided "as is" for demonstration, evaluation, and operational research purposes using synthetic patient records.
+        </p>
+    </div>
+
+    <!-- 2. Non-Medical Device Disclaimer -->
+    <div class="nv-info-card">
+        <h2>2. Non-Medical Device & Clinical Judgment Disclaimer</h2>
+        <div class="alert p-3 rounded-2 mb-3" style="background: var(--nv-amber-light); border: 1px solid var(--nv-amber-border); color: var(--nv-amber-hover);">
+            <i class="ph-bold ph-warning-circle me-2"></i>
+            <strong>Critical Medical Disclaimer:</strong> NurseVoice is NOT a licensed healthcare provider, a certified medical device, or an autonomous diagnostic software. It does not provide medical diagnoses, treatment plans, or pharmacological prescribing.
+        </div>
+        <p>
+            The software functions solely as an administrative documentation assistant. The attending licensed nursing professional retains 100% legal, clinical, and ethical responsibility for evaluating the patient, verifying all extracted physiological measurements and medication entries, and ensuring documentation accuracy before signing or distributing any clinical record.
+        </p>
+    </div>
+
+    <!-- 3. Professional Responsibilities -->
+    <div class="nv-info-card">
+        <h2>3. Nurse User Responsibilities & Acceptable Use</h2>
+        <p>Users of the NurseVoice platform agree to the following operational requirements:</p>
+        <ul>
+            <li><strong>Mandatory Verification:</strong> You agree to examine every extracted vital sign, measurement unit, symptom, observation, procedure, and medication against spoken evidence before finalizing a record.</li>
+            <li><strong>Synthetic Data Only:</strong> In this public demonstration environment, you agree not to submit real, identifiable patient health information (PHI) or unauthorized personal recordings.</li>
+            <li><strong>Consent Compliance:</strong> Before capturing bedside audio or conversation transcripts in Mode 2, you must obtain informed, affirmative consent from the patient or legal guardian.</li>
+            <li><strong>Audit Accountability:</strong> You acknowledge that your name, actions, corrections, and timestamps are recorded in the application's immutable audit log.</li>
+        </ul>
+    </div>
+
+    <!-- 4. Intellectual Property & Limitations -->
+    <div class="nv-info-card">
+        <h2>4. Intellectual Property & Service Availability</h2>
+        <ul>
+            <li><strong>Open Source & Licenses:</strong> NurseVoice source code, clinical schemas, and architectural patterns are shared under open-source software terms. Third-party libraries (FastAPI, SQLAlchemy, Pydantic, ReportLab, Bootstrap, Phosphor Icons) remain the property of their respective copyright holders under their individual licenses.</li>
+            <li><strong>No Guaranteed Availability:</strong> As a demonstration service, NurseVoice makes no warranties regarding uninterrupted uptime, server availability, or cloud API responsiveness.</li>
+            <li><strong>Indian Jurisdiction:</strong> Any operational inquiries or legal questions arising from this project shall be governed in accordance with applicable laws of India.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

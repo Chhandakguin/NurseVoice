@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Questions & Answers
+            </span>
+            <span class="caption-4 text-white-50">Nurse Support</span>
+        </div>
+        <h1>Frequently Asked Questions</h1>
+        <p>
+            Common questions regarding speech ingestion, multilingual extraction, verification guardrails, and patient privacy.
+        </p>
+    </div>
+
+    <div class="nv-info-card">
+        <h2>General & Clinical Workflows</h2>
+
+        <h3>Which languages are supported for bedside dictation?</h3>
+        <p>
+            NurseVoice natively supports Indian English (<code>en-IN</code>), Hindi (<code>hi-IN</code>), and Bengali (<code>bn-IN</code>), including mixed colloquial speech commonly used by visiting nurses (e.g., code-switched phrases like <em>"Aaj patient ka BP 138/86 mmHg hai"</em>).
+        </p>
+
+        <h3>Does NurseVoice work if there is no internet connection at the patient's home?</h3>
+        <p>
+            Yes. NurseVoice includes an offline deterministic extraction engine powered by regular expressions and rule-based clinical parsers. When an internet connection or Google Gemini API key is unavailable, the offline engine automatically takes over, parsing vital signs, symptoms, procedures, and medications without sending data over the network.
+        </p>
+
+        <h3>Can NurseVoice automatically diagnose a patient's condition?</h3>
+        <p>
+            <strong>No, absolutely not.</strong> NurseVoice is strictly a documentation assistance tool. By architectural design, our extraction rules and SBAR handover generators refuse to speculate on medical diagnoses (e.g., diagnosing "Hypertensive Crisis" or "Sepsis") or recommend pharmacological changes. Recommendations are confined strictly to documented nursing follow-up tasks.
+        </p>
+
+        <h3>What happens if an unmentioned vital sign is not spoken?</h3>
+        <p>
+            Under our conservative clinical rules, if a vital measurement (such as blood glucose or temperature) is not explicitly spoken in the transcript, it remains unset (displaying <em>Not Recorded</em>). NurseVoice will never invent default or placeholder physiological values.
+        </p>
+
+        <h3>How does conversational voice correction work?</h3>
+        <p>
+            During verification, the nurse can type or speak corrections such as <em>"Change pulse to 78"</em> or <em>"Update temperature to 98.4 Fahrenheit"</em>. NurseVoice generates a cryptographic signature and displays a two-phase preview diff. When confirmed, the change increments the record revision and resets verification flags, ensuring all data remains verified by a licensed human nurse.
+        </p>
+
+        <h3>Can a finalized clinical record be modified?</h3>
+        <p>
+            No. Once a clinical record is finalized by the nurse, it is permanently sealed and immutable. All subsequent mutation requests (corrections, re-extractions, or status overrides) are rejected with HTTP 409 Conflict to protect the medicolegal integrity of the audit trail.
+        </p>
+    </div>
+</div>
+{% endblock %}

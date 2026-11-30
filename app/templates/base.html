@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
     <!-- Bootstrap 5 CSS (Layout Grid & Utilities) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- NurseVoice Custom Clinical Design System -->
-    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- NurseVoice Custom Clinical Design System with Cache Busting -->
+    <link rel="stylesheet" href="/static/css/style.css?v=2.2.0">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239CAF88'><path d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z'/></svg>">
 </head>
 
@@ -24,29 +24,14 @@
     <!-- Accessibility Skip Link -->
     <a href="#main-content" class="skip-link">Skip to clinical content</a>
 
-    <!-- Top-Anchored Institutional Header (Mayo Clinic Inspired) -->
+    <!-- Top-Anchored Institutional Header -->
     <header class="nv-header-top">
-        <!-- Institutional Utility Bar -->
-        <div class="nv-header-utility-bar d-none d-md-flex">
-            <div>
-                <span class="fw-semibold">NurseVoice Clinical Documentation System</span> &bull; Indian Home Healthcare Operations
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <span><i class="ph-bold ph-shield-check me-1 text-success"></i> Verified Clinical Safeguards</span>
-                <span><i class="ph-bold ph-clock me-1"></i> IST (UTC+05:30)</span>
-            </div>
-        </div>
-
-        <!-- Main Header Bar -->
         <div class="nv-header-main">
             <a class="nv-brand" href="/">
                 <div class="nv-brand-icon">
                     <i class="ph-bold ph-microphone"></i>
                 </div>
-                <div>
-                    <div class="nv-brand-title">NurseVoice</div>
-                    <span class="nv-brand-sub">Clinical Documentation</span>
-                </div>
+                <div class="nv-brand-title">NurseVoice</div>
             </a>
 
             <!-- Navigation Links -->
@@ -67,12 +52,8 @@
                 </ul>
             </nav>
 
-            <!-- Quick Action CTA (Burnt Amber) -->
+            <!-- Quick Action CTA -->
             <div class="d-flex align-items-center gap-2">
-                <span class="nv-badge nv-badge-sage d-none d-lg-inline-flex">
-                    <i class="ph-bold ph-heartbeat"></i>
-                    <span>Clinical Active</span>
-                </span>
                 <a href="/documentation" class="nv-btn nv-btn-amber button-sm">
                     <i class="ph-bold ph-plus"></i>
                     <span>New Visit</span>
@@ -86,90 +67,158 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Mayo Clinic Inspired Institutional 4-Column Footer -->
+    <!-- Functional Sage Green Institutional Footer -->
     <footer class="nv-footer">
         <div class="nv-footer-inner">
             <div class="nv-footer-grid">
-                <!-- Column 1: NurseVoice Brand & Mission -->
+                <!-- Column 1: Explore NurseVoice -->
                 <div class="nv-footer-col">
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <div class="nv-brand-icon" style="width: 32px; height: 32px; font-size: 18px;">
                             <i class="ph-bold ph-microphone"></i>
                         </div>
-                        <span class="nv-brand-title" style="font-size: 18px;">NurseVoice</span>
+                        <span class="nv-brand-title text-white" style="font-size: 19px;">NurseVoice</span>
                     </div>
-                    <p>
-                        Voice-first clinical documentation platform designed for Indian home healthcare.
-                        Transforms bedside audio and dictation into nurse-verified, structured electronic medical records with rigorous safeguards.
+                    <p class="mb-3">
+                        Voice-first clinical documentation platform designed for Indian home healthcare, converting bedside dictation into nurse-verified electronic medical records.
                     </p>
-                    <p class="small text-muted mb-0">
-                        Institutional design inspired by medical literature clarity and clinical safety principles.
-                    </p>
-                </div>
-
-                <!-- Column 2: Clinical Services -->
-                <div class="nv-footer-col">
-                    <h4>Clinical Services</h4>
+                    <h4 class="mt-3 mb-2" style="font-size: 15px;">Explore NurseVoice</h4>
                     <ul class="nv-footer-links">
-                        <li><a href="/documentation"><i class="ph ph-caret-right me-1"></i> Quick Dictation</a></li>
-                        <li><a href="/documentation"><i class="ph ph-caret-right me-1"></i> Bedside Consultation</a></li>
-                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Patient Records Directory</a></li>
-                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> SBAR Clinical Handovers</a></li>
+                        <li><a href="/"><i class="ph ph-house"></i> Home</a></li>
+                        <li><a href="/"><i class="ph ph-squares-four"></i> Clinical Dashboard</a></li>
+                        <li><a href="/documentation?mode=quick_dictation"><i class="ph ph-microphone"></i> Quick Dictation</a></li>
+                        <li><a href="/documentation?mode=full_consultation"><i class="ph ph-chats-circle"></i> Bedside Consultation</a></li>
+                        <li><a href="/#patientDirectoryTable"><i class="ph ph-users"></i> Patient Records</a></li>
                     </ul>
                 </div>
 
-                <!-- Column 3: Resources & Guidelines -->
+                <!-- Column 2: Resources -->
                 <div class="nv-footer-col">
                     <h4>Resources</h4>
                     <ul class="nv-footer-links">
-                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Clinical Workflow Documentation</a></li>
-                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Standard Operating Guidelines</a></li>
-                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Physiological Review Rules</a></li>
-                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Help & Technical Support</a></li>
+                        <li><a href="/about"><i class="ph ph-info"></i> About NurseVoice</a></li>
+                        <li><a href="/about#how-it-works"><i class="ph ph-gear-six"></i> How It Works</a></li>
+                        <li><a href="/user-guide"><i class="ph ph-book-open"></i> User Guide</a></li>
+                        <li><a href="/faq"><i class="ph ph-question"></i> Frequently Asked Questions</a></li>
+                        <li><a href="/clinical-safety"><i class="ph ph-shield-check"></i> Clinical Safety</a></li>
                     </ul>
                 </div>
 
-                <!-- Column 4: Contact & Operations -->
+                <!-- Column 3: Legal & Privacy -->
                 <div class="nv-footer-col">
-                    <h4>Contact & Operations</h4>
-                    <p class="mb-2">
-                        <strong>Indian Home Healthcare Initiative</strong><br>
-                        Clinical Engineering & Documentation Support
-                    </p>
+                    <h4>Legal & Privacy</h4>
                     <ul class="nv-footer-links">
+                        <li><a href="/privacy"><i class="ph ph-lock-key"></i> Privacy Policy</a></li>
+                        <li><a href="/terms"><i class="ph ph-file-text"></i> Terms & Conditions</a></li>
+                        <li><a href="/cookies"><i class="ph ph-cookie"></i> Cookie Policy</a></li>
+                        <li><a href="/accessibility"><i class="ph ph-eye"></i> Accessibility Statement</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4: Support & Developer Channel -->
+                <div class="nv-footer-col">
+                    <h4>Support</h4>
+                    <ul class="nv-footer-links mb-3">
+                        <li><a href="/support"><i class="ph ph-headset"></i> Contact & Support</a></li>
+                        <li><a href="/privacy#privacy-requests"><i class="ph ph-user-gear"></i> Data & Privacy Requests</a></li>
                         <li>
-                            <a href="https://github.com" target="_blank" rel="noopener noreferrer">
-                                <i class="ph ph-github-logo me-1"></i> Open Source Repository
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#cookiePreferencesModal">
+                                <i class="ph ph-sliders-horizontal"></i> Cookie Preferences
                             </a>
                         </li>
-                        <li>
-                            <span class="text-secondary small">
-                                <i class="ph ph-shield-check me-1 text-success"></i> Encrypted Local Storage
-                            </span>
-                        </li>
                     </ul>
+
+                    <!-- Verified Developer Gmail Box -->
+                    <div class="nv-footer-contact-box">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="ph-bold ph-envelope fs-5" style="color: #FFFFFF;"></i>
+                            <span class="caption-4 fw-semibold text-white">Direct Project Contact</span>
+                        </div>
+                        <a href="mailto:chhandak45@gmail.com" class="caption-4 d-block mb-2 text-white-50 text-decoration-none">
+                            <span class="text-white fw-semibold">chhandak45@gmail.com</span>
+                        </a>
+                        <form action="mailto:chhandak45@gmail.com" method="get" enctype="text/plain">
+                            <input type="hidden" name="subject" value="NurseVoice Inquiry">
+                            <textarea name="body" rows="2" placeholder="Send a message or inquiry..." aria-label="Message to chhandak45@gmail.com"></textarea>
+                            <button type="submit" title="Send email to chhandak45@gmail.com">
+                                <i class="ph-bold ph-paper-plane-tilt"></i>
+                                <span>Send</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
 
             <!-- Footer Bottom Bar -->
             <div class="nv-footer-bottom">
                 <div>
-                    &copy; 2026 NurseVoice Clinical Systems. All rights reserved.
+                    &copy; 2026 NurseVoice. All rights reserved.
                 </div>
                 <ul class="nv-footer-legal-links">
-                    <li><a href="#main-content">Privacy Policy</a></li>
-                    <li><a href="#main-content">Terms of Care</a></li>
-                    <li><a href="#main-content">Accessibility Statement</a></li>
-                    <li><a href="#main-content">Clinical Disclaimers</a></li>
+                    <li><a href="/privacy">Privacy Policy</a></li>
+                    <li><a href="/terms">Terms & Conditions</a></li>
+                    <li><a href="/cookies">Cookie Policy</a></li>
+                    <li><a href="/accessibility">Accessibility Statement</a></li>
+                    <li><a href="/clinical-safety">Clinical Safety</a></li>
                 </ul>
             </div>
         </div>
     </footer>
 
+    <!-- Working Cookie Preferences Modal -->
+    <div class="modal fade" id="cookiePreferencesModal" tabindex="-1" aria-labelledby="cookieModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom py-3" style="background: var(--nv-sage-light);">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="ph-bold ph-cookie fs-4" style="color: var(--nv-sage-deep);"></i>
+                        <h3 class="title-3 mb-0" id="cookieModalTitle" style="color: var(--nv-black);">Cookie & Storage Preferences</h3>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="body-6 text-secondary mb-3">
+                        NurseVoice uses only functional, non-advertising client-side mechanisms required to operate the clinical interface. You can review and adjust functional options below.
+                    </p>
+
+                    <div class="p-3 border rounded-2 mb-3 bg-light" style="border-color: var(--nv-concrete-subtle) !important;">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="body-4" style="color: var(--nv-black);">Strictly Essential Storage</strong>
+                            <span class="nv-badge nv-badge-sage caption-5">Always Active</span>
+                        </div>
+                        <p class="caption-4 text-muted mb-0">
+                            Required for application routing, CSRF protection, and session security. Cannot be disabled.
+                        </p>
+                    </div>
+
+                    <div class="p-3 border rounded-2 mb-3 bg-white" style="border-color: var(--nv-concrete-border) !important;">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="body-4" style="color: var(--nv-black);">Functional UI Preferences</strong>
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" id="functionalCookiesToggle" checked style="accent-color: var(--nv-sage-dark);">
+                            </div>
+                        </div>
+                        <p class="caption-4 text-muted mb-0">
+                            Remembers your selected dictation speech language (Hindi, Bengali, English) and dismissed educational workflow tips.
+                        </p>
+                    </div>
+
+                    <div id="cookiePreferenceSavedAlert" class="alert alert-success py-2 px-3 small d-none" role="alert">
+                        <i class="ph-bold ph-check-circle me-1"></i> Preferences saved successfully!
+                    </div>
+                </div>
+                <div class="modal-footer border-top py-2 bg-light">
+                    <button type="button" class="nv-btn nv-btn-outline button-xsm" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="nv-btn nv-btn-amber button-xsm" id="saveCookiePreferencesBtn">Save Preferences</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Custom Application Controller -->
-    <script src="/static/js/app.js"></script>
+    <!-- Custom Application Controller with Cache Busting -->
+    <script src="/static/js/app.js?v=2.2.0"></script>
     {% block scripts %}{% endblock %}
 </body>
 

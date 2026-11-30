@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Support & Inquiries
+            </span>
+            <span class="caption-4 text-white-50">Technical Assistance</span>
+        </div>
+        <h1>Contact & Project Support</h1>
+        <p>
+            Technical troubleshooting, operational inquiries, and direct communication channels for the NurseVoice platform.
+        </p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Contact Channel Form (User's Verified Gmail Channel) -->
+        <div class="col-lg-6">
+            <div class="nv-info-card h-100">
+                <h2>Direct Developer Support</h2>
+                <p>
+                    For questions about software architecture, clinical workflow implementation, or evaluation feedback, send a direct message to the project maintainer:
+                </p>
+
+                <div class="d-flex align-items-center gap-3 p-3 rounded-2 mb-3" style="background: var(--nv-sage-light); border: 1px solid var(--nv-sage-border);">
+                    <div class="p-2 rounded-circle bg-white text-danger d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
+                        <i class="ph-bold ph-envelope fs-4" style="color: #EA4335;"></i>
+                    </div>
+                    <div>
+                        <span class="caption-4 text-muted d-block">Verified Project Email</span>
+                        <a href="mailto:chhandak45@gmail.com" class="body-4 fw-semibold text-decoration-none" style="color: var(--nv-black);">
+                            chhandak45@gmail.com
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Blank Message Box & Send Message Icon Form -->
+                <form action="mailto:chhandak45@gmail.com" method="get" enctype="text/plain">
+                    <div class="mb-3">
+                        <label for="supportSubject" class="form-label caption-1 text-secondary">Inquiry Topic</label>
+                        <input type="text" name="subject" id="supportSubject" class="form-control form-control-sm" placeholder="e.g. NurseVoice Question / Feedback" value="NurseVoice Inquiry">
+                    </div>
+                    <div class="mb-3">
+                        <label for="supportBody" class="form-label caption-1 text-secondary">Message</label>
+                        <textarea name="body" id="supportBody" rows="5" class="form-control form-control-sm" placeholder="Write your message or question here..."></textarea>
+                    </div>
+                    <button type="submit" class="nv-btn nv-btn-amber button-sm">
+                        <i class="ph-bold ph-paper-plane-tilt"></i>
+                        <span>Send Message</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Troubleshooting Guidance -->
+        <div class="col-lg-6">
+            <div class="nv-info-card h-100">
+                <h2>Quick Troubleshooting</h2>
+                <div class="d-flex flex-column gap-3 mt-2">
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle) !important;">
+                        <strong class="title-4 d-block mb-1" style="color: var(--nv-black);">Microphone Permission Denied</strong>
+                        <p class="body-6 text-secondary mb-0">
+                            If browser dictation does not capture speech, check your browser's address bar settings (padlock or tune icon) and ensure Microphone access is set to <em>Allow</em>.
+                        </p>
+                    </div>
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle) !important;">
+                        <strong class="title-4 d-block mb-1" style="color: var(--nv-black);">Offline vs Cloud Mode</strong>
+                        <p class="body-6 text-secondary mb-0">
+                            NurseVoice runs reliably without external credentials using its built-in rule-based fallback parser. If Gemini API is configured in <code>.env</code>, requests are securely bounded to a 15-second timeout.
+                        </p>
+                    </div>
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle) !important;">
+                        <strong class="title-4 d-block mb-1" style="color: var(--nv-black);">Local Docker Execution</strong>
+                        <p class="body-6 text-secondary mb-0">
+                            Run <code>docker compose up --build</code> to start the containerized service locally with SQLite database persistence in the <code>instance/</code> directory.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

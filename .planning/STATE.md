@@ -2,16 +2,25 @@
 
 **Project:** NurseVoice — Multilingual Voice-First Nursing Documentation Assistant  
 **Workspace:** `India Runs On Voice`  
-**Current Milestone:** Phase 5 remediation complete — independent review pending
-**Current Phase:** Phase 5 (Completed)  
-**Status:** Phase 5 acceptance passed on isolated synthetic records; awaiting independent review
+**Current Milestone:** Phase 6 remediation complete — ready for final Phase 7 packaging
+**Current Phase:** Phase 6 (Completed)  
+**Status:** Phase 6 UI cleanup, functional footer, transparency pages, and cookie preferences verified; 127 offline tests and Playwright desktop/mobile suites passing
 **Last Updated:** 2026-11-30
 
 ---
 
-## Final Phase 5 acceptance
+## Phase 6 Remediation: Final UI Cleanup, Functional Footer & Website Transparency
 
-The offline suite passed on Windows and in the Python 3.11.18 deployment image (127 passed, one live test deselected). The isolated Compose service returned HTTP 200 for health, history, SBAR and PDF export. Chromium acceptance passed at 1280px and 390px. Phase 5 uses a five-visit handover window, explicit task completion, and verified-only clinical output. Historical finalization times missing from the audit log display as unavailable. Live services and audible speech playback were outside this run.
+- **Strict 60–30–10 Colour Balance:** Sage Green (`#9CAF88`, 60%) dominant on hero banner and footer; Concrete Grey (`#A7A7A7`, 30%) for structural boundaries and table dividers; Burnt Amber (`#CC5500`, 10%) for primary CTAs and active recording pulses. Off-Black (`#1A1A1A`) and Pure White (`#FFFFFF`) functional neutrals.
+- **Header Cleanup:** Purged operational utility bar, subtitle, and status pill; kept strictly the NurseVoice logo, navigation links (Dashboard, Document Visit), and New Visit CTA.
+- **Hero Simplification:** Removed system status card, metric chips, and duplicate action buttons; retained pure Sage Green banner with headline *"Less paperwork. More patient care."* and subtext *"Voice-first clinical documentation for Indian home healthcare."*.
+- **Authoritative Sage Green Footer:** Full-width `#9CAF88` background with 4 columns (17 genuine links): Explore NurseVoice, Resources, Legal & Privacy, Support.
+- **Developer Transparency & Contact:** Embedded developer inbox (`chhandak45@gmail.com`) with message box and send action. Purged unsupported non-profit or encryption-at-rest claims.
+- **Policy & Informational Pages:** Implemented 9 real routes (`/about`, `/user-guide`, `/faq`, `/clinical-safety`, `/privacy`, `/terms`, `/cookies`, `/accessibility`, `/support`) aligned with the DPDP Act 2023 and synthetic demo boundaries.
+- **Cookie Preferences Modal:** Fully functional `#cookiePreferencesModal` toggling preferences with `localStorage` persistence.
+- **Verification:** Automated Playwright suite verified desktop (1440x900) and mobile (390x844); offline pytest suite passing (127 passed, 1 deselected, 0 failed).
+
+---
 
 ## Roadmap & Milestones
 
@@ -26,7 +35,7 @@ The offline suite passed on Windows and in the Python 3.11.18 deployment image (
 | **WP2** | Conservative Extraction & Clinical Rules Enforcement | ✅ **COMPLETED** |
 | **WP3** | Verification Integrity, Evidence Traceability & Care Tasks | ✅ **COMPLETED** |
 | **Phase 5** | Patient History, Handover & PDF Generation | ✅ **COMPLETED** ([OUTCOME.md](phases/05-safe-sbar-handovers-pdf-export/OUTCOME.md)) |
-| **Phase 6** | Premium UI/UX Redesign Inspired by Mayo Clinic | ✅ **COMPLETED** ([OUTCOME.md](phases/06-premium-ui-ux-mayo-clinic/OUTCOME.md)) |
+| **Phase 6** | Mayo Clinic Premium UI/UX & Final Remediation | ✅ **COMPLETED & VERIFIED** ([OUTCOME.md](phases/06-premium-ui-ux-mayo-clinic/OUTCOME.md)) |
 | **Phase 7** | E2E Testing, Demo Video & Submission Readiness | ⏳ Pending |
 
 ---

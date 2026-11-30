@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                Data Transparency
+            </span>
+            <span class="caption-4 text-white-50">DPDP Act 2023 Alignment</span>
+        </div>
+        <h1>Privacy Policy & Data Processing Disclosure</h1>
+        <p>
+            Detailed disclosure of personal and health data processing, local storage architecture, third-party service dependencies, and statutory privacy alignment for the NurseVoice demonstration platform.
+        </p>
+    </div>
+
+    <!-- 1. Demonstration Notice & Synthetic Scope -->
+    <div class="nv-info-card">
+        <h2>1. Scope & Synthetic Demonstration Notice</h2>
+        <div class="alert p-3 rounded-2 mb-3" style="background: var(--nv-sage-light); border: 1px solid var(--nv-sage-border);">
+            <i class="ph-bold ph-shield-check me-2 text-success"></i>
+            <strong>Synthetic Data Notice:</strong> The current NurseVoice deployment is an interactive clinical engineering prototype. The application is seeded with <strong>100% synthetic patient identities</strong>, simulated medical histories, and fictional clinical dialogues. Users must not enter real-world, unredacted, or identifiable personal health information (PHI) into this demonstration environment.
+        </div>
+        <p>
+            This privacy disclosure is structured in accordance with the principles of the Indian <strong>Digital Personal Data Protection Act, 2023 (DPDP Act, 2023)</strong> and the phased governance guidelines under the <strong>DPDP Rules, 2025</strong>. It discloses exact data flows, storage locations, and limitations without unsupported security guarantees.
+        </p>
+    </div>
+
+    <!-- 2. Data Collected & Why -->
+    <div class="nv-info-card">
+        <h2>2. Data Processed & Processing Purposes</h2>
+        <p>
+            NurseVoice processes the following specific categories of information solely to provide clinical documentation assistance to visiting nurses:
+        </p>
+        <div class="table-responsive">
+            <table class="nv-table mb-3">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Data Category</th>
+                        <th style="width: 35%;">Specific Fields</th>
+                        <th>Clinical Purpose</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Patient Demographics</strong></td>
+                        <td>Full name, synthetic patient UID, age, gender.</td>
+                        <td>Encounter attribution, age-appropriate vital sign baseline checks, and patient record continuity.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Clinical Context</strong></td>
+                        <td>Documented chronic conditions (e.g., CKD, Hypertension), known drug allergies.</td>
+                        <td>Bedside allergy alerts, physiological baseline comparisons, and longitudinal SBAR synthesis.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Attending Staff Data</strong></td>
+                        <td>Visiting nurse name and operational role.</td>
+                        <td>Medicolegal audit trail attribution and digital report signature stamping.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Audio & Transcripts</strong></td>
+                        <td>Spoken dictation text, diarized consultation dialogue, speaker labels (e.g., Speaker 1, Speaker 2), and audio timestamps.</td>
+                        <td>Input for natural language parsing and permanent verbatim evidence verification.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Clinical Findings</strong></td>
+                        <td>Extracted vitals (BP, Pulse, SpO2, Temp, Glucose, RR), measurement units, symptoms, observations, completed procedures, medications administered, and follow-up care tasks.</td>
+                        <td>Generating structured medical records, shift handovers, and exportable PDF summaries.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Verification & Audit Trails</strong></td>
+                        <td>Record revision numbers, verification timestamps, nurse correction commands with diffs, and confirmation status.</td>
+                        <td>Ensuring data integrity, preventing unauthorized modifications, and maintaining medicolegal accountability.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. Local Storage Architecture -->
+    <div class="nv-info-card">
+        <h2>3. Local Persistence & Security Disclosures</h2>
+        <p>
+            To operate reliably in Indian home healthcare settings with intermittent connectivity:
+        </p>
+        <ul>
+            <li><strong>Local SQLite Storage:</strong> All patient records, clinical visits, transcripts, and audit logs are stored locally in an embedded SQLite database configured with Write-Ahead Logging (WAL) mode located in the server's <code>instance/</code> directory.</li>
+            <li><strong>Honest Security Status:</strong> Database records are stored in standard SQLite files on the host filesystem. <em>NurseVoice does not claim proprietary encryption at rest in this prototype demonstration.</em> Organizations planning production deployment must configure full-disk encryption (such as BitLocker or LUKS) and strict access controls on the host operating system.</li>
+            <li><strong>Browser Storage:</strong> The application uses browser <code>localStorage</code> solely for UI preferences (such as dismissed hints and cookie consent selections). No sensitive patient identifiers or medical records are cached in persistent browser cookies.</li>
+        </ul>
+    </div>
+
+    <!-- 4. Third-Party Services -->
+    <div class="nv-info-card">
+        <h2>4. Third-Party Service Dependencies & Data Flows</h2>
+        <p>
+            Depending on deployment configuration, specific external services may be invoked:
+        </p>
+        <ul>
+            <li><strong>Google Gemini API (Cloud AI Extraction):</strong> When configured with an authorized API key, clinical transcripts and synthetic patient context are transmitted over HTTPS to Google's generative AI endpoints for structured Pydantic extraction. All requests are bounded by a strict 15-second timeout, and API keys are scrubbed from logs. <em>When unconfigured, NurseVoice operates 100% locally using its built-in rule-based fallback engine.</em></li>
+            <li><strong>Wispr Flow & Notetaker MCP (Voice Integration):</strong> If integrated with Wispr's remote Model Context Protocol endpoint, audio streams and meeting transcripts are processed via OAuth-authorized endpoints according to Wispr's privacy terms.</li>
+            <li><strong>Browser Web Speech API:</strong> Dictation speech recognition is handled natively by the user's web browser engine on supported devices.</li>
+            <li><strong>Static CDN Assets:</strong> Fonts and iconography are loaded via Google Fonts, Bootstrap CDN, and Phosphor Icons CDN. These providers receive standard HTTP request headers (IP address, user agent) but never receive patient names, transcripts, or clinical findings.</li>
+        </ul>
+    </div>
+
+    <!-- 5. Consent & Data Deletion Limitations -->
+    <div class="nv-info-card" id="privacy-requests">
+        <h2>5. Informed Consent, Retention & Privacy Requests</h2>
+        <ul>
+            <li><strong>Consultation Consent Gate:</strong> Before recording or importing full bedside dialogue in Mode 2, visiting nurses are required to obtain affirmative, informed patient consent in their primary language and affirm the on-screen consent gate.</li>
+            <li><strong>Data Retention Limitations:</strong> In this demonstration environment, records persist in the local SQLite database until reseeded or cleared by the administrator. Automated scheduled purging and self-service account deletion are not implemented in the current prototype.</li>
+            <li><strong>Privacy & Access Requests:</strong> To request inspection, modification, or complete deletion of data stored in a demonstration instance, contact the developer at the verified support channel: <a href="mailto:chhandak45@gmail.com" class="fw-semibold text-decoration-none" style="color: var(--nv-amber);">chhandak45@gmail.com</a>.</li>
+        </ul>
+        <div class="alert mt-3 p-3 rounded-2" style="background: var(--nv-bg-canvas); border: 1px solid var(--nv-concrete-border);">
+            <i class="ph-bold ph-scales me-2 text-secondary"></i>
+            <strong>Regulatory Compliance Notice:</strong> While NurseVoice is architected around data minimization, human accountability, and consent transparency, deployment in production clinical environments requires formal certification and legal review by certified healthcare legal counsel under applicable state and central healthcare laws.
+        </div>
+    </div>
+</div>
+{% endblock %}

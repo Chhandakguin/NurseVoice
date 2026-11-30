@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="nv-info-container">
+    <!-- Hero Header -->
+    <div class="nv-info-hero">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="nv-badge nv-badge-concrete text-white" style="background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3);">
+                About NurseVoice
+            </span>
+            <span class="caption-4 text-white-50">Platform Overview</span>
+        </div>
+        <h1>Voice-First Clinical Documentation for Indian Home Healthcare</h1>
+        <p>
+            Bridging bedside clinical care and electronic health records through multilingual speech ingestion, evidence-linked extraction, and rigorous nurse verification.
+        </p>
+    </div>
+
+    <!-- Section 1: Clinical Problem & Mission -->
+    <div class="nv-info-card">
+        <h2>The Bedside Burden in Home Healthcare</h2>
+        <p>
+            Visiting nurses in India provide critical palliative, diabetic, post-surgical, and geriatric care directly inside patients' homes. After completing exhausting physical procedures—such as complex wound dressings, catheterizations, and multi-drug insulin administrations—nurses are forced to spend 30% to 40% of their shift manually handwriting notes or struggling with desktop electronic health record interfaces.
+        </p>
+        <p>
+            This administrative overhead leads to charting fatigue, delayed shift handovers, and documentation omissions. NurseVoice was engineered to solve this crisis by transforming natural clinical speech into structured, verified electronic records.
+        </p>
+    </div>
+
+    <!-- Section 2: How It Works -->
+    <div class="nv-info-card" id="how-it-works">
+        <h2>How It Works: The 4-Step Clinical Pipeline</h2>
+        <div class="row g-3 mt-1">
+            <div class="col-md-6">
+                <div class="p-3 border rounded-2 h-100" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-border) !important;">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="nv-badge nv-badge-sage font-mono">STEP 1</span>
+                        <strong class="title-3" style="color: var(--nv-black);">Dual-Mode Voice Ingestion</strong>
+                    </div>
+                    <p class="body-6 mb-0">
+                        Nurses dictate quick bedside observations immediately after a procedure (Mode 1), or record ambient doctor–nurse–patient conversations with informed patient consent (Mode 2), supporting Hindi, Bengali, and Indian English.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded-2 h-100" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-border) !important;">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="nv-badge nv-badge-sage font-mono">STEP 2</span>
+                        <strong class="title-3" style="color: var(--nv-black);">Conservative Multilingual Extraction</strong>
+                    </div>
+                    <p class="body-6 mb-0">
+                        Structured physiological extraction captures all 6 standard vitals (BP, Pulse, SpO2, Temp, Glucose, RR), procedures, and medications with explicit units. Clause-local context prevents pulse from crossing into temperature, and unmentioned vitals remain strictly unset.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded-2 h-100" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-border) !important;">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="nv-badge nv-badge-sage font-mono">STEP 3</span>
+                        <strong class="title-3" style="color: var(--nv-black);">Interactive Verification & Corrections</strong>
+                    </div>
+                    <p class="body-6 mb-0">
+                        Every clinical finding links back to verbatim transcript evidence and timestamps. Nurses review biological limits and apply voice corrections (e.g., "Change pulse to 78 bpm"), triggering two-phase diff confirmation and optimistic revision locking.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded-2 h-100" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-border) !important;">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="nv-badge nv-badge-sage font-mono">STEP 4</span>
+                        <strong class="title-3" style="color: var(--nv-black);">Objective SBAR Handovers & PDF Export</strong>
+                    </div>
+                    <p class="body-6 mb-0">
+                        Synthesizes shift handovers strictly from verified observations and documented follow-up tasks, refusing speculative medical diagnoses. Generates signed, printable ReportLab clinical summary PDFs.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Architecture & Technology -->
+    <div class="nv-info-card">
+        <h2>Technology & Architectural Foundations</h2>
+        <p>
+            NurseVoice is built on a modern, deterministic Python stack engineered for resilience in intermittent home connectivity:
+        </p>
+        <ul>
+            <li><strong>Backend Engine:</strong> FastAPI with asynchronous route handlers and Pydantic schema validation.</li>
+            <li><strong>Persistence:</strong> SQLite with Write-Ahead Logging (WAL) and foreign key enforcement, isolated in persistent container volumes.</li>
+            <li><strong>Dual AI & Offline Extraction:</strong> Cloud-connected structured Pydantic extraction with Google Gemini 2.5 Flash, paired with an offline conservative regular-expression engine that runs without API keys.</li>
+            <li><strong>Voice Integrations:</strong> Wispr Flow desktop dictation, Wispr Notetaker MCP transcript retrieval, and in-browser Web Speech API fallback.</li>
+            <li><strong>Document Generation:</strong> Pinned ReportLab Platypus PDF engine producing publication-quality clinical records.</li>
+        </ul>
+        <div class="alert mt-3 p-3 rounded-2" style="background: var(--nv-sage-light); border: 1px solid var(--nv-sage-border);">
+            <i class="ph-bold ph-info me-2 text-secondary"></i>
+            <strong>Demonstration Notice:</strong> NurseVoice is deployed as a working prototype with 100% synthetic patient records and simulated clinical transcripts. It is designed to illustrate human-in-the-loop clinical documentation workflows and is not a certified medical device.
+        </div>
+    </div>
+</div>
+{% endblock %}
