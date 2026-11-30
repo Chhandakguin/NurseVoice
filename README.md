@@ -37,7 +37,7 @@ NurseVoice provides a structured, multi-stage clinical documentation pipeline:
   - **Mode 1 (Quick Dictation):** Spoken post-visit notes captured via browser speech or Wispr Flow desktop dictation.
   - **Mode 2 (Bedside Consultation):** Multilingual doctor/nurse/patient dialogues ingested via live Wispr Notetaker MCP or validated synthetic scenarios with speaker diarization.
 - **Conservative Extraction Engine:**
-  - Cloud extraction powered by Google Gemini 2.5 Flash with structured JSON output.
+  - Cloud extraction powered by Google Gemini (default: `gemini-3.5-flash-lite`, configurable) with structured JSON output.
   - Automatic, key-free local regex fallback for fully offline operation without external API dependencies.
   - Clause-bound isolation ensures pulse, temperature, blood pressure, and glucose readings never bleed across context boundaries.
 - **Two-Phase Human Verification:**
@@ -64,7 +64,7 @@ NurseVoice integrates with the **Wispr Flow** ecosystem across two primary patte
 1. **Wispr Flow Desktop Dictation:**
    - Nurses use Wispr Flow's native desktop application to dictate visit summaries and voice corrections directly into NurseVoice's dictation and correction textareas in English, Hindi, or mixed code-switched phrasing.
 2. **Wispr Notetaker Remote MCP Integration:**
-   - Live bedside consultations connect to the Wispr Flow Model Context Protocol (MCP) server (`https://api.wisprflow.ai/connect/mcp`).
+   - Live bedside consultations connect to the Wispr Flow Model Context Protocol (MCP) server (`https://api.wisprflow.ai/connect/mcp`) via **Streamable HTTP transport**.
    - The backend discovers available remote tools (`list_meetings`, `get_meeting_transcript`), authenticates via OAuth 2.0 Bearer tokens, matches meeting IDs to approved patient records, and streams verbatim diarized transcripts into the clinical pipeline.
    - An interactive local CLI (`python scripts/wispr_oauth_login.py`) handles token acquisition, and Docker volume mounts (`docker-compose.override.yml`) persist refreshed OAuth credentials across container lifecycles.
 
@@ -80,7 +80,7 @@ NurseVoice integrates with the **Wispr Flow** ecosystem across two primary patte
                  │          Ingestion & Consent Layer           │
                  │  • Web Speech API (Browser Dictation)        │
                  │  • Wispr Flow Desktop (System Audio Input)   │
-                 │  • Wispr Notetaker MCP (Remote SSE Client)   │
+                 │  • Wispr Notetaker MCP (Streamable HTTP)     │
                  └──────────────────────┬───────────────────────┘
                                         │
                                         ▼
@@ -94,8 +94,8 @@ NurseVoice integrates with the **Wispr Flow** ecosystem across two primary patte
                          ┌──────────────┴──────────────┐
                          ▼                             ▼
              ┌───────────────────────┐     ┌───────────────────────┐
-             │ Gemini 2.5 Flash LLM  │     │ Offline Regex Engine  │
-             │ (Multilingual Cloud)  │     │ (Local Fallback)      │
+             │   Gemini Cloud LLM    │     │ Offline Regex Engine  │
+             │ (gemini-3.5-flash-lite)│    │ (Local Fallback)      │
              └───────────┬───────────┘     └───────────┬───────────┘
                          └──────────────┬──────────────┘
                                         │
@@ -119,7 +119,7 @@ NurseVoice integrates with the **Wispr Flow** ecosystem across two primary patte
 - **Backend Framework:** FastAPI, Starlette, Uvicorn, Python 3.11+
 - **Database & ORM:** SQLAlchemy with SQLite (WAL mode, foreign key enforcement)
 - **Security & Cryptography:** Argon2id (`argon2-cffi`), HMAC SHA-256 digests, SameSite cookies
-- **Extraction:** Google Gemini 2.5 Flash SDK (`google-genai`) with regex-based deterministic fallback
+- **Extraction:** Google Gemini API (`google-genai` SDK, default: `gemini-3.5-flash-lite`) with regex-based deterministic fallback
 - **Document Generation:** ReportLab (clinical PDF summaries and handover reports)
 - **Frontend Architecture:** Jinja2 server templates, Bootstrap 5.3, vanilla JavaScript, Phosphor Icons
 - **Vendored Motion Libraries:** GSAP 3.12, ScrollTrigger, Lenis 1.1, Vanta Topology 0.5, p5.js 1.9
