@@ -232,9 +232,11 @@ TRANSCRIPT TO ANALYZE:
             except Exception as candidate_err:
                 cat = _categorize_error(candidate_err)
                 elapsed_after = time.monotonic() - start_time
-                if (cat in ["service_unavailable", "request_timeout", "model_not_found"] and 
-                    model_candidate != models_to_try[-1] and 
-                    (total_budget_sec - elapsed_after > 1.5)):
+                if (
+                    cat in ["service_unavailable", "request_timeout", "model_not_found"]
+                    and model_candidate != models_to_try[-1]
+                    and (total_budget_sec - elapsed_after > 1.5)
+                ):
                     logger.warning(
                         "Candidate Gemini model %s failed [%s]; attempting fallback candidate %s (%.2fs budget remaining).",
                         model_candidate,

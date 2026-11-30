@@ -159,28 +159,28 @@
                                 {% endif %}
                             </td>
                             <td class="text-end pe-3">
-                                <div class="dropdown d-inline-block">
-                                    <button class="nv-btn nv-btn-outline button-xsm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        Document
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-2">
-                                        <li>
-                                            <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=quick_dictation">
-                                                <i class="ph-bold ph-microphone text-teal"></i> Quick Dictation
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=full_consultation">
-                                                <i class="ph-bold ph-chats-circle text-navy"></i> Full Consultation
-                                            </a>
-                                        </li>
-                                        <li><hr class="dropdown-divider my-1"></li>
-                                        <li>
-                                            <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2 text-muted" href="/patient/{{ p.id }}/history">
-                                                <i class="ph ph-clock-counter-clockwise"></i> Patient Visit History
-                                            </a>
-                                        </li>
-                                    </ul>
+                                <div class="d-inline-flex gap-1 align-items-center">
+                                    <a href="/patient/{{ p.id }}/history" class="nv-btn nv-btn-outline button-xsm" title="View Patient Visit History">
+                                        <i class="ph ph-clock-counter-clockwise"></i>
+                                        <span>History</span>
+                                    </a>
+                                    <div class="dropdown d-inline-block">
+                                        <button class="nv-btn nv-btn-teal button-xsm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            Document
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-2">
+                                            <li>
+                                                <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=quick_dictation">
+                                                    <i class="ph-bold ph-microphone text-teal"></i> Quick Dictation
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=full_consultation">
+                                                    <i class="ph-bold ph-chats-circle text-navy"></i> Bedside Consultation
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -209,12 +209,12 @@
                     <div class="p-3 border rounded-3 bg-subtle">
                         <div class="d-flex justify-content-between align-items-start mb-1">
                             <div>
-                                <a href="/patient/{{ v.patient_id }}/history" class="body-4 text-navy text-decoration-none fw-semibold">
+                                <a href="/patient/{{ v.patient_id }}/history#visit-{{ v.id }}" class="body-4 text-navy text-decoration-none fw-semibold">
                                     {{ v.patient.name if v.patient else "Patient #" ~ v.patient_id }}
                                 </a>
-                                <div class="caption-5 text-muted">{{ v.visit_date.strftime("%d %b %Y, %I:%M %p") }}</div>
+                                <div class="caption-5 text-muted">Visit #{{ v.id }} &bull; {{ v.visit_date.strftime("%d %b %Y, %I:%M %p") }}</div>
                             </div>
-                            <span class="nv-badge {% if v.status == 'verified' %}nv-badge-success{% else %}nv-badge-warning{% endif %}">
+                            <span class="nv-badge {% if v.status == 'finalized' %}nv-badge-success{% elif v.status == 'verified' %}nv-badge-teal{% else %}nv-badge-warning{% endif %}">
                                 {{ v.status | capitalize }}
                             </span>
                         </div>
@@ -222,9 +222,20 @@
                             <span>
                                 <i class="ph ph-user me-1"></i> {{ v.nurse_name }}
                             </span>
-                            <span class="nv-badge nv-badge-navy">
-                                {{ "Quick Note" if v.mode == "quick_dictation" else "Consultation" }}
-                            </span>
+                            <div class="d-flex align-items-center gap-1">
+                                {% if v.status == 'finalized' %}
+                                <a href="/api/visits/{{ v.id }}/pdf" class="nv-btn nv-btn-outline button-xsm py-0 px-2" title="Download Finalized PDF">
+                                    <i class="ph-bold ph-file-pdf text-danger"></i> PDF
+                                </a>
+                                {% else %}
+                                <a href="/visit/{{ v.id }}/verify" class="nv-btn nv-btn-outline button-xsm py-0 px-2" title="Resume Verification">
+                                    <i class="ph ph-arrow-right"></i> Resume
+                                </a>
+                                {% endif %}
+                                <span class="nv-badge nv-badge-navy">
+                                    {{ "Quick Note" if v.mode == "quick_dictation" else "Consultation" }}
+                                </span>
+                            </div>
                         </div>
                     </div>
                     {% endfor %}

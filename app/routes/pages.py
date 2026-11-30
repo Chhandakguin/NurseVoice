@@ -6,6 +6,7 @@ import os
 from app.database import get_db
 from app.models.patient import Patient
 from app.models.visit import Visit
+from app.models.care_task import CareTask
 
 templates_dir = os.path.join(os.path.dirname(__file__), "..", "templates")
 templates = Jinja2Templates(directory=templates_dir)
@@ -53,12 +54,36 @@ def patient_history_page(request: Request, patient_id: int, db: Session = Depend
     patient = db.query(Patient).filter(Patient.id == patient_id).first()
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
+
+    visits = (
+        db.query(Visit)
+        .filter(Visit.patient_id == patient_id)
+        .order_by(Visit.visit_date.desc())
+        .all()
+    )
+
+    finalized_visits = [v for v in visits if v.status == "finalized"]
+    latest_finalized_record = finalized_visits[0].clinical_record if finalized_visits else None
+
+    # Retrieve all care tasks across patient's visits
+    all_tasks = (
+        db.query(CareTask)
+        .join(Visit, CareTask.visit_id == Visit.id)
+        .filter(Visit.patient_id == patient_id)
+        .order_by(CareTask.id.desc())
+        .all()
+    )
+
     return templates.TemplateResponse(
         request=request,
         name="patient_history.html",
         context={
             "patient": patient,
-            "page_title": f"{patient.name} — Visit History"
+            "visits": visits,
+            "finalized_visits": finalized_visits,
+            "latest_record": latest_finalized_record,
+            "all_tasks": all_tasks,
+            "page_title": f"{patient.name} — Longitudinal Patient History"
         }
     )
 
