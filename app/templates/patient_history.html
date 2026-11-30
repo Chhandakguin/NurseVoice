@@ -11,21 +11,21 @@
                     <span>Back to Dashboard</span>
                 </a>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h1 class="heading-4 mb-0">Longitudinal Patient Care History</h1>
-                    <span class="nv-badge nv-badge-navy font-mono">{{ patient.patient_uid }}</span>
+                    <h1 class="heading-3 mb-0">Longitudinal Patient Care History</h1>
+                    <span class="nv-badge nv-badge-concrete font-mono">{{ patient.patient_uid }}</span>
                 </div>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 {% if finalized_visits %}
                 <button type="button" class="nv-btn nv-btn-outline button-sm generate-patient-sbar-btn" data-patient-id="{{ patient.id }}">
-                    <i class="ph-bold ph-chats-circle text-teal"></i>
+                    <i class="ph-bold ph-chats-circle" style="color: var(--nv-amber);"></i>
                     <span>Longitudinal SBAR Handover</span>
                 </button>
                 {% endif %}
                 <a href="/documentation?patient_id={{ patient.id }}&mode=quick_dictation" class="nv-btn nv-btn-outline button-sm">
                     <i class="ph-bold ph-microphone"></i> Quick Dictation
                 </a>
-                <a href="/documentation?patient_id={{ patient.id }}&mode=full_consultation" class="nv-btn nv-btn-teal button-sm">
+                <a href="/documentation?patient_id={{ patient.id }}&mode=full_consultation" class="nv-btn nv-btn-amber button-sm">
                     <i class="ph-bold ph-chats-circle"></i> Bedside Consultation
                 </a>
             </div>
@@ -39,7 +39,7 @@
                 </div>
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="title-3 text-heading">{{ patient.name }}</span>
+                        <span class="title-3" style="color: var(--nv-black);">{{ patient.name }}</span>
                         <span class="caption-4 font-mono text-muted">({{ patient.patient_uid }})</span>
                         <span class="caption-4 text-secondary">&bull; {{ patient.age }} yrs &bull; {{ patient.gender }}</span>
                     </div>
@@ -51,7 +51,7 @@
             <div class="d-flex flex-wrap gap-2">
                 {% if patient.conditions %}
                     {% for c in patient.conditions %}
-                    <span class="nv-badge nv-badge-navy">{{ c }}</span>
+                    <span class="nv-badge nv-badge-concrete">{{ c }}</span>
                     {% endfor %}
                 {% endif %}
                 {% if patient.allergies and patient.allergies[0] != 'None Known' %}
@@ -59,7 +59,7 @@
                     <span class="nv-badge nv-badge-danger"><i class="ph-bold ph-warning-circle"></i> Allergy: {{ a }}</span>
                     {% endfor %}
                 {% else %}
-                    <span class="nv-badge nv-badge-secondary">Allergies: {{ 'None Known' if patient.allergies else 'Not recorded' }}</span>
+                    <span class="nv-badge nv-badge-concrete">Allergies: {{ 'None Known' if patient.allergies else 'Not recorded' }}</span>
                 {% endif %}
             </div>
         </div>
@@ -68,7 +68,7 @@
         <div class="nv-card mb-4">
             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h2 class="title-3 text-heading mb-0">Latest Physiological Baseline</h2>
+                    <h2 class="title-3 mb-0" style="color: var(--nv-black);">Latest Physiological Baseline</h2>
                     {% if finalized_visits %}
                     <span class="nv-badge nv-badge-success caption-5"><i class="ph-bold ph-check-circle"></i> Verified Finalized</span>
                     {% else %}
@@ -83,10 +83,12 @@
             {% if latest_record %}
             <div class="row g-3">
                 {% for row in measurements(latest_record) %}
-                <div class="col-md-4 col-6"><div class="p-3 border rounded-3 bg-white h-100">
-                    <span class="caption-4 text-muted d-block">{{ row.label }}</span>
-                    <strong class="font-mono text-navy">{{ row.display }}</strong>
-                </div></div>
+                <div class="col-md-4 col-6">
+                    <div class="p-3 border rounded-2 bg-white h-100" style="border-color: var(--nv-concrete-border) !important;">
+                        <span class="caption-4 text-muted d-block">{{ row.label }}</span>
+                        <strong class="font-mono fs-5" style="color: var(--nv-black);">{{ row.display }}</strong>
+                    </div>
+                </div>
                 {% endfor %}
             </div>
             {% else %}
@@ -98,26 +100,26 @@
         <div class="nv-card mb-4" id="careTasksCard">
             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h2 class="title-3 text-heading mb-0">Pending Nursing Follow-up Tasks</h2>
-                    <span id="activeTasks" class="nv-badge nv-badge-navy">{{ all_tasks | selectattr("is_completed", "equalto", False) | list | length }} active</span>
+                    <h2 class="title-3 mb-0" style="color: var(--nv-black);">Nursing Follow-up Tasks</h2>
+                    <span id="activeTasks" class="nv-badge nv-badge-concrete">{{ all_tasks | selectattr("is_completed", "equalto", False) | list | length }} active</span>
                 </div>
-                <span class="caption-4 text-muted">Click checkmark to toggle completion</span>
+                <span class="caption-4 text-muted">Review pending care activities. Mark tasks completed once clinical intervention is performed.</span>
             </div>
 
             {% if all_tasks %}
             <div class="d-flex flex-column gap-2" id="careTasksList">
                 {% for task in all_tasks %}
-                <div class="p-3 border rounded-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 task-row {% if task.is_completed %}opacity-75{% endif %}" id="task-card-{{ task.id }}">
+                <div class="p-3 border rounded-2 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 task-row {% if task.is_completed %}opacity-75{% endif %}" id="task-card-{{ task.id }}" style="border-color: var(--nv-concrete-border) !important;">
                     <div>
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                            <strong class="body-4 text-navy {% if task.is_completed %}text-decoration-line-through{% endif %}" id="task-desc-{{ task.id }}">
+                            <strong class="body-4 {% if task.is_completed %}text-decoration-line-through text-muted{% else %}text-dark{% endif %}" id="task-desc-{{ task.id }}">
                                 {{ task.description }}
                             </strong>
-                            <span class="nv-badge {% if task.priority == 'urgent' %}nv-badge-danger{% else %}nv-badge-navy{% endif %} caption-5">
+                            <span class="nv-badge {% if task.priority == 'urgent' %}nv-badge-danger{% else %}nv-badge-concrete{% endif %} caption-5">
                                 {{ task.priority | upper }}
                             </span>
                             {% if task.is_verified %}
-                            <span class="nv-badge nv-badge-teal caption-5"><i class="ph-bold ph-check"></i> Verified</span>
+                            <span class="nv-badge nv-badge-sage caption-5"><i class="ph-bold ph-check"></i> Verified</span>
                             {% endif %}
                         </div>
                         <span class="caption-4 text-secondary">
@@ -126,7 +128,7 @@
                         </span>
                     </div>
                     <div>
-                        <button type="button" class="nv-btn {% if task.is_completed %}nv-btn-success{% else %}nv-btn-outline{% endif %} button-xsm task-toggle-btn" data-task-id="{{ task.id }}" data-completed="{{ task.is_completed | lower }}" data-endpoint="/api/patients/{{ patient.id }}/visits/{{ task.visit_id }}/care-tasks/{{ task.id }}/completion">
+                        <button type="button" class="nv-btn {% if task.is_completed %}nv-btn-sage{% else %}nv-btn-outline{% endif %} button-xsm task-toggle-btn" data-task-id="{{ task.id }}" data-completed="{{ task.is_completed | lower }}" data-endpoint="/api/patients/{{ patient.id }}/visits/{{ task.visit_id }}/care-tasks/{{ task.id }}/completion">
                             <i class="ph-bold {% if task.is_completed %}ph-check-circle{% else %}ph-circle{% endif %}"></i>
                             <span>{% if task.is_completed %}Completed{% else %}Mark Complete{% endif %}</span>
                         </button>
@@ -144,23 +146,23 @@
         <!-- Chronological Visits Timeline (Expandable Cards & Read-only View) -->
         <div class="nv-card mb-5">
             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                <h2 class="title-3 text-heading mb-0">Documented Visits Timeline</h2>
+                <h2 class="title-3 mb-0" style="color: var(--nv-black);">Documented Visits Timeline</h2>
                 <span class="caption-4 text-muted">{{ visits | length }} total visit(s)</span>
             </div>
 
             {% if visits %}
             <div class="d-flex flex-column gap-3">
                 {% for v in visits %}
-                <div class="border rounded-3 bg-white p-3 visit-timeline-card" id="visit-{{ v.id }}">
+                <div class="border rounded-2 bg-white p-3 visit-timeline-card" id="visit-{{ v.id }}" style="border-color: var(--nv-concrete-border) !important;">
                     <!-- Card Summary Header -->
                     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
                         <div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
-                                <h3 class="title-4 text-heading mb-0">
+                                <h3 class="title-4 mb-0" style="color: var(--nv-black);">
                                     {{ "Post-Visit Nursing Dictation" if v.mode == "quick_dictation" else "Bedside Consultation Dialogue" }}
                                 </h3>
-                                <span class="nv-badge font-mono caption-5 nv-badge-navy">Visit #{{ v.id }}</span>
-                                <span class="nv-badge {% if v.status == 'finalized' %}nv-badge-success{% elif v.status == 'verified' %}nv-badge-teal{% else %}nv-badge-warning{% endif %} caption-5">
+                                <span class="nv-badge font-mono caption-5 nv-badge-concrete">Visit #{{ v.id }}</span>
+                                <span class="nv-badge {% if v.status == 'finalized' %}nv-badge-success{% elif v.status == 'verified' %}nv-badge-sage{% else %}nv-badge-warning{% endif %} caption-5">
                                     {{ v.status | replace("_", " ") | capitalize }}
                                 </span>
                             </div>
@@ -171,11 +173,11 @@
                         <div class="d-flex flex-wrap gap-2 align-items-center">
                             {% if v.status == 'finalized' %}
                             <button type="button" class="nv-btn nv-btn-outline button-xsm generate-visit-sbar-btn" data-visit-id="{{ v.id }}">
-                                <i class="ph-bold ph-chats-circle text-teal"></i>
+                                <i class="ph-bold ph-chats-circle" style="color: var(--nv-amber);"></i>
                                 <span>SBAR Handover</span>
                             </button>
                             <a href="/api/visits/{{ v.id }}/pdf" class="nv-btn nv-btn-outline button-xsm" title="Download Official PDF">
-                                <i class="ph-bold ph-file-pdf text-danger"></i>
+                                <i class="ph-bold ph-file-pdf" style="color: var(--nv-amber);"></i>
                                 <span>Download PDF</span>
                             </a>
                             <button type="button" class="nv-btn nv-btn-outline button-xsm toggle-details-btn" data-target="visit-details-{{ v.id }}">
@@ -183,7 +185,7 @@
                                 <span>Record Details</span>
                             </button>
                             {% else %}
-                            <a href="{{ '/visit/' ~ v.id ~ '/verify' if v.clinical_record and v.clinical_record.verification_status != 'awaiting_extraction' else '/documentation?visit_id=' ~ v.id ~ '&patient_id=' ~ v.patient_id ~ '&mode=' ~ v.mode }}" class="nv-btn nv-btn-teal button-xsm">
+                            <a href="{{ '/visit/' ~ v.id ~ '/verify' if v.clinical_record and v.clinical_record.verification_status != 'awaiting_extraction' else '/documentation?visit_id=' ~ v.id ~ '&patient_id=' ~ v.patient_id ~ '&mode=' ~ v.mode }}" class="nv-btn nv-btn-amber button-xsm">
                                 <i class="ph-bold ph-arrow-right"></i>
                                 <span>Resume {{ 'verification' if v.clinical_record and v.status != 'draft' else 'documentation' }}</span>
                             </a>
@@ -197,7 +199,7 @@
                     <div id="visit-details-{{ v.id }}" class="mt-3 pt-3 border-top visit-details-drawer {% if v.status == 'finalized' and not loop.first %}d-none{% endif %}">
                         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                             <span class="caption-4 text-muted font-mono">
-                                Clinical Record Revision #{{ rec.record_revision }} &bull; Verification Status: <span class="fw-semibold text-teal">{{ rec.verification_status | replace("_", " ") | capitalize }}</span>
+                                Clinical Record Revision #{{ rec.record_revision }} &bull; Verification Status: <span class="fw-semibold text-success">{{ rec.verification_status | replace("_", " ") | capitalize }}</span>
                             </span>
                             {% if v.status == 'finalized' %}
                             <span class="nv-badge nv-badge-success caption-5"><i class="ph-bold ph-lock"></i> Read-Only Finalized</span>
@@ -206,9 +208,11 @@
 
                         <div class="row g-2 mb-3">
                             {% for row in measurements(rec) %}
-                            <div class="col-md-2 col-4"><div class="p-2 border rounded bg-subtle h-100">
-                                <span class="caption-5 text-muted d-block">{{ row.label }}</span>{{ row.display }}
-                            </div></div>
+                            <div class="col-md-2 col-4">
+                                <div class="p-2 border rounded bg-light h-100" style="border-color: var(--nv-concrete-subtle) !important;">
+                                    <span class="caption-5 text-muted d-block">{{ row.label }}</span>{{ row.display }}
+                                </div>
+                            </div>
                             {% endfor %}
                         </div>
                         {% for label, items, fields in [
@@ -248,7 +252,7 @@
                 </div>
                 <h3 class="title-3 mb-1">No Documented Encounters</h3>
                 <p class="caption-4 text-muted mb-3">No home visits recorded for {{ patient.name }} yet.</p>
-                <a href="/documentation?patient_id={{ patient.id }}&mode=quick_dictation" class="nv-btn nv-btn-teal button-sm">
+                <a href="/documentation?patient_id={{ patient.id }}&mode=quick_dictation" class="nv-btn nv-btn-amber button-sm">
                     <span>Record First Visit</span>
                 </a>
             </div>
@@ -262,11 +266,11 @@
 <div class="modal fade" id="sbarModal" tabindex="-1" aria-labelledby="sbarModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-subtle border-bottom py-3">
+            <div class="modal-header border-bottom py-3" style="background: var(--nv-sage-light);">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <i class="ph-bold ph-chats-circle text-teal fs-4"></i>
+                    <i class="ph-bold ph-chats-circle fs-4" style="color: var(--nv-sage-deep);"></i>
                     <div>
-                        <h3 class="title-3 text-heading mb-0" id="sbarModalTitle">SBAR Clinical Handover</h3>
+                        <h3 class="title-3 mb-0" id="sbarModalTitle" style="color: var(--nv-black);">SBAR Clinical Handover</h3>
                         <span class="caption-5 text-muted" id="sbarModalSubtitle">Objective nursing handover synthesis</span>
                     </div>
                 </div>
@@ -274,15 +278,15 @@
             </div>
             <div class="modal-body p-4">
                 <!-- Audio Narrator & Action Row -->
-                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 pb-2 border-bottom">
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <button type="button" id="listenSbarBtn" class="nv-btn nv-btn-outline button-xsm">
-                            <i class="ph-bold ph-speaker-high text-teal"></i>
+                            <i class="ph-bold ph-speaker-high" style="color: var(--nv-amber);"></i>
                             <span id="listenSbarText">Listen to SBAR</span>
                         </button>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" id="copySbarBtn" class="nv-btn nv-btn-teal button-xsm">
+                        <button type="button" id="copySbarBtn" class="nv-btn nv-btn-amber button-xsm">
                             <i class="ph-bold ph-copy"></i>
                             <span id="copySbarText">Copy Handover</span>
                         </button>
@@ -291,33 +295,33 @@
 
                 <!-- Structured SBAR Container -->
                 <div id="sbarContainer" class="d-flex flex-column gap-3">
-                    <div class="p-3 border rounded-3 bg-subtle">
-                        <strong class="title-4 text-navy d-flex align-items-center gap-2 mb-1">
-                            <span class="nv-badge nv-badge-navy">S</span> Situation
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle);">
+                        <strong class="title-4 d-flex align-items-center gap-2 mb-1" style="color: var(--nv-black);">
+                            <span class="nv-badge nv-badge-concrete">S</span> Situation
                         </strong>
                         <p class="body-5 text-secondary mb-2" id="sbarSituationSummary"></p>
                         <ul class="caption-4 text-secondary mb-0 ps-3" id="sbarSituationPoints"></ul>
                     </div>
 
-                    <div class="p-3 border rounded-3 bg-subtle">
-                        <strong class="title-4 text-navy d-flex align-items-center gap-2 mb-1">
-                            <span class="nv-badge nv-badge-navy">B</span> Background
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle);">
+                        <strong class="title-4 d-flex align-items-center gap-2 mb-1" style="color: var(--nv-black);">
+                            <span class="nv-badge nv-badge-concrete">B</span> Background
                         </strong>
                         <p class="body-5 text-secondary mb-2" id="sbarBackgroundSummary"></p>
                         <ul class="caption-4 text-secondary mb-0 ps-3" id="sbarBackgroundPoints"></ul>
                     </div>
 
-                    <div class="p-3 border rounded-3 bg-subtle">
-                        <strong class="title-4 text-navy d-flex align-items-center gap-2 mb-1">
-                            <span class="nv-badge nv-badge-teal">A</span> Assessment (Verified Observations)
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle);">
+                        <strong class="title-4 d-flex align-items-center gap-2 mb-1" style="color: var(--nv-black);">
+                            <span class="nv-badge nv-badge-sage">A</span> Assessment (Verified Observations)
                         </strong>
                         <p class="body-5 text-secondary mb-2" id="sbarAssessmentSummary"></p>
                         <ul class="caption-4 text-secondary mb-0 ps-3" id="sbarAssessmentPoints"></ul>
                     </div>
 
-                    <div class="p-3 border rounded-3 bg-subtle">
-                        <strong class="title-4 text-navy d-flex align-items-center gap-2 mb-1">
-                            <span class="nv-badge nv-badge-teal">R</span> Recommendation (Documented Tasks)
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle);">
+                        <strong class="title-4 d-flex align-items-center gap-2 mb-1" style="color: var(--nv-black);">
+                            <span class="nv-badge nv-badge-amber">R</span> Recommendation (Documented Tasks)
                         </strong>
                         <p class="body-5 text-secondary mb-2" id="sbarRecommendationSummary"></p>
                         <ul class="caption-4 text-secondary mb-0 ps-3" id="sbarRecommendationPoints"></ul>
@@ -325,12 +329,12 @@
                 </div>
 
                 <!-- Mandatory Disclaimer Notice -->
-                <div class="alert alert-secondary mt-3 p-2 rounded-2 caption-5 text-muted mb-0">
+                <div class="alert mt-3 p-2 rounded-2 caption-5 text-muted mb-0" style="background: var(--nv-sage-light); border: 1px solid var(--nv-sage-border);">
                     <i class="ph-bold ph-info me-1"></i>
                     <span id="sbarDisclaimerText">Objective nursing synthesis only. Generated from verified clinical observations and documented care tasks. Refuses speculative medical diagnoses or unverified pharmacological modifications.</span>
                 </div>
             </div>
-            <div class="modal-footer border-top py-2 bg-subtle">
+            <div class="modal-footer border-top py-2 bg-light">
                 <button type="button" class="nv-btn nv-btn-outline button-xsm" data-bs-dismiss="modal">Close</button>
             </div>
         </div>

@@ -1,37 +1,51 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ page_title | default("NurseVoice — Clinical Documentation Workspace") }}</title>
-    <!-- Google Fonts: Geist & Geist Mono -->
+    <!-- Google Fonts: Source Serif 4, Source Sans 3, Geist Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Phosphor Icons (jsdelivr stable release) -->
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Source+Sans+3:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons (stable release) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
-    <!-- Bootstrap 5 CSS (Layout Grid & Utilities only) -->
+    <!-- Bootstrap 5 CSS (Layout Grid & Utilities) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- NurseVoice Custom Clinical Design System -->
     <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230d9488'><path d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z'/></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239CAF88'><path d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z'/></svg>">
 </head>
+
 <body>
     <!-- Accessibility Skip Link -->
     <a href="#main-content" class="skip-link">Skip to clinical content</a>
 
-    <!-- Top Floating Navigation (Part B Navigation) -->
-    <div class="nv-navbar-container">
-        <header class="nv-navbar">
+    <!-- Top-Anchored Institutional Header (Mayo Clinic Inspired) -->
+    <header class="nv-header-top">
+        <!-- Institutional Utility Bar -->
+        <div class="nv-header-utility-bar d-none d-md-flex">
+            <div>
+                <span class="fw-semibold">NurseVoice Clinical Documentation System</span> &bull; Indian Home Healthcare Operations
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span><i class="ph-bold ph-shield-check me-1 text-success"></i> Verified Clinical Safeguards</span>
+                <span><i class="ph-bold ph-clock me-1"></i> IST (UTC+05:30)</span>
+            </div>
+        </div>
+
+        <!-- Main Header Bar -->
+        <div class="nv-header-main">
             <a class="nv-brand" href="/">
                 <div class="nv-brand-icon">
                     <i class="ph-bold ph-microphone"></i>
                 </div>
                 <div>
-                    <span class="title-2 text-white">NurseVoice</span>
-                    <span class="caption-5 text-slate-400 d-none d-sm-inline ms-2" style="color: #94a3b8;">Home Healthcare</span>
+                    <div class="nv-brand-title">NurseVoice</div>
+                    <span class="nv-brand-sub">Clinical Documentation</span>
                 </div>
             </a>
 
@@ -39,13 +53,13 @@
             <nav aria-label="Main Navigation">
                 <ul class="nv-nav-links">
                     <li>
-                        <a class="nv-nav-link {% if request.url.path == '/' %}active{% endif %}" href="/">
+                        <a class="nv-nav-link {% if request and request.url and request.url.path == '/' %}active{% endif %}" href="/">
                             <i class="ph ph-squares-four"></i>
                             <span>Dashboard</span>
                         </a>
                     </li>
                     <li>
-                        <a class="nv-nav-link {% if request.url.path == '/documentation' %}active{% endif %}" href="/documentation">
+                        <a class="nv-nav-link {% if request and request.url and request.url.path == '/documentation' %}active{% endif %}" href="/documentation">
                             <i class="ph ph-waveform"></i>
                             <span>Document Visit</span>
                         </a>
@@ -53,33 +67,101 @@
                 </ul>
             </nav>
 
-            <!-- Quick Action & Session Status -->
+            <!-- Quick Action CTA (Burnt Amber) -->
             <div class="d-flex align-items-center gap-2">
-                <span class="nv-badge nv-badge-navy d-none d-lg-inline-flex">
-                    <i class="ph-bold ph-heartbeat text-teal"></i>
-                    <span>Clinical Workspace</span>
+                <span class="nv-badge nv-badge-sage d-none d-lg-inline-flex">
+                    <i class="ph-bold ph-heartbeat"></i>
+                    <span>Clinical Active</span>
                 </span>
-                <a href="/documentation" class="nv-btn nv-btn-teal button-sm">
+                <a href="/documentation" class="nv-btn nv-btn-amber button-sm">
                     <i class="ph-bold ph-plus"></i>
-                    <span class="d-none d-sm-inline">New Visit</span>
+                    <span>New Visit</span>
                 </a>
             </div>
-        </header>
-    </div>
+        </div>
+    </header>
 
     <!-- Main Clinical Workspace -->
-    <main id="main-content" class="container-fluid px-3 px-lg-4 py-3">
+    <main id="main-content" class="container-fluid px-3 px-lg-4 py-4" style="max-width: 1600px; margin: 0 auto;">
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Clinical Footer -->
-    <footer class="mt-5 py-4 border-top text-secondary small bg-white">
-        <div class="container-fluid px-3 px-lg-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
-            <div>
-                <strong class="text-navy">NurseVoice</strong> &bull; Voice-First Multilingual Nursing Documentation Assistant for Indian Home Healthcare.
+    <!-- Mayo Clinic Inspired Institutional 4-Column Footer -->
+    <footer class="nv-footer">
+        <div class="nv-footer-inner">
+            <div class="nv-footer-grid">
+                <!-- Column 1: NurseVoice Brand & Mission -->
+                <div class="nv-footer-col">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="nv-brand-icon" style="width: 32px; height: 32px; font-size: 18px;">
+                            <i class="ph-bold ph-microphone"></i>
+                        </div>
+                        <span class="nv-brand-title" style="font-size: 18px;">NurseVoice</span>
+                    </div>
+                    <p>
+                        Voice-first clinical documentation platform designed for Indian home healthcare.
+                        Transforms bedside audio and dictation into nurse-verified, structured electronic medical records with rigorous safeguards.
+                    </p>
+                    <p class="small text-muted mb-0">
+                        Institutional design inspired by medical literature clarity and clinical safety principles.
+                    </p>
+                </div>
+
+                <!-- Column 2: Clinical Services -->
+                <div class="nv-footer-col">
+                    <h4>Clinical Services</h4>
+                    <ul class="nv-footer-links">
+                        <li><a href="/documentation"><i class="ph ph-caret-right me-1"></i> Quick Dictation</a></li>
+                        <li><a href="/documentation"><i class="ph ph-caret-right me-1"></i> Bedside Consultation</a></li>
+                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Patient Records Directory</a></li>
+                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> SBAR Clinical Handovers</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Resources & Guidelines -->
+                <div class="nv-footer-col">
+                    <h4>Resources</h4>
+                    <ul class="nv-footer-links">
+                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Clinical Workflow Documentation</a></li>
+                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Standard Operating Guidelines</a></li>
+                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Physiological Review Rules</a></li>
+                        <li><a href="/"><i class="ph ph-caret-right me-1"></i> Help & Technical Support</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4: Contact & Operations -->
+                <div class="nv-footer-col">
+                    <h4>Contact & Operations</h4>
+                    <p class="mb-2">
+                        <strong>Indian Home Healthcare Initiative</strong><br>
+                        Clinical Engineering & Documentation Support
+                    </p>
+                    <ul class="nv-footer-links">
+                        <li>
+                            <a href="https://github.com" target="_blank" rel="noopener noreferrer">
+                                <i class="ph ph-github-logo me-1"></i> Open Source Repository
+                            </a>
+                        </li>
+                        <li>
+                            <span class="text-secondary small">
+                                <i class="ph ph-shield-check me-1 text-success"></i> Encrypted Local Storage
+                            </span>
+                        </li>
+                    </ul>
+                </div>
             </div>
-            <div class="d-flex align-items-center gap-3 caption-4 text-muted">
-                <span>Human-in-the-Loop Clinical Verification</span>
+
+            <!-- Footer Bottom Bar -->
+            <div class="nv-footer-bottom">
+                <div>
+                    &copy; 2026 NurseVoice Clinical Systems. All rights reserved.
+                </div>
+                <ul class="nv-footer-legal-links">
+                    <li><a href="#main-content">Privacy Policy</a></li>
+                    <li><a href="#main-content">Terms of Care</a></li>
+                    <li><a href="#main-content">Accessibility Statement</a></li>
+                    <li><a href="#main-content">Clinical Disclaimers</a></li>
+                </ul>
             </div>
         </div>
     </footer>
@@ -90,4 +172,5 @@
     <script src="/static/js/app.js"></script>
     {% block scripts %}{% endblock %}
 </body>
+
 </html>

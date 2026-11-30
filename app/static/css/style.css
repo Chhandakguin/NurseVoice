@@ -1,25 +1,94 @@
 /*
 ================================================================================
-  NURSEVOICE — DISTINCTIVE CLINICAL WORKSPACE DESIGN SYSTEM
-  Inspired by 21st.dev UI themes, React Bits micro-interactions, and SKILL.md Part B
-  Font: Geist & Geist Mono
-  Color Philosophy: Deep Clinical Navy (#070d1e, #0c152e), Calibrated Medical Teal (#0d9488, #14b8a6),
-                    Clinical Crisp Surfaces, Muted Metric Cards, Dynamic Voice Orb.
+  NURSEVOICE — INSTITUTIONAL HEALTHCARE DESIGN SYSTEM
+  Inspired by the institutional design authority of Mayo Clinic (mayoclinic.org)
+  Strict 3-Color Palette:
+    - Sage Green:    #9CAF88 (Primary brand, verified states, institutional headers, footer accents)
+    - Concrete Grey: #A7A7A7 (Structural surfaces, borders, neutral cards, inactive states)
+    - Burnt Amber:   #CC5500 (Primary CTA actions, alerts, recording pulse, highlights)
+    - Functional:    #FFFFFF (White surface) & #1A1A1A (Off-black text/contrast)
+  Typography:
+    - Headings: Source Serif 4
+    - Interface: Source Sans 3
+    - Telemetry & Vitals: Geist Mono
 ================================================================================
 */
 
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Source+Sans+3:wght@300;400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap');
 
 :root {
   /* ==========================================================================
      Typography Tokens
      ========================================================================== */
-  --nv-font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --nv-font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --nv-font-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --nv-font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* ==========================================================================
-     Spacing Scale (Strict SKILL.md B2 Values)
+     Strict 3-Color Palette Tokens
      ========================================================================== */
+  /* 1. Sage Green (Primary Brand & Authority) */
+  --nv-sage: #9CAF88;
+  --nv-sage-dark: #6D805B;
+  --nv-sage-deep: #4F5E41;
+  --nv-sage-light: #F4F6F2;
+  --nv-sage-subtle: #E8ECE2;
+  --nv-sage-border: #C8D4BC;
+
+  /* 2. Concrete Grey (Neutral Structure & Boundaries) */
+  --nv-concrete: #A7A7A7;
+  --nv-concrete-dark: #6B6B6B;
+  --nv-concrete-deeper: #4A4A4A;
+  --nv-concrete-light: #F8F8F8;
+  --nv-concrete-subtle: #EDEDED;
+  --nv-concrete-border: #D6D6D6;
+
+  /* 3. Burnt Amber (Primary Action, CTAs & Attention Alerts) */
+  --nv-amber: #CC5500;
+  --nv-amber-hover: #B34A00;
+  --nv-amber-active: #993F00;
+  --nv-amber-light: #FDF3EB;
+  --nv-amber-subtle: #FBE6D6;
+  --nv-amber-border: #F4B88D;
+
+  /* Functional Neutrals */
+  --nv-white: #FFFFFF;
+  --nv-black: #1A1A1A;
+  --nv-bg-canvas: #F8F9F7;
+  --nv-bg-surface: #FFFFFF;
+  --nv-bg-subtle: #F4F6F2;
+  --nv-bg-muted: #EDEDED;
+
+  /* Text Hierarchy */
+  --nv-text-heading: #1A1A1A;
+  --nv-text-body: #242424;
+  --nv-text-secondary: #595959;
+  --nv-text-muted: #767676;
+  --nv-text-disabled: #A7A7A7;
+
+  /* Borders */
+  --nv-border-light: #E8ECE2;
+  --nv-border-subtle: #D6D6D6;
+  --nv-border-strong: #A7A7A7;
+
+  /* Clinical Status Tokens mapped strictly to 3-color palette */
+  --nv-status-success-bg: #F4F6F2;
+  --nv-status-success-border: #9CAF88;
+  --nv-status-success-text: #4F5E41;
+
+  --nv-status-warning-bg: #FDF3EB;
+  --nv-status-warning-border: #F4B88D;
+  --nv-status-warning-text: #B34A00;
+
+  --nv-status-danger-bg: #FDF3EB;
+  --nv-status-danger-border: #CC5500;
+  --nv-status-danger-text: #993F00;
+
+  --nv-status-info-bg: #F8F9F7;
+  --nv-status-info-border: #C8D4BC;
+  --nv-status-info-text: #4F5E41;
+
+  /* Spacing Scale (Strict SKILL.md B2 Values) */
   --spacing-0: 0px;
   --spacing-25: 2px;
   --spacing-50: 4px;
@@ -32,85 +101,26 @@
   --spacing-600: 48px;
   --spacing-700: 64px;
   --spacing-800: 80px;
-  --spacing-900: 96px;
-
-  /* ==========================================================================
-     Color System (21st.dev Healthcare SaaS Palette)
-     ========================================================================== */
-  /* Clinical Navy */
-  --nv-navy-950: #060b18;
-  --nv-navy-900: #0a1226;
-  --nv-navy-850: #0f1b38;
-  --nv-navy-800: #152449;
-  --nv-navy-700: #1f3363;
-  --nv-navy-600: #2d4580;
-  --nv-navy-500: #4360a6;
-
-  /* Medical Teal & Emerald Accents */
-  --nv-teal-800: #115e59;
-  --nv-teal-700: #0f766e;
-  --nv-teal-600: #0d9488;
-  --nv-teal-500: #14b8a6;
-  --nv-teal-400: #2dd4bf;
-  --nv-teal-300: #5eead4;
-  --nv-teal-100: #ccfbf1;
-  --nv-teal-50: #f0fdfa;
-
-  /* Backgrounds & Crisp Surfaces */
-  --nv-bg-canvas: #f6f8fb;
-  --nv-bg-surface: #ffffff;
-  --nv-bg-subtle: #f8fafc;
-  --nv-bg-muted: #edf2f7;
-
-  /* Borders */
-  --nv-border-light: #e5eaf2;
-  --nv-border-subtle: #dbe2ed;
-  --nv-border-strong: #cbd5e1;
-
-  /* Text Hierarchy */
-  --nv-text-heading: #070e20;
-  --nv-text-body: #1e293b;
-  --nv-text-secondary: #475569;
-  --nv-text-muted: #64748b;
-  --nv-text-disabled: #94a3b8;
-
-  /* Clinical Status Badges */
-  --nv-status-success-bg: #ecfdf5;
-  --nv-status-success-border: #a7f3d0;
-  --nv-status-success-text: #065f46;
-
-  --nv-status-warning-bg: #fffbeb;
-  --nv-status-warning-border: #fde68a;
-  --nv-status-warning-text: #92400e;
-
-  --nv-status-danger-bg: #fef2f2;
-  --nv-status-danger-border: #fecaca;
-  --nv-status-danger-text: #991b1b;
-
-  --nv-status-info-bg: #f0f9ff;
-  --nv-status-info-border: #bae6fd;
-  --nv-status-info-text: #0369a1;
 
   /* Radius & Shadows */
-  --radius-xs: 3px;
-  --radius-sm: 6px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  --radius-2xl: 20px;
   --radius-full: 9999px;
 
-  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
-  --shadow-hover: 0 10px 25px -4px rgba(15, 23, 42, 0.08), 0 4px 6px -2px rgba(15, 23, 42, 0.04);
-  --shadow-glow-teal: 0 0 24px rgba(13, 148, 136, 0.25);
-  --shadow-glow-recording: 0 0 30px rgba(239, 68, 68, 0.35);
+  --shadow-subtle: 0 1px 3px rgba(26, 26, 26, 0.05);
+  --shadow-card: 0 2px 8px rgba(26, 26, 26, 0.06), 0 1px 2px rgba(26, 26, 26, 0.04);
+  --shadow-hover: 0 8px 24px rgba(26, 26, 26, 0.08), 0 2px 6px rgba(26, 26, 26, 0.04);
+  --shadow-header: 0 2px 10px rgba(26, 26, 26, 0.05);
+  --shadow-amber-glow: 0 0 20px rgba(204, 85, 0, 0.35);
 
-  /* B7 Motion Easing */
+  /* Easing */
   --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 180ms;
-  --duration-normal: 280ms;
-  --duration-slow: 450ms;
+  --duration-fast: 160ms;
+  --duration-normal: 260ms;
+  --duration-slow: 400ms;
 }
 
 /* ==========================================================================
@@ -126,43 +136,42 @@ body {
   color: var(--nv-text-body);
   margin: 0;
   padding: 0;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Copy Rules */
-h1, h2, h3, h4, h5, h6 {
-  text-wrap: balance;
+/* Typography Headings (Institutional Editorial Style) */
+h1, h2, h3, h4, h5, h6, .nv-serif-heading {
+  font-family: var(--nv-font-serif);
   color: var(--nv-text-heading);
+  text-wrap: balance;
   font-weight: 600;
   margin-top: 0;
-  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 p, span, li, label {
   text-wrap: pretty;
 }
 
-/* ==========================================================================
-   B1. Text Styles
-   ========================================================================== */
-.heading-1 { font-size: 56px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; }
-.heading-2 { font-size: 44px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; }
-.heading-3 { font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
-.heading-4 { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; }
-.heading-5 { font-size: 20px; line-height: 1.3; font-weight: 600; }
-.heading-6 { font-size: 17px; line-height: 1.35; font-weight: 600; }
+/* Text Scale System */
+.heading-1 { font-family: var(--nv-font-serif); font-size: 48px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.heading-2 { font-family: var(--nv-font-serif); font-size: 38px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; }
+.heading-3 { font-family: var(--nv-font-serif); font-size: 28px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+.heading-4 { font-family: var(--nv-font-serif); font-size: 22px; line-height: 1.3; font-weight: 600; }
+.heading-5 { font-family: var(--nv-font-serif); font-size: 19px; line-height: 1.35; font-weight: 600; }
+.heading-6 { font-family: var(--nv-font-serif); font-size: 16px; line-height: 1.4; font-weight: 600; }
 
-.title-1 { font-size: 19px; line-height: 1.4; font-weight: 500; }
-.title-2 { font-size: 17px; line-height: 1.4; font-weight: 500; }
-.title-3 { font-size: 15px; line-height: 1.45; font-weight: 500; }
-.title-4 { font-size: 14px; line-height: 1.45; font-weight: 500; }
-.title-5 { font-size: 12px; line-height: 1.5; font-weight: 500; }
+.title-1 { font-size: 19px; line-height: 1.4; font-weight: 600; }
+.title-2 { font-size: 17px; line-height: 1.4; font-weight: 600; }
+.title-3 { font-size: 15px; line-height: 1.45; font-weight: 600; }
+.title-4 { font-size: 14px; line-height: 1.45; font-weight: 600; }
+.title-5 { font-size: 12px; line-height: 1.5; font-weight: 600; }
 
-.body-1 { font-size: 16px; line-height: 1.5; font-weight: 600; }
-.body-2 { font-size: 16px; line-height: 1.5; font-weight: 500; }
-.body-3 { font-size: 16px; line-height: 1.5; font-weight: 400; }
+.body-1 { font-size: 16px; line-height: 1.55; font-weight: 600; }
+.body-2 { font-size: 16px; line-height: 1.55; font-weight: 500; }
+.body-3 { font-size: 16px; line-height: 1.55; font-weight: 400; }
 .body-4 { font-size: 14px; line-height: 1.5; font-weight: 600; }
 .body-5 { font-size: 14px; line-height: 1.5; font-weight: 500; }
 .body-6 { font-size: 14px; line-height: 1.5; font-weight: 400; color: var(--nv-text-secondary); }
@@ -172,118 +181,169 @@ p, span, li, label {
 .button-sm { font-size: 13px; line-height: 1.2; font-weight: 600; }
 .button-xsm { font-size: 12px; line-height: 1.2; font-weight: 600; }
 
-.caption-1 { font-size: 13px; line-height: 1.4; font-weight: 500; }
-.caption-2 { font-size: 13px; line-height: 1.4; font-weight: 400; }
+.caption-1 { font-size: 13px; line-height: 1.4; font-weight: 600; }
+.caption-2 { font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--nv-text-secondary); }
 .caption-3 { font-size: 12px; line-height: 1.4; font-weight: 600; }
-.caption-4 { font-size: 12px; line-height: 1.4; font-weight: 500; }
-.caption-5 { font-size: 11px; line-height: 1.4; font-weight: 500; }
+.caption-4 { font-size: 12px; line-height: 1.4; font-weight: 500; color: var(--nv-text-secondary); }
+.caption-5 { font-size: 11px; line-height: 1.4; font-weight: 600; }
 
 .font-mono { font-family: var(--nv-font-mono); }
+.font-serif { font-family: var(--nv-font-serif); }
 
 /* Accessible Skip Link */
 .skip-link {
   position: absolute;
   top: -40px;
   left: 16px;
-  background: var(--nv-teal-600);
-  color: #ffffff;
+  background: var(--nv-amber);
+  color: #FFFFFF;
   padding: 8px 16px;
   z-index: 9999;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   text-decoration: none;
   font-weight: 600;
   transition: top var(--duration-fast) var(--ease-base);
 }
 .skip-link:focus {
   top: 16px;
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--nv-black);
 }
 
 /* ==========================================================================
-   Navigation Bar (Floating 21st.dev Style Header)
+   TOP-ANCHORED INSTITUTIONAL HEADER (Mayo Clinic Inspired)
+   Replaces floating pill. 100% width, fixed to viewport top.
    ========================================================================== */
-.nv-navbar-container {
-  padding: var(--spacing-100) var(--spacing-300);
+.nv-header-top {
   position: sticky;
   top: 0;
   z-index: 1020;
+  background: var(--nv-white);
+  border-bottom: 1px solid var(--nv-concrete-subtle);
+  box-shadow: var(--shadow-header);
+  width: 100%;
 }
 
-.nv-navbar {
-  background: rgba(10, 18, 38, 0.95);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-75) var(--spacing-200);
+.nv-header-utility-bar {
+  background: var(--nv-sage-light);
+  border-bottom: 1px solid var(--nv-sage-subtle);
+  padding: 4px var(--spacing-300);
+  font-size: 12px;
+  color: var(--nv-sage-deep);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.nv-header-main {
+  padding: 12px var(--spacing-300);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.22);
+  gap: var(--spacing-200);
+  max-width: 1600px;
+  margin: 0 auto;
 }
 
 .nv-brand {
   display: flex;
   align-items: center;
-  gap: var(--spacing-100);
+  gap: 12px;
   text-decoration: none;
-  color: #ffffff;
+  color: var(--nv-black);
 }
 
 .nv-brand-icon {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--nv-teal-500), var(--nv-teal-700));
+  background: var(--nv-sage);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  font-size: 20px;
-  box-shadow: 0 2px 10px rgba(13, 148, 136, 0.4);
+  color: var(--nv-white);
+  font-size: 22px;
+  border: 1px solid var(--nv-sage-dark);
+}
+
+.nv-brand-title {
+  font-family: var(--nv-font-serif);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--nv-black);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.nv-brand-sub {
+  font-family: var(--nv-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nv-sage-deep);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  display: block;
 }
 
 .nv-nav-links {
   display: flex;
   align-items: center;
-  gap: var(--spacing-50);
+  gap: var(--spacing-100);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .nv-nav-link {
-  color: #94a3b8;
+  color: var(--nv-text-secondary);
   text-decoration: none;
   padding: 8px 14px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
-  font-weight: 500;
-  transition: background var(--duration-fast) var(--ease-base),
-              color var(--duration-fast) var(--ease-base);
+  font-size: 14px;
+  font-weight: 600;
+  position: relative;
+  transition: color var(--duration-fast) var(--ease-base),
+              background var(--duration-fast) var(--ease-base);
 }
 
 .nv-nav-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  color: var(--nv-black);
+  background: var(--nv-sage-light);
 }
 
 .nv-nav-link.active {
-  background: rgba(20, 184, 166, 0.15);
-  color: var(--nv-teal-300);
-  border: 1px solid rgba(20, 184, 166, 0.3);
+  color: var(--nv-black);
+  background: var(--nv-sage-light);
+  border-bottom: 2px solid var(--nv-amber);
+}
+
+/* Backward compatibility for old .nv-navbar-container */
+.nv-navbar-container {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  width: 100%;
+}
+
+.nv-navbar {
+  background: var(--nv-white);
+  border-bottom: 1px solid var(--nv-concrete-subtle);
+  padding: 10px var(--spacing-300);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-header);
 }
 
 /* ==========================================================================
-   Cards & Surfaces (21st.dev Crisp Medical Cards)
+   CARDS & SURFACES (Institutional Clinical Panels)
    ========================================================================== */
 .nv-card {
   background: var(--nv-bg-surface);
-  border: 1px solid var(--nv-border-light);
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: var(--radius-lg);
   padding: var(--spacing-300);
   box-shadow: var(--shadow-card);
   position: relative;
@@ -292,33 +352,136 @@ p, span, li, label {
 }
 
 .nv-card:hover {
-  border-color: var(--nv-border-subtle);
+  border-color: var(--nv-concrete);
 }
 
 .nv-card-interactive {
   cursor: pointer;
 }
+
 .nv-card-interactive:hover {
-  border-color: var(--nv-teal-400);
+  border-color: var(--nv-sage);
   box-shadow: var(--shadow-hover);
   transform: translateY(-2px);
 }
 
-/* Nested Radii Formula: outer 16px - 8px gap = 8px */
 .nv-card-nested {
   border-radius: var(--radius-md);
-  border: 1px solid var(--nv-border-light);
-  background: var(--nv-bg-subtle);
+  border: 1px solid var(--nv-concrete-subtle);
+  background: var(--nv-sage-light);
   padding: var(--spacing-200);
 }
 
+/* Clinical Institutional Banner */
+.nv-institutional-banner {
+  background: var(--nv-sage-light);
+  border: 1px solid var(--nv-sage-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-300);
+}
+
 /* ==========================================================================
-   Voice Orb & Visualizer (React Bits Inspired Audio Core)
+   BUTTONS (Mayo Clinic & Strict 3-Color Hierarchy)
+   Primary Action: Burnt Amber (#CC5500)
+   Secondary Action: Sage Green (#9CAF88)
+   Neutral Action: Concrete Outline
+   ========================================================================== */
+.nv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform var(--duration-fast) var(--ease-base),
+              background var(--duration-fast) var(--ease-base),
+              border-color var(--duration-fast) var(--ease-base),
+              box-shadow var(--duration-fast) var(--ease-base),
+              color var(--duration-fast) var(--ease-base);
+}
+
+.nv-btn:active {
+  transform: scale(0.98);
+}
+
+.nv-btn:focus-visible {
+  outline: 2px solid var(--nv-amber);
+  outline-offset: 2px;
+}
+
+/* Primary CTA Button (Burnt Amber) */
+.nv-btn-amber, .nv-btn-teal {
+  background: var(--nv-amber);
+  color: var(--nv-white);
+  border-color: var(--nv-amber);
+  box-shadow: 0 1px 3px rgba(204, 85, 0, 0.25);
+}
+
+.nv-btn-amber:hover, .nv-btn-teal:hover {
+  background: var(--nv-amber-hover);
+  border-color: var(--nv-amber-hover);
+  color: var(--nv-white);
+  box-shadow: 0 4px 12px rgba(204, 85, 0, 0.35);
+}
+
+/* Secondary Authority Button (Sage Green) */
+.nv-btn-sage, .nv-btn-navy {
+  background: var(--nv-sage);
+  color: var(--nv-white);
+  border-color: var(--nv-sage-dark);
+}
+
+.nv-btn-sage:hover, .nv-btn-navy:hover {
+  background: var(--nv-sage-dark);
+  border-color: var(--nv-sage-deep);
+  color: var(--nv-white);
+}
+
+/* Neutral Outline Button (Concrete) */
+.nv-btn-outline {
+  background: var(--nv-white);
+  color: var(--nv-text-body);
+  border-color: var(--nv-concrete);
+}
+
+.nv-btn-outline:hover {
+  background: var(--nv-concrete-light);
+  border-color: var(--nv-black);
+  color: var(--nv-black);
+}
+
+.nv-btn-danger-outline {
+  background: var(--nv-white);
+  color: var(--nv-amber);
+  border-color: var(--nv-amber-border);
+}
+
+.nv-btn-danger-outline:hover {
+  background: var(--nv-amber-light);
+  border-color: var(--nv-amber);
+  color: var(--nv-amber-hover);
+}
+
+.nv-btn[disabled], .nv-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   VOICE ORB & REAL-TIME AUDIO VISUALIZER
+   Burnt Amber recording pulse, Sage Green calm resting state
    ========================================================================== */
 .voice-hero-container {
-  background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
-  border: 1px solid var(--nv-border-subtle);
-  border-radius: var(--radius-2xl);
+  background: var(--nv-white);
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: var(--radius-xl);
   padding: var(--spacing-400) var(--spacing-300);
   text-align: center;
   position: relative;
@@ -336,7 +499,6 @@ p, span, li, label {
   justify-content: center;
 }
 
-/* Glowing Pulsing Halo Rings */
 .voice-orb-ring {
   position: absolute;
   border-radius: 50%;
@@ -347,42 +509,40 @@ p, span, li, label {
 .voice-orb-ring-1 {
   width: 100%;
   height: 100%;
-  border: 1.5px solid rgba(13, 148, 136, 0.2);
-  background: radial-gradient(circle, rgba(20, 184, 166, 0.12) 0%, transparent 70%);
+  border: 1.5px solid var(--nv-sage-border);
+  background: radial-gradient(circle, rgba(156, 175, 136, 0.15) 0%, transparent 70%);
 }
 
 .voice-orb-ring-2 {
-  width: 128%;
-  height: 128%;
-  border: 1px dashed rgba(13, 148, 136, 0.15);
+  width: 130%;
+  height: 130%;
+  border: 1px dashed var(--nv-concrete-subtle);
 }
 
-/* Central Active Mic Button */
 .voice-orb-btn {
   width: 90px;
   height: 90px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--nv-navy-900), var(--nv-navy-800));
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  background: var(--nv-sage);
+  border: 3px solid var(--nv-white);
+  color: var(--nv-white);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(10, 18, 38, 0.3);
+  box-shadow: 0 4px 16px rgba(156, 175, 136, 0.4);
   position: relative;
   z-index: 2;
   transition: transform var(--duration-fast) var(--ease-base),
-              box-shadow var(--duration-fast) var(--ease-base),
-              background var(--duration-fast) var(--ease-base);
+              background var(--duration-fast) var(--ease-base),
+              box-shadow var(--duration-fast) var(--ease-base);
 }
 
 .voice-orb-btn:hover {
   transform: scale(1.05);
-  box-shadow: var(--shadow-glow-teal);
-  border-color: var(--nv-teal-400);
+  background: var(--nv-sage-dark);
 }
 
 .voice-orb-btn:active {
@@ -391,30 +551,25 @@ p, span, li, label {
 
 .voice-orb-btn i {
   font-size: 32px;
-  color: var(--nv-teal-400);
-  transition: color var(--duration-fast) var(--ease-base);
+  color: var(--nv-white);
 }
 
-/* Orb States: Listening / Recording */
+/* Active Recording State: Burnt Amber Pulse */
 .is-listening .voice-orb-btn {
-  background: linear-gradient(135deg, #b91c1c, #991b1b);
-  border-color: #f87171;
-  box-shadow: var(--shadow-glow-recording);
+  background: var(--nv-amber);
+  border-color: var(--nv-amber-subtle);
+  box-shadow: var(--shadow-amber-glow);
   animation: orb-recording-pulse 1.6s ease-in-out infinite;
 }
 
-.is-listening .voice-orb-btn i {
-  color: #ffffff;
-}
-
 .is-listening .voice-orb-ring-1 {
-  border-color: rgba(239, 68, 68, 0.4);
-  background: radial-gradient(circle, rgba(239, 68, 68, 0.2) 0%, transparent 70%);
+  border-color: var(--nv-amber-border);
+  background: radial-gradient(circle, rgba(204, 85, 0, 0.2) 0%, transparent 70%);
   animation: ring-pulse 1.8s ease-out infinite;
 }
 
 .is-listening .voice-orb-ring-2 {
-  border-color: rgba(239, 68, 68, 0.25);
+  border-color: var(--nv-amber-border);
   animation: ring-pulse 2.2s ease-out infinite 0.4s;
 }
 
@@ -425,21 +580,20 @@ p, span, li, label {
 }
 
 @keyframes ring-pulse {
-  0% { transform: scale(0.9); opacity: 0.8; }
+  0% { transform: scale(0.95); opacity: 0.8; }
   100% { transform: scale(1.35); opacity: 0; }
 }
 
-/* React Bits Voice Pill (Live Audio Equalizer) */
+/* Audio Waveform Equalizer */
 .voice-pill {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-75);
-  padding: 6px 14px;
-  background: var(--nv-bg-surface);
-  border: 1px solid var(--nv-border-subtle);
+  padding: 6px 16px;
+  background: var(--nv-white);
+  border: 1px solid var(--nv-concrete-border);
   border-radius: var(--radius-full);
   box-shadow: var(--shadow-subtle);
-  transition: all var(--duration-fast) var(--ease-base);
 }
 
 .voice-equalizer {
@@ -451,14 +605,14 @@ p, span, li, label {
 
 .voice-equalizer-bar {
   width: 3px;
-  height: 5px;
+  height: 6px;
   border-radius: 2px;
-  background: var(--nv-teal-600);
+  background: var(--nv-sage);
   transition: height 0.1s ease;
 }
 
 .is-listening .voice-equalizer-bar {
-  background: #ef4444;
+  background: var(--nv-amber);
   animation: eq-bounce 0.8s ease-in-out infinite alternate;
 }
 
@@ -474,134 +628,57 @@ p, span, li, label {
 }
 
 /* ==========================================================================
-   Buttons (B2: 8px vertical, 12px horizontal)
-   ========================================================================== */
-.nv-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: var(--radius-md);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-decoration: none;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: transform var(--duration-fast) var(--ease-base),
-              background var(--duration-fast) var(--ease-base),
-              border-color var(--duration-fast) var(--ease-base),
-              box-shadow var(--duration-fast) var(--ease-base),
-              color var(--duration-fast) var(--ease-base);
-}
-
-.nv-btn:active {
-  transform: scale(0.98);
-}
-
-.nv-btn:focus-visible {
-  outline: 2px solid var(--nv-teal-500);
-  outline-offset: 2px;
-}
-
-.nv-btn-teal {
-  background: var(--nv-teal-600);
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(13, 148, 136, 0.2);
-}
-.nv-btn-teal:hover {
-  background: var(--nv-teal-700);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
-}
-
-.nv-btn-navy {
-  background: var(--nv-navy-900);
-  color: #ffffff;
-}
-.nv-btn-navy:hover {
-  background: var(--nv-navy-800);
-  color: #ffffff;
-}
-
-.nv-btn-outline {
-  background: var(--nv-bg-surface);
-  color: var(--nv-text-body);
-  border-color: var(--nv-border-strong);
-}
-.nv-btn-outline:hover {
-  background: var(--nv-bg-subtle);
-  border-color: var(--nv-navy-700);
-}
-
-.nv-btn-danger-outline {
-  background: var(--nv-bg-surface);
-  color: var(--nv-status-danger-text);
-  border-color: var(--nv-status-danger-border);
-}
-.nv-btn-danger-outline:hover {
-  background: var(--nv-status-danger-bg);
-}
-
-.nv-btn[disabled], .nv-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-/* ==========================================================================
-   Clinical Status Badges
+   CLINICAL STATUS BADGES (Strict 3-Color Palette)
    ========================================================================== */
 .nv-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
   font-size: 11.5px;
-  line-height: 1.2;
-  font-weight: 500;
+  line-height: 1.25;
+  font-weight: 600;
   border: 1px solid transparent;
 }
 
-.nv-badge-success {
-  background: var(--nv-status-success-bg);
-  border-color: var(--nv-status-success-border);
-  color: var(--nv-status-success-text);
+.nv-badge-success, .nv-badge-sage {
+  background: var(--nv-sage-light);
+  border-color: var(--nv-sage-border);
+  color: var(--nv-sage-deep);
 }
 
-.nv-badge-warning {
-  background: var(--nv-status-warning-bg);
-  border-color: var(--nv-status-warning-border);
-  color: var(--nv-status-warning-text);
+.nv-badge-warning, .nv-badge-amber {
+  background: var(--nv-amber-light);
+  border-color: var(--nv-amber-border);
+  color: var(--nv-amber-hover);
 }
 
 .nv-badge-danger {
-  background: var(--nv-status-danger-bg);
-  border-color: var(--nv-status-danger-border);
-  color: var(--nv-status-danger-text);
+  background: var(--nv-amber-light);
+  border-color: var(--nv-amber);
+  color: var(--nv-amber-active);
 }
 
-.nv-badge-navy {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: var(--nv-navy-900);
+.nv-badge-navy, .nv-badge-concrete {
+  background: var(--nv-concrete-light);
+  border-color: var(--nv-concrete-border);
+  color: var(--nv-concrete-deeper);
 }
 
 .nv-badge-teal {
-  background: var(--nv-teal-50);
-  border-color: var(--nv-teal-100);
-  color: var(--nv-teal-800);
+  background: var(--nv-sage-light);
+  border-color: var(--nv-sage-border);
+  color: var(--nv-sage-deep);
 }
 
 /* ==========================================================================
-   Patient Context Card & Search (21st.dev Style Header)
+   PATIENT CONTEXT & SEARCH
    ========================================================================== */
 .clinical-context-bar {
-  background: var(--nv-bg-surface);
-  border: 1px solid var(--nv-border-subtle);
-  border-radius: var(--radius-lg);
+  background: var(--nv-white);
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: var(--radius-md);
   padding: var(--spacing-200) var(--spacing-300);
   display: flex;
   flex-wrap: wrap;
@@ -614,18 +691,17 @@ p, span, li, label {
 .patient-avatar-box {
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--nv-navy-900), var(--nv-navy-800));
-  color: #ffffff;
+  border-radius: var(--radius-sm);
+  background: var(--nv-sage);
+  color: var(--nv-white);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 17px;
-  box-shadow: 0 2px 8px rgba(10, 18, 38, 0.2);
+  border: 1px solid var(--nv-sage-dark);
 }
 
-/* Search Box */
 .nv-search-wrapper {
   position: relative;
   min-width: 260px;
@@ -635,9 +711,9 @@ p, span, li, label {
   width: 100%;
   padding: 8px 14px 8px 36px;
   font-size: 13.5px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--nv-border-strong);
-  background: var(--nv-bg-surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--nv-concrete);
+  background: var(--nv-white);
   color: var(--nv-text-body);
   transition: border-color var(--duration-fast) var(--ease-base),
               box-shadow var(--duration-fast) var(--ease-base);
@@ -645,8 +721,8 @@ p, span, li, label {
 
 .nv-search-input:focus {
   outline: none;
-  border-color: var(--nv-teal-500);
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15);
+  border-color: var(--nv-amber);
+  box-shadow: 0 0 0 3px rgba(204, 85, 0, 0.15);
 }
 
 .nv-search-icon {
@@ -654,19 +730,19 @@ p, span, li, label {
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--nv-text-muted);
+  color: var(--nv-concrete-dark);
   font-size: 16px;
   pointer-events: none;
 }
 
 /* ==========================================================================
-   Table & Patient Directory
+   TABLES & DIRECTORY (Mayo Clinic Clean Tabular Grids)
    ========================================================================== */
 .nv-table-container {
-  border: 1px solid var(--nv-border-light);
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--nv-bg-surface);
+  background: var(--nv-white);
   box-shadow: var(--shadow-card);
 }
 
@@ -678,21 +754,21 @@ p, span, li, label {
 }
 
 .nv-table th {
-  background: var(--nv-bg-subtle);
+  background: var(--nv-sage-light);
   padding: 12px 16px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--nv-text-secondary);
-  border-bottom: 1px solid var(--nv-border-light);
+  color: var(--nv-sage-deep);
+  border-bottom: 1px solid var(--nv-sage-border);
 }
 
 .nv-table td {
   padding: 14px 16px;
   font-size: 13.5px;
   vertical-align: middle;
-  border-bottom: 1px solid var(--nv-border-light);
+  border-bottom: 1px solid var(--nv-concrete-subtle);
   color: var(--nv-text-body);
 }
 
@@ -705,45 +781,44 @@ p, span, li, label {
 }
 
 .nv-table tbody tr:hover {
-  background: #f8fafc;
+  background: var(--nv-sage-light);
 }
 
 /* ==========================================================================
-   Diarized Consultation Bubbles
+   DIARIZED CONSULTATION BUBBLES
    ========================================================================== */
 .transcript-bubble {
   padding: var(--spacing-100) var(--spacing-200);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   margin-bottom: var(--spacing-100);
-  border: 1px solid var(--nv-border-light);
-  transition: border-color var(--duration-fast) var(--ease-base);
+  border: 1px solid var(--nv-concrete-subtle);
 }
 
 .transcript-speaker-1 {
-  background: #f8fafc;
-  border-left: 3px solid var(--nv-teal-500);
+  background: var(--nv-sage-light);
+  border-left: 3px solid var(--nv-sage);
 }
 
 .transcript-speaker-2 {
-  background: #f1f5f9;
-  border-left: 3px solid var(--nv-navy-700);
+  background: var(--nv-white);
+  border-left: 3px solid var(--nv-concrete);
 }
 
 /* ==========================================================================
-   Consent Gate Box
+   CONSENT GATE CARD
    ========================================================================== */
 .consent-gate-card {
-  border: 1.5px solid var(--nv-border-strong);
-  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--nv-concrete);
+  border-radius: var(--radius-md);
   padding: var(--spacing-300);
-  background: var(--nv-bg-surface);
+  background: var(--nv-white);
   transition: all var(--duration-normal) var(--ease-base);
 }
 
 .consent-gate-card.consented {
-  border-color: var(--nv-teal-500);
-  background: #f0fdfa;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12);
+  border-color: var(--nv-sage);
+  background: var(--nv-sage-light);
+  box-shadow: 0 0 0 3px rgba(156, 175, 136, 0.2);
 }
 
 .consent-checkbox-wrapper {
@@ -756,36 +831,229 @@ p, span, li, label {
 .consent-checkbox {
   width: 20px;
   height: 20px;
-  accent-color: var(--nv-teal-600);
+  accent-color: var(--nv-sage-dark);
   margin-top: 2px;
   cursor: pointer;
 }
 
 /* ==========================================================================
-   Responsive Adaptations (390px Check)
+   INSTITUTIONAL 4-COLUMN FOOTER (Mayo Clinic Model)
+   Rich, authoritative, multi-column institutional reference
    ========================================================================== */
-@media (max-width: 576px) {
-  .nv-navbar {
-    flex-wrap: wrap;
-    gap: 4px;
+.nv-footer {
+  background: var(--nv-white);
+  border-top: 2px solid var(--nv-sage);
+  color: var(--nv-text-body);
+  padding: var(--spacing-600) 0 var(--spacing-400);
+  margin-top: var(--spacing-700);
+}
+
+.nv-footer-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-300);
+}
+
+.nv-footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.2fr;
+  gap: var(--spacing-400);
+  margin-bottom: var(--spacing-500);
+}
+
+.nv-footer-col h4 {
+  font-family: var(--nv-font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--nv-black);
+  margin-bottom: var(--spacing-200);
+  letter-spacing: -0.01em;
+}
+
+.nv-footer-col p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--nv-text-secondary);
+}
+
+.nv-footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nv-footer-links li {
+  margin-bottom: 8px;
+}
+
+.nv-footer-links a {
+  color: var(--nv-text-secondary);
+  text-decoration: none;
+  font-size: 13.5px;
+  transition: color var(--duration-fast) var(--ease-base);
+}
+
+.nv-footer-links a:hover {
+  color: var(--nv-amber);
+}
+
+.nv-footer-bottom {
+  border-top: 1px solid var(--nv-concrete-subtle);
+  padding-top: var(--spacing-300);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-200);
+  font-size: 12px;
+  color: var(--nv-text-muted);
+}
+
+.nv-footer-legal-links {
+  display: flex;
+  gap: var(--spacing-200);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nv-footer-legal-links a {
+  color: var(--nv-text-muted);
+  text-decoration: none;
+}
+
+.nv-footer-legal-links a:hover {
+  color: var(--nv-amber);
+}
+
+/* ==========================================================================
+   PHYSIOLOGICAL VITALS MATRIX & VERIFICATION WORKSPACE
+   ========================================================================== */
+.vital-metric-card {
+  background: var(--nv-white);
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-200);
+  transition: all var(--duration-normal) var(--ease-base);
+}
+
+.vital-metric-card.verified {
+  border-left: 4px solid var(--nv-sage);
+  background: var(--nv-sage-light);
+}
+
+.vital-metric-card.warning {
+  border-left: 4px solid var(--nv-amber);
+  background: var(--nv-amber-light);
+}
+
+.vital-value-display {
+  font-family: var(--nv-font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--nv-black);
+  line-height: 1.1;
+}
+
+/* Conversational Correction Preview Box */
+.correction-preview-box {
+  background: var(--nv-amber-light);
+  border: 1.5px solid var(--nv-amber);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-300);
+  margin-bottom: var(--spacing-300);
+}
+
+/* ==========================================================================
+   UTILITY COLOR ALIASES & BOOTSTRAP OVERRIDES (Strict 3-Color Mapping)
+   ========================================================================== */
+.text-teal { color: var(--nv-sage-deep) !important; }
+.text-navy { color: var(--nv-black) !important; }
+.text-heading { color: var(--nv-text-heading) !important; }
+.text-slate-400 { color: var(--nv-concrete-dark) !important; }
+.bg-subtle { background-color: var(--nv-bg-subtle) !important; }
+.border-subtle { border-color: var(--nv-concrete-subtle) !important; }
+
+/* Alert Overrides mapped to Sage Green & Burnt Amber */
+.alert-success, .border-success-subtle {
+  background-color: var(--nv-sage-light) !important;
+  border-color: var(--nv-sage-border) !important;
+  color: var(--nv-sage-deep) !important;
+}
+
+.alert-warning, .border-warning-subtle {
+  background-color: var(--nv-amber-light) !important;
+  border-color: var(--nv-amber-border) !important;
+  color: var(--nv-amber-hover) !important;
+}
+
+.alert-light {
+  background-color: var(--nv-white) !important;
+  border-color: var(--nv-concrete-border) !important;
+  color: var(--nv-text-body) !important;
+}
+
+/* Nav Pills */
+.nav-pills .nav-link.active {
+  background-color: var(--nv-sage) !important;
+  color: var(--nv-white) !important;
+  border-color: var(--nv-sage-dark) !important;
+}
+
+.nav-pills .nav-link {
+  color: var(--nv-text-secondary);
+  border-color: var(--nv-concrete-border) !important;
+}
+
+.nav-pills .nav-link:hover {
+  background-color: var(--nv-sage-light);
+  color: var(--nv-black);
+}
+
+/* Success Button alias */
+.nv-btn-success {
+  background: var(--nv-sage);
+  color: var(--nv-white);
+  border-color: var(--nv-sage-dark);
+}
+.nv-btn-success:hover {
+  background: var(--nv-sage-dark);
+  color: var(--nv-white);
+}
+
+/* ==========================================================================
+   RESPONSIVE ADAPTATIONS & MOBILE NAVIGATION
+   ========================================================================== */
+@media (max-width: 991px) {
+  .nv-footer-grid {
+    grid-template-columns: 1fr 1fr;
   }
-  .nv-navbar nav {
-    order: 1;
-    flex-basis: 100%;
+}
+
+@media (max-width: 768px) {
+  .nv-header-main {
+    flex-wrap: wrap;
+    padding: 10px var(--spacing-200);
   }
   .nv-nav-links {
-    justify-content: center;
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    padding-top: 8px;
+    border-top: 1px solid var(--nv-concrete-subtle);
+    overflow-x: auto;
   }
-  .nv-navbar-container {
-    padding: var(--spacing-50) var(--spacing-100);
+  .nv-footer-grid {
+    grid-template-columns: 1fr;
   }
-  .nv-navbar {
-    padding: var(--spacing-75) var(--spacing-100);
-    border-radius: var(--radius-lg);
-  }
+  .heading-1 { font-size: 36px; }
+  .heading-2 { font-size: 30px; }
+  .heading-3 { font-size: 24px; }
+}
+
+@media (max-width: 576px) {
   .nv-card {
     padding: var(--spacing-200);
-    border-radius: var(--radius-lg);
   }
   .voice-hero-container {
     padding: var(--spacing-300) var(--spacing-200);
@@ -797,14 +1065,6 @@ p, span, li, label {
   .voice-orb-btn {
     width: 76px;
     height: 76px;
-  }
-  .heading-3 {
-    font-size: 24px;
-    line-height: 1.25;
-  }
-  .heading-4 {
-    font-size: 20px;
-    line-height: 1.3;
   }
   .nv-search-wrapper {
     min-width: 100%;

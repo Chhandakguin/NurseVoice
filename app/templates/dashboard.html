@@ -1,48 +1,73 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Top Header & Primary Actions -->
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
-    <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="nv-badge nv-badge-teal">
-                <i class="ph-bold ph-heartbeat"></i> Home Healthcare
-            </span>
-            <span class="caption-4 text-muted">Daily Shift Overview</span>
+<!-- Institutional Hero Header & Primary Actions -->
+<div class="nv-institutional-banner mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="nv-badge nv-badge-sage">
+                    <i class="ph-bold ph-heartbeat"></i> Clinical Home Care
+                </span>
+                <span class="caption-4 text-muted">Bedside Documentation Assistant</span>
+            </div>
+            <h1 class="heading-2 mb-2">Less paperwork. More patient care.</h1>
+            <p class="body-2 text-secondary mb-3" style="max-width: 680px;">
+                Voice-first clinical documentation for Indian home healthcare.
+                Designed for visiting nurses to convert multilingual dictation into verified clinical records.
+            </p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="/documentation?mode=quick_dictation" class="nv-btn nv-btn-amber button-sm">
+                    <i class="ph-bold ph-microphone"></i> Quick Dictation
+                </a>
+                <a href="/documentation?mode=full_consultation" class="nv-btn nv-btn-outline button-sm">
+                    <i class="ph-bold ph-chats-circle"></i> Bedside Consultation
+                </a>
+                <span class="caption-4 text-muted ms-2 d-none d-md-inline">
+                    <i class="ph-bold ph-shield-check text-success me-1"></i> Patient Consent Protected
+                </span>
+            </div>
         </div>
-        <h1 class="heading-4 mb-1">Clinical Documentation Workspace</h1>
-        <p class="body-6 mb-0">Voice-first clinical assistance for Indian visiting nurses. Less paperwork. More patient care.</p>
-    </div>
-    <div class="d-flex align-items-center gap-2">
-        <a href="/documentation?mode=quick_dictation" class="nv-btn nv-btn-outline button-sm">
-            <i class="ph-bold ph-microphone"></i> Quick Dictation
-        </a>
-        <a href="/documentation?mode=full_consultation" class="nv-btn nv-btn-teal button-sm">
-            <i class="ph-bold ph-chats-circle"></i> Bedside Consultation
-        </a>
+        <div class="col-lg-4 d-none d-lg-block text-end">
+            <div class="p-3 bg-white rounded-3 border border-light shadow-sm text-start d-inline-block" style="min-width: 280px;">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="caption-4 fw-semibold text-secondary">System Status</span>
+                    <span class="nv-badge nv-badge-sage">Operational</span>
+                </div>
+                <div class="caption-4 text-muted mb-1">
+                    <i class="ph ph-check-circle me-1 text-success"></i> Conservative Rules Active
+                </div>
+                <div class="caption-4 text-muted mb-1">
+                    <i class="ph ph-check-circle me-1 text-success"></i> 6-Vital Safeguards Enabled
+                </div>
+                <div class="caption-4 text-muted">
+                    <i class="ph ph-check-circle me-1 text-success"></i> SBAR Handover Generator Ready
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
 <!-- Primary Entry Points: Voice-First Hero & Consultation Cards -->
 <div class="row g-3 mb-4">
-    <!-- Quick Dictation Voice Hero (React Bits / 21st.dev Style) -->
+    <!-- Mode 1: Quick Dictation Card -->
     <div class="col-lg-6">
-        <div class="nv-card h-100 p-4 d-flex flex-column justify-content-between nv-card-interactive" onclick="window.location.href='/documentation?mode=quick_dictation'">
+        <div class="nv-card h-100 d-flex flex-column justify-content-between nv-card-interactive" onclick="window.location.href='/documentation?mode=quick_dictation'">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="p-2 rounded-3 bg-light text-navy">
-                            <i class="ph-bold ph-microphone fs-4 text-teal"></i>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 rounded-2 bg-light" style="border: 1px solid var(--nv-sage-border);">
+                            <i class="ph-bold ph-microphone fs-4" style="color: var(--nv-amber);"></i>
                         </div>
                         <div>
                             <h2 class="title-2 mb-0">Mode 1: Quick Dictation</h2>
                             <span class="caption-4 text-muted">Post-visit nursing observations</span>
                         </div>
                     </div>
-                    <span class="nv-badge nv-badge-teal">Direct Audio</span>
+                    <span class="nv-badge nv-badge-sage">Direct Voice</span>
                 </div>
-                <p class="body-6 text-secondary mb-3">
-                    Speak immediately after completing bedside procedures. Captures vitals, dressing changes, and medication administrations directly into structured clinical notes.
+                <p class="body-5 text-secondary mb-3">
+                    Speak immediately after completing bedside care. Captures physiological vitals, completed procedures, and medication administrations directly into structured clinical notes.
                 </p>
             </div>
             
@@ -55,7 +80,7 @@
                         <div class="voice-equalizer-bar" style="height: 8px;"></div>
                         <div class="voice-equalizer-bar"></div>
                     </div>
-                    <span class="caption-4 text-secondary font-mono">Wispr Flow &bull; Mic Fallback</span>
+                    <span class="caption-4 text-secondary font-mono">Multilingual &bull; Hindi, Bengali, English</span>
                 </div>
                 <span class="nv-btn nv-btn-outline button-xsm">
                     <span>Launch Dictation</span>
@@ -67,31 +92,31 @@
 
     <!-- Mode 2: Bedside Consultation Card -->
     <div class="col-lg-6">
-        <div class="nv-card h-100 p-4 d-flex flex-column justify-content-between nv-card-interactive" onclick="window.location.href='/documentation?mode=full_consultation'">
+        <div class="nv-card h-100 d-flex flex-column justify-content-between nv-card-interactive" onclick="window.location.href='/documentation?mode=full_consultation'">
             <div>
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="p-2 rounded-3 bg-light text-navy">
-                            <i class="ph-bold ph-chats-circle fs-4 text-navy"></i>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 rounded-2 bg-light" style="border: 1px solid var(--nv-concrete-border);">
+                            <i class="ph-bold ph-chats-circle fs-4" style="color: var(--nv-sage-deep);"></i>
                         </div>
                         <div>
                             <h2 class="title-2 mb-0">Mode 2: Full Consultation</h2>
-                            <span class="caption-4 text-muted">Natural dialogue recording</span>
+                            <span class="caption-4 text-muted">Bedside dialogue &bull; Natural conversation</span>
                         </div>
                     </div>
-                    <span class="nv-badge nv-badge-navy">Consent Enforced</span>
+                    <span class="nv-badge nv-badge-concrete">Consent Enforced</span>
                 </div>
-                <p class="body-6 text-secondary mb-3">
-                    Capture nurse–patient conversations in Hindi, Bengali, or Indian English. Ingests Wispr Notetaker transcripts with speaker tags and unit extraction.
+                <p class="body-5 text-secondary mb-3">
+                    Record patient dialogue with informed consent. Ingests Wispr Notetaker transcripts with speaker tags, preserving precise transcript evidence and units.
                 </p>
             </div>
 
             <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                 <span class="caption-4 text-muted">
-                    <i class="ph-bold ph-shield-check text-teal me-1"></i> Patient Consent Gate Protected
+                    <i class="ph-bold ph-shield-check me-1" style="color: var(--nv-sage-dark);"></i> Informed Patient Consent Required
                 </span>
-                <span class="nv-btn nv-btn-teal button-xsm">
-                    <span>Import Consultation</span>
+                <span class="nv-btn nv-btn-amber button-xsm">
+                    <span>Start Consultation</span>
                     <i class="ph-bold ph-arrow-right"></i>
                 </span>
             </div>
@@ -106,13 +131,13 @@
         <div class="nv-table-container">
             <div class="p-3 border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 bg-white">
                 <div>
-                    <h2 class="title-2 mb-0">Visiting Patients Directory</h2>
-                    <span class="caption-4 text-muted">Select a patient to initiate voice documentation</span>
+                    <h2 class="title-2 mb-0">Active Patients Directory</h2>
+                    <span class="caption-4 text-muted">Visiting patients registry &bull; Select a patient to initiate voice documentation</span>
                 </div>
-                <!-- 21st.dev Style Search Filter -->
+                <!-- Institutional Search Filter -->
                 <div class="nv-search-wrapper">
                     <i class="ph ph-magnifying-glass nv-search-icon"></i>
-                    <input type="text" id="patientSearchInput" class="nv-search-input" placeholder="Search by name, ID, condition...">
+                    <input type="text" id="patientSearchInput" class="nv-search-input" placeholder="Search by name, UID, condition...">
                 </div>
             </div>
 
@@ -125,14 +150,14 @@
                             <th>Demographics</th>
                             <th>Chronic Conditions</th>
                             <th>Allergies</th>
-                            <th class="text-end pe-3">Document</th>
+                            <th class="text-end pe-3">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for p in patients %}
                         <tr class="patient-row" data-search="{{ p.name | lower }} {{ p.patient_uid | lower }} {{ p.conditions | join(' ') | lower }} {{ p.allergies | join(' ') | lower }}">
                             <td class="ps-3 py-3">
-                                <a href="/patient/{{ p.id }}/history" class="text-decoration-none text-heading fw-semibold body-4">
+                                <a href="/patient/{{ p.id }}/history" class="text-decoration-none fw-semibold body-4" style="color: var(--nv-black);">
                                     {{ p.name }}
                                 </a>
                                 <div class="caption-5 font-mono text-muted">{{ p.patient_uid }}</div>
@@ -143,14 +168,14 @@
                             <td>
                                 <div class="d-flex flex-wrap gap-1">
                                     {% for cond in p.conditions %}
-                                    <span class="nv-badge nv-badge-navy">{{ cond }}</span>
+                                    <span class="nv-badge nv-badge-concrete">{{ cond }}</span>
                                     {% endfor %}
                                 </div>
                             </td>
                             <td>
                                 {% if p.allergies and p.allergies[0] != 'None Known' %}
                                     {% for alg in p.allergies %}
-                                    <span class="nv-badge nv-badge-danger">
+                                    <span class="nv-badge nv-badge-warning">
                                         <i class="ph-bold ph-warning-circle"></i> {{ alg }}
                                     </span>
                                     {% endfor %}
@@ -165,18 +190,18 @@
                                         <span>History</span>
                                     </a>
                                     <div class="dropdown d-inline-block">
-                                        <button class="nv-btn nv-btn-teal button-xsm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <button class="nv-btn nv-btn-amber button-xsm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                             Document
                                         </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-2">
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border py-2" style="border-color: var(--nv-concrete-border);">
                                             <li>
                                                 <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=quick_dictation">
-                                                    <i class="ph-bold ph-microphone text-teal"></i> Quick Dictation
+                                                    <i class="ph-bold ph-microphone" style="color: var(--nv-amber);"></i> Quick Dictation
                                                 </a>
                                             </li>
                                             <li>
                                                 <a class="dropdown-item py-2 d-flex align-items-center gap-2 caption-2" href="/documentation?patient_id={{ p.id }}&mode=full_consultation">
-                                                    <i class="ph-bold ph-chats-circle text-navy"></i> Bedside Consultation
+                                                    <i class="ph-bold ph-chats-circle" style="color: var(--nv-sage-deep);"></i> Bedside Consultation
                                                 </a>
                                             </li>
                                         </ul>
@@ -206,15 +231,15 @@
             {% if recent_visits %}
                 <div class="d-flex flex-column gap-3">
                     {% for v in recent_visits %}
-                    <div class="p-3 border rounded-3 bg-subtle">
+                    <div class="p-3 border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle);">
                         <div class="d-flex justify-content-between align-items-start mb-1">
                             <div>
-                                <a href="/patient/{{ v.patient_id }}/history#visit-{{ v.id }}" class="body-4 text-navy text-decoration-none fw-semibold">
+                                <a href="/patient/{{ v.patient_id }}/history#visit-{{ v.id }}" class="body-4 text-decoration-none fw-semibold" style="color: var(--nv-black);">
                                     {{ v.patient.name if v.patient else "Patient #" ~ v.patient_id }}
                                 </a>
                                 <div class="caption-5 text-muted">Visit #{{ v.id }} &bull; {{ v.visit_date.strftime("%d %b %Y, %I:%M %p") }}</div>
                             </div>
-                            <span class="nv-badge {% if v.status == 'finalized' %}nv-badge-success{% elif v.status == 'verified' %}nv-badge-teal{% else %}nv-badge-warning{% endif %}">
+                            <span class="nv-badge {% if v.status == 'finalized' %}nv-badge-success{% elif v.status == 'verified' %}nv-badge-sage{% else %}nv-badge-warning{% endif %}">
                                 {{ v.status | capitalize }}
                             </span>
                         </div>
@@ -232,7 +257,7 @@
                                     <i class="ph ph-arrow-right"></i> Resume
                                 </a>
                                 {% endif %}
-                                <span class="nv-badge nv-badge-navy">
+                                <span class="nv-badge nv-badge-concrete">
                                     {{ "Quick Note" if v.mode == "quick_dictation" else "Consultation" }}
                                 </span>
                             </div>
@@ -241,13 +266,13 @@
                     {% endfor %}
                 </div>
             {% else %}
-                <div class="p-4 text-center border rounded-3 bg-subtle">
-                    <div class="p-3 rounded-circle bg-white shadow-subtle d-inline-flex mb-3 text-muted">
+                <div class="p-4 text-center border rounded-2" style="background: var(--nv-bg-canvas); border-color: var(--nv-concrete-subtle);">
+                    <div class="p-3 rounded-circle bg-white shadow-sm d-inline-flex mb-3 text-muted">
                         <i class="ph ph-clipboard-text fs-3"></i>
                     </div>
                     <h3 class="title-3 mb-1">No Recent Visits</h3>
                     <p class="caption-4 text-muted mb-3">Select a patient to start your first nursing documentation session.</p>
-                    <a href="/documentation" class="nv-btn nv-btn-teal button-sm">
+                    <a href="/documentation" class="nv-btn nv-btn-amber button-sm">
                         <span>Document Visit</span>
                     </a>
                 </div>
