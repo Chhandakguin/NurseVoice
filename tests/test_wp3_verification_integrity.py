@@ -305,6 +305,7 @@ def test_original_evidence_and_correction_evidence_stored_separately(client, sam
     assert rec.pulse == 78
     assert rec.record_revision == 2
 
+    assert any(flag["field"] == "systolic_bp" for flag in rec.flagged_ambiguities)
     # Original evidence remains intact!
     assert "pulse" in rec.field_evidence
     assert rec.field_evidence["pulse"]["excerpt"] == "Pulse 82 bpm"
@@ -384,11 +385,20 @@ def test_care_task_completion_endpoint_separates_completion_from_verification(cl
         f"/api/visits/{v_id}/care-tasks/{task.id}/complete",
         json={"expected_revision": 1}
     )
-    assert resp.status_code == 200
-
+    assert resp.status_code == 409
     isolated_db.refresh(task)
-    assert task.is_completed is True
+    assert task.is_completed is False
     assert task.is_verified is False
+    verify = client.post(f"/api/visits/{v_id}/verify-item", json={
+        "expected_revision": 1, "item_category": "care_task", "item_key": str(task.id)})
+    assert verify.status_code == 200
+    isolated_db.refresh(task)
+    assert task.is_verified and not task.is_completed
+    complete = client.post(f"/api/visits/{v_id}/care-tasks/{task.id}/complete",
+                           json={"expected_revision": 1})
+    assert complete.status_code == 200
+    isolated_db.refresh(task)
+    assert task.is_verified and task.is_completed
 
 
 def test_transcript_import_replacement_invalidates_existing_verification(client, isolated_db, monkeypatch):
@@ -418,12 +428,21 @@ def test_transcript_import_replacement_invalidates_existing_verification(client,
     )
     assert verify_all.status_code == 200
 
+    assert client.post(f"/api/visits/{v.id}/correct/preview",
+                       json={"command_text": "Change pulse to 78"}).status_code == 200
     import_two = client.post(
         "/api/transcripts/import",
         json={"visit_id": v.id, "raw_text": "Pulse 95 bpm.", "source": "wispr_flow_dictation", "speaker_segments": []}
     )
     assert import_two.status_code == 201
 
+    assert client.post(f"/api/visits/{v.id}/verify-all", json={"expected_revision": 1, "nurse_signature": "Nurse Reimport"}).status_code == 409
+    assert client.post(f"/api/visits/{v.id}/correct/preview", json={"command_text": "Change pulse to 72"}).status_code == 409
+
+    applied = client.post(f"/api/visits/{v.id}/correct/apply", json={
+        "expected_revision": 1, "command_text": "Change pulse to 78", "preview_confirmed": True})
+    assert applied.status_code == 409
+    assert "pending_preview" not in v.clinical_record.correction_evidence
     extract_two = client.post(f"/api/visits/{v.id}/extract")
     assert extract_two.status_code == 200
 

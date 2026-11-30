@@ -1,0 +1,4 @@
+# Install alongside requirements.txt for PDF text and browser acceptance checks.
+PyMuPDF==1.27.2.3
+playwright==1.65.2
+requests==2.34.2

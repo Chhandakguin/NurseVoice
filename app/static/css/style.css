@@ -765,6 +765,17 @@ p, span, li, label {
    Responsive Adaptations (390px Check)
    ========================================================================== */
 @media (max-width: 576px) {
+  .nv-navbar {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .nv-navbar nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .nv-nav-links {
+    justify-content: center;
+  }
   .nv-navbar-container {
     padding: var(--spacing-50) var(--spacing-100);
   }

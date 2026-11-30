@@ -74,3 +74,10 @@ def init_db():
                     conn.commit()
             except Exception:
                 pass
+
+def lock_visit(db, visit_id):
+    """Reserve the SQLite write transaction before evaluating mutable visit state."""
+    from sqlalchemy import text
+
+    db.execute(text("UPDATE visits SET id = id WHERE id = :id"), {"id": visit_id})
+    db.expire_all()

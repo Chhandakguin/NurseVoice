@@ -11,7 +11,7 @@
             <span class="caption-4 text-muted">Daily Shift Overview</span>
         </div>
         <h1 class="heading-4 mb-1">Clinical Documentation Workspace</h1>
-        <p class="body-6 mb-0">Voice-first clinical assistance for Indian visiting nurses. Zero manual paperwork, immediate structured records.</p>
+        <p class="body-6 mb-0">Voice-first clinical assistance for Indian visiting nurses. Less paperwork. More patient care.</p>
     </div>
     <div class="d-flex align-items-center gap-2">
         <a href="/documentation?mode=quick_dictation" class="nv-btn nv-btn-outline button-sm">
@@ -228,7 +228,7 @@
                                     <i class="ph-bold ph-file-pdf text-danger"></i> PDF
                                 </a>
                                 {% else %}
-                                <a href="/visit/{{ v.id }}/verify" class="nv-btn nv-btn-outline button-xsm py-0 px-2" title="Resume Verification">
+                                <a href="{{ '/visit/' ~ v.id ~ '/verify' if v.clinical_record and v.clinical_record.verification_status != 'awaiting_extraction' else '/documentation?visit_id=' ~ v.id ~ '&patient_id=' ~ v.patient_id ~ '&mode=' ~ v.mode }}" class="nv-btn nv-btn-outline button-xsm py-0 px-2" title="Resume Verification">
                                     <i class="ph ph-arrow-right"></i> Resume
                                 </a>
                                 {% endif %}

@@ -159,12 +159,14 @@ def process_clinical_extraction(visit_id: int, db: Session) -> ClinicalRecord:
     - Increments revision and resets verification on re-extraction.
     - Persists ClinicalRecord and CareTasks.
     """
+    from app.database import lock_visit
+    lock_visit(db, visit_id)
     visit = db.query(Visit).filter(Visit.id == visit_id).first()
     if not visit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Visit {visit_id} not found")
 
     # Guardrail 1: Immutability of finalized records (Correction 7)
-    if visit.status == "finalized":
+    if visit.status == "finalized" or (visit.clinical_record and visit.clinical_record.verification_status == "finalized"):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cannot re-extract a finalized clinical record. Finalized records are legally immutable."

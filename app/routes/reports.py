@@ -12,8 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.visit import Visit
-from app.models.clinical_record import ClinicalRecord
-from app.models.care_task import CareTask
+from app.services.handover import generate_visit_sbar
 from app.services.pdf_generator import generate_clinical_record_pdf
 
 logger = logging.getLogger("nursevoice.reports")
@@ -43,10 +42,8 @@ def export_visit_clinical_pdf(visit_id: int, db: Session = Depends(get_db)):
             detail=f"Clinical record for Visit #{visit_id} not found."
         )
 
-    care_tasks = db.query(CareTask).filter(CareTask.visit_id == visit_id).all()
-
     try:
-        pdf_bytes = generate_clinical_record_pdf(visit=visit, record=record, care_tasks=care_tasks)
+        pdf_bytes = generate_clinical_record_pdf(visit=visit, record=record, sbar=generate_visit_sbar(visit.id, db))
         filename = f"nursevoice_visit_{visit_id}_{visit.visit_date.strftime('%Y%m%d')}.pdf"
         
         return Response(
@@ -60,5 +57,5 @@ def export_visit_clinical_pdf(visit_id: int, db: Session = Depends(get_db)):
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
     except Exception as e:
-        logger.error(f"Failed to generate clinical PDF for visit #{visit_id}: {e}")
+        logger.error("PDF generation failed for visit %s (%s)", visit_id, type(e).__name__)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to generate clinical summary PDF.")

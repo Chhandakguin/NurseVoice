@@ -1,21 +1,32 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import get_db, lock_visit
 from app.models.visit import Visit
 from app.models.transcript import Transcript
 from app.models.audit_log import AuditLog
-from app.models.clinical_record import ClinicalRecord
-from app.models.care_task import CareTask
-from sqlalchemy.orm.attributes import flag_modified
 from app.schemas.transcript import TranscriptCreate, TranscriptRead
 
 router = APIRouter(prefix="/api/transcripts", tags=["Transcripts"])
 
 
+def invalidate_extraction(visit):
+    record = visit.clinical_record
+    if visit.status == "finalized" or (record and record.verification_status == "finalized"):
+        raise HTTPException(409, "Finalized documentation is locked.")
+    if record:
+        from app.routes.verification import _reset_record_verification_state
+        _reset_record_verification_state(record, visit.care_tasks)
+        record.correction_evidence = {k: v for k, v in (record.correction_evidence or {}).items()
+                                      if k != "pending_preview"}
+        record.verification_status = "awaiting_extraction"
+    visit.status = "draft"
+
+
 @router.post("/import", response_model=TranscriptRead, status_code=status.HTTP_201_CREATED)
 def import_transcript(payload: TranscriptCreate, db: Session = Depends(get_db)):
     """Import a raw or speaker-segmented transcript into an existing visit."""
+    lock_visit(db, payload.visit_id)
     visit = db.query(Visit).filter(Visit.id == payload.visit_id).first()
     if not visit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Visit {payload.visit_id} not found")
@@ -41,11 +52,7 @@ def import_transcript(payload: TranscriptCreate, db: Session = Depends(get_db)):
         existing_tx.source = payload.source
         existing_tx.detected_language = payload.detected_language
         existing_tx.speaker_segments = [s.model_dump() for s in payload.speaker_segments]
-        record = db.query(ClinicalRecord).filter(ClinicalRecord.visit_id == payload.visit_id).first()
-        if record:
-            from app.routes.verification import _reset_record_verification_state
-            care_tasks = db.query(CareTask).filter(CareTask.visit_id == payload.visit_id).all()
-            _reset_record_verification_state(record, care_tasks)
+        invalidate_extraction(visit)
         db.commit()
         db.refresh(existing_tx)
         return existing_tx

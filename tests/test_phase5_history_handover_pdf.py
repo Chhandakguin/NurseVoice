@@ -82,8 +82,8 @@ def _seed_finalized_test_patient_and_visit(db):
 
     tx = Transcript(
         visit_id=v.id,
-        raw_text="BP 132 by 84 mmHg hai. Pulse 76 bpm. SpO2 98 percent. Temperature 98.4 Fahrenheit. Patient reports mild foot pain. Dressing completed.",
-        source="wispr_flow_dictation"
+        raw_text="BP 132 by 84 mmHg hai. Pulse 76 bpm. SpO2 98 percent. Temperature 98.4 Fahrenheit. Patient reports mild foot pain. Wound dressing changed. Fasting glucose 118 mg/dL. RR 16 breaths/min. Paracetamol 500 mg orally administered. Metformin 500 mg twice daily with meals instructed. Inspect dressing in 24 hours tomorrow morning. Morning fasting glucose review completed; next visit.",
+        source="synthetic_demo"
     )
     db.add(tx)
 
@@ -100,13 +100,14 @@ def _seed_finalized_test_patient_and_visit(db):
         blood_glucose=118.0,
         glucose_context="Fasting",
         respiratory_rate=16,
+        verified_vitals={key: True for key in ("blood_pressure", "pulse", "spo2", "temperature", "blood_glucose", "respiratory_rate")},
         measurement_units={"bp": "mmHg", "pulse": "bpm", "spo2": "%", "temperature": "°F", "glucose": "mg/dL", "respiratory_rate": "breaths/min"},
         symptoms=[{"description": "Mild foot pain", "severity": "mild", "source": "patient", "verified": True}],
         procedures=[{"name": "Wound dressing change", "notes": "Completed during visit", "verified": True}],
         medications_administered=[{"name": "Paracetamol", "dosage": "500 mg", "route": "oral", "verified": True}],
         medication_instructions=[{"name": "Metformin", "dosage": "500 mg", "frequency": "Twice daily with meals", "verified": True}],
         flagged_ambiguities=[],
-        extraction_engine="gemini (gemini-3.5-flash-lite)"
+        extraction_engine="synthetic_fixture"
     )
     db.add(rec)
 
@@ -209,6 +210,7 @@ def test_longitudinal_sbar_multi_visit_trajectory(p5_client, p5_db_session):
         systolic_bp=128,
         diastolic_bp=80,
         pulse=72,
+        verified_vitals={key: True for key in ("blood_pressure", "pulse", "spo2", "temperature", "blood_glucose", "respiratory_rate")},
         measurement_units={"bp": "mmHg", "pulse": "bpm"},
         symptoms=[],
         procedures=[],
@@ -273,7 +275,7 @@ def test_toggle_care_task_completion(p5_client, p5_db_session):
     assert task1.is_completed is False
 
     # Toggle to complete
-    res = p5_client.post(f"/api/care-tasks/{task1.id}/toggle")
+    res = p5_client.put(f"/api/patients/{p.id}/visits/{v.id}/care-tasks/{task1.id}/completion", json={"is_completed": True})
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "success"
@@ -283,8 +285,14 @@ def test_toggle_care_task_completion(p5_client, p5_db_session):
     p5_db_session.refresh(task1)
     assert task1.is_completed is True
 
+    repeat = p5_client.put(f"/api/patients/{p.id}/visits/{v.id}/care-tasks/{task1.id}/completion", json={"is_completed": True})
+    assert repeat.json()["is_completed"] is True
+    assert len(v.audit_logs) == 1
+    historical = p5_client.get(f"/api/visits/{v.id}/handover").json()
+    assert any("Pending" in point and task1.description in point for point in historical["recommendation"]["key_points"])
+
     # Toggle back to uncompleted
-    res2 = p5_client.post(f"/api/care-tasks/{task1.id}/toggle")
+    res2 = p5_client.put(f"/api/patients/{p.id}/visits/{v.id}/care-tasks/{task1.id}/completion", json={"is_completed": False})
     assert res2.status_code == 200
     assert res2.json()["is_completed"] is False
     p5_db_session.refresh(task1)
@@ -293,7 +301,7 @@ def test_toggle_care_task_completion(p5_client, p5_db_session):
 
 def test_toggle_invalid_care_task_returns_404(p5_client, p5_db_session):
     """Toggling a non-existent task returns HTTP 404."""
-    res = p5_client.post("/api/care-tasks/99999/toggle")
+    res = p5_client.put("/api/patients/1/visits/1/care-tasks/99999/completion", json={"is_completed": True})
     assert res.status_code == 404
 
 
@@ -313,3 +321,128 @@ def test_patient_history_page_render_with_data(p5_client, p5_db_session):
     assert "132/84" in html
     assert "Inspect wound dressing in 24 hours" in html
     assert "SBAR Clinical Handover" in html
+
+def test_verified_outputs_preserve_units_and_unknowns(p5_client, p5_db_session):
+    import fitz
+
+    patient, visit, record, tasks = _seed_finalized_test_patient_and_visit(p5_db_session)
+    patient.allergies = []
+    record.temperature = 37
+    record.blood_glucose = 5.6
+    record.respiratory_rate = None
+    record.not_measured_fields = {"respiratory_rate": True}
+    record.measurement_units = {**record.measurement_units, "temperature": "°C", "glucose": "mmol/L"}
+    tasks[1].is_verified = False
+    p5_db_session.commit()
+    handover = p5_client.get(f"/api/visits/{visit.id}/handover").json()
+    assert "Verified 5" in handover["assessment"]["summary"]
+    assert "not recorded" in handover["background"]["summary"].lower()
+    assert tasks[1].description not in str(handover)
+    history = p5_client.get(f"/patient/{patient.id}/history").text
+    assert "37.0°F" not in history
+    response = p5_client.get(f"/api/visits/{visit.id}/pdf")
+    with fitz.open(stream=response.content, filetype="pdf") as document:
+        content = " ".join(" ".join(page.get_text().split()) for page in document)
+    for term in ("°C", "mmol/L", "Fasting", "Not Measured", "Metformin", "Tomorrow morning", "unavailable"):
+        assert term in content
+
+def test_longitudinal_scope_and_incompatible_units(p5_client, p5_db_session):
+    patient, visit, record, tasks = _seed_finalized_test_patient_and_visit(p5_db_session)
+    draft = Visit(patient_id=patient.id, status="draft")
+    other = Patient(patient_uid="SYN-OTHER", name="Synthetic second patient", age=55, gender="Female")
+    p5_db_session.add_all([draft, other])
+    p5_db_session.flush()
+    older = Visit(patient_id=patient.id, status="finalized")
+    foreign = Visit(patient_id=other.id, status="finalized")
+    p5_db_session.add_all([older, foreign])
+    p5_db_session.flush()
+    for entry, pulse, unit in [(older, 1.2, "Hz"), (foreign, 199, "bpm")]:
+        p5_db_session.add(ClinicalRecord(visit_id=entry.id, pulse=pulse, confirmed_by_nurse=True,
+            verification_status="finalized", verified_vitals={"pulse": True}, measurement_units={"pulse": unit}))
+    p5_db_session.add(CareTask(visit_id=draft.id, description="Draft task", is_verified=True))
+    tasks[0].is_verified = False
+    p5_db_session.commit()
+    result = p5_client.get(f"/api/patients/{patient.id}/handover").json()
+    assert "2 finalized clinical visits" in result["situation"]["summary"]
+    for excluded in ("Draft task", tasks[0].description, "Pulse Trajectory", "199 bpm"):
+        assert excluded not in str(result)
+    visits = p5_client.get(f"/api/patients/{patient.id}/history-data").json()["visits"]
+    assert {entry["visit_id"] for entry in visits} == {visit.id, draft.id, older.id}
+    url = f"/api/patients/{other.id}/visits/{visit.id}/care-tasks/{tasks[1].id}/completion"
+    assert p5_client.put(url, json={"is_completed": False}).status_code == 404
+
+
+def test_empty_findings_export_and_finalization_time(p5_client, p5_db_session):
+    import fitz
+    from app.models.audit_log import AuditLog
+
+    patient, visit, record, tasks = _seed_finalized_test_patient_and_visit(p5_db_session)
+    for field in ("symptoms", "observations", "procedures", "medications_administered", "medication_instructions"):
+        setattr(record, field, [])
+    record.temperature = None
+    record.measurement_units = {}
+    for task in tasks:
+        task.is_verified = False
+    p5_db_session.add(AuditLog(visit_id=visit.id, revision=record.record_revision, action="finalized",
+                               timestamp=datetime(2024, 1, 2, 3, 4, 5)))
+    p5_db_session.commit()
+    with fitz.open(stream=p5_client.get(f"/api/visits/{visit.id}/pdf").content, filetype="pdf") as doc:
+        text = " ".join(page.get_text() for page in doc)
+    assert "2024-01-02 03:04:05 UTC" in text and "PDF generated" in text
+    assert "Not Recorded" in text and "Routine assessment" not in text
+    assert "°F" not in text and "mg/dL" not in text
+    record.confirmed_by_nurse = False
+    p5_db_session.commit()
+    assert p5_client.get(f"/api/visits/{visit.id}/pdf").status_code == 400
+    assert p5_client.get(f"/api/visits/{visit.id}/handover").status_code == 400
+
+def test_competing_corrections_advance_revision_once(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from fastapi import HTTPException
+    from app.routes.verification import apply_conversational_correction, preview_conversational_correction
+    from app.schemas.verification import CorrectionApplyPayload, CorrectionPreviewPayload
+
+    engine = create_engine("sqlite:///" + (tmp_path / "race.sqlite").as_posix())
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)
+    with session() as db:
+        _, visit, record, _ = _seed_finalized_test_patient_and_visit(db)
+        visit.status = "in_review"
+        record.verification_status = "unverified"
+        visit_id = visit.id
+        db.commit()
+        preview_conversational_correction(visit_id, CorrectionPreviewPayload(command_text="Change pulse to 78"), db)
+    barrier = Barrier(2)
+    def apply():
+        with session() as db:
+            barrier.wait(timeout=5)
+            try:
+                apply_conversational_correction(visit_id, CorrectionApplyPayload(
+                    expected_revision=1, command_text="Change pulse to 78"), db)
+                return 200
+            except HTTPException as error:
+                return error.status_code
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = [executor.submit(apply) for _ in range(2)]
+        assert sorted(result.result() for result in results) == [200, 409]
+    with session() as db:
+        assert db.query(ClinicalRecord).one().record_revision == 2
+    engine.dispose()
+
+def test_long_pdf_preserves_verified_markup_as_text(p5_client, p5_db_session):
+    import fitz
+
+    _, visit, record, _ = _seed_finalized_test_patient_and_visit(p5_db_session)
+    record.observations = [
+        {"text": f"Synthetic finding {index}: A < B & C", "verified": True}
+        for index in range(90)]
+    record.observations.append({"text": "unverified marker", "verified": False})
+    p5_db_session.commit()
+    with fitz.open(stream=p5_client.get(f"/api/visits/{visit.id}/pdf").content, filetype="pdf") as doc:
+        assert len(doc) > 1
+        for number, page in enumerate(doc, start=1):
+            assert f"Page {number} of {len(doc)}" in page.get_text()
+        text = " ".join(page.get_text() for page in doc)
+        assert "Synthetic finding 89: A < B & C" in text
+        assert "unverified marker" not in text

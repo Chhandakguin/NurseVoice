@@ -353,22 +353,25 @@ const NurseVoice = (function () {
 
       try {
         // Step 1: Create Visit (mode: quick_dictation, consent: not_applicable)
-        const visitRes = await fetch("/api/visits", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            patient_id: patientId,
-            nurse_name: nurseName,
-            mode: "quick_dictation",
-            consent_status: "not_applicable"
-          })
-        });
+        let visitData = {id: document.getElementById("sessionPatientSelect").dataset.visitId};
+        if (!visitData.id) {
+          const visitRes = await fetch("/api/visits", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              patient_id: patientId,
+              nurse_name: nurseName,
+              mode: "quick_dictation",
+              consent_status: "not_applicable"
+            })
+          });
 
-        if (!visitRes.ok) {
-          const errData = await visitRes.json();
-          throw new Error(errData.detail || "Failed to create visit session.");
+          if (!visitRes.ok) {
+            const errData = await visitRes.json();
+            throw new Error(errData.detail || "Failed to create visit session.");
+          }
+          visitData = await visitRes.json();
         }
-        const visitData = await visitRes.json();
 
         // Step 2: Import raw transcript draft
         const txRes = await fetch("/api/transcripts/import", {
@@ -677,23 +680,26 @@ const NurseVoice = (function () {
 
     try {
       // 1. Create Visit with consent_status = 'given'
-      const visitRes = await fetch("/api/visits", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id: patientId,
-          nurse_name: nurseName,
-          mode: "full_consultation",
-          consent_status: "given",
-          external_meeting_id: state.currentDemoScenario ? state.currentDemoScenario.external_meeting_id : state.selectedWisprMeetingId || null
-        })
-      });
+      let visitData = {id: document.getElementById("sessionPatientSelect").dataset.visitId};
+      if (!visitData.id) {
+        const visitRes = await fetch("/api/visits", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patient_id: patientId,
+            nurse_name: nurseName,
+            mode: "full_consultation",
+            consent_status: "given",
+            external_meeting_id: state.currentDemoScenario ? state.currentDemoScenario.external_meeting_id : state.selectedWisprMeetingId || null
+          })
+        });
 
-      if (!visitRes.ok) {
-        const err = await visitRes.json();
-        throw new Error(err.detail || "Failed to create visit session.");
+        if (!visitRes.ok) {
+          const err = await visitRes.json();
+          throw new Error(err.detail || "Failed to create visit session.");
+        }
+        visitData = await visitRes.json();
       }
-      const visitData = await visitRes.json();
 
       // 2. Import Transcript Draft via /api/wispr/import-consultation
       let payload = {

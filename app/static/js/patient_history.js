@@ -11,6 +11,7 @@
  */
 
 document.addEventListener("DOMContentLoaded", () => {
+    const feedback = message => { document.getElementById("historyFeedback").textContent = message; };
     let currentSbarData = null;
     let sbarModal = null;
     const modalEl = document.getElementById("sbarModal");
@@ -28,19 +29,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
             btn.disabled = true;
             try {
-                const res = await fetch(`/api/care-tasks/${taskId}/toggle`, {
-                    method: "POST",
+                const res = await fetch(btn.dataset.endpoint, {
+                    method: "PUT",
+                    body: JSON.stringify({is_completed: btn.dataset.completed !== "true"}),
                     headers: { "Content-Type": "application/json" }
                 });
 
                 if (!res.ok) {
                     const err = await res.json();
-                    alert(`Failed to update task: ${err.detail || "Server error"}`);
+                    feedback(`Failed to update task: ${err.detail || "Server error"}`);
                     btn.disabled = false;
                     return;
                 }
 
                 const data = await res.json();
+                btn.dataset.completed = String(data.is_completed);
+                document.getElementById("activeTasks").textContent =
+                    document.querySelectorAll('.task-toggle-btn[data-completed="false"]').length + " active";
                 const taskCard = document.getElementById(`task-card-${taskId}`);
                 const taskDesc = document.getElementById(`task-desc-${taskId}`);
 
@@ -58,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (taskDesc) taskDesc.classList.remove("text-decoration-line-through");
                 }
             } catch (e) {
-                alert("Network error updating care task status.");
+                feedback("Network error updating care task status.");
             } finally {
                 btn.disabled = false;
             }
@@ -151,14 +156,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 const res = await fetch(`/api/visits/${visitId}/handover`);
                 if (!res.ok) {
                     const err = await res.json();
-                    alert(`Cannot load SBAR Handover: ${err.detail || "Error loading handover"}`);
+                    feedback(`Cannot load SBAR Handover: ${err.detail || "Error loading handover"}`);
                     btn.disabled = false;
                     return;
                 }
                 const sbar = await res.json();
                 renderSbarToModal(sbar, `Encounter SBAR Handover (Visit #${visitId})`, `Shift transition for ${sbar.patient_name}`);
             } catch (e) {
-                alert("Network error fetching SBAR handover.");
+                feedback("Network error fetching SBAR handover.");
             } finally {
                 btn.disabled = false;
             }
@@ -176,14 +181,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 const res = await fetch(`/api/patients/${patientId}/handover`);
                 if (!res.ok) {
                     const err = await res.json();
-                    alert(`Cannot load longitudinal SBAR: ${err.detail || "Error loading handover"}`);
+                    feedback(`Cannot load longitudinal SBAR: ${err.detail || "Error loading handover"}`);
                     btn.disabled = false;
                     return;
                 }
                 const sbar = await res.json();
                 renderSbarToModal(sbar, `Longitudinal Care SBAR Handover`, `Multi-visit care trajectory for ${sbar.patient_name}`);
             } catch (e) {
-                alert("Network error fetching longitudinal SBAR handover.");
+                feedback("Network error fetching longitudinal SBAR handover.");
             } finally {
                 btn.disabled = false;
             }
@@ -222,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (copyText) copyText.textContent = "Copy Handover";
                 }, 2000);
             }).catch(() => {
-                alert("Failed to copy SBAR handover to clipboard.");
+                feedback("Failed to copy SBAR handover to clipboard.");
             });
         });
     }
@@ -236,7 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (listenBtn) {
         listenBtn.addEventListener("click", () => {
             if (!("speechSynthesis" in window)) {
-                alert("Speech synthesis is not supported in this browser.");
+                feedback("Speech synthesis is not supported in this browser.");
                 return;
             }
 
@@ -249,14 +254,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!currentSbarData) return;
 
-            const textToSpeak = (
-                `SBAR Handover for patient ${currentSbarData.patient_name}. ` +
-                `Situation: ${currentSbarData.situation.summary}. ` +
-                `Background: ${currentSbarData.background.summary}. ` +
-                `Assessment: ${currentSbarData.assessment.summary}. ` +
-                `Recommendation: ${currentSbarData.recommendation.summary}. ` +
-                `Follow-up actions strictly reflect documented care tasks.`
-            );
+            const textToSpeak = [currentSbarData.situation, currentSbarData.background,
+                currentSbarData.assessment, currentSbarData.recommendation]
+                .map(section => [section.title, section.summary, ...section.key_points].join(". ")).join(". ");
 
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(textToSpeak);

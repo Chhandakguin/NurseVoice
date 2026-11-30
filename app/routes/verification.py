@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from app.database import get_db
+from app.database import get_db, lock_visit
 from app.models.visit import Visit
 from app.models.clinical_record import ClinicalRecord
 from app.models.care_task import CareTask
@@ -102,6 +102,7 @@ def _reset_record_verification_state(record: ClinicalRecord, care_tasks: List[Ca
 
 
 def _get_active_record_or_fail(visit_id: int, db: Session, expected_rev: int) -> Tuple[Visit, ClinicalRecord]:
+    lock_visit(db, visit_id)
     visit = db.query(Visit).filter(Visit.id == visit_id).first()
     if not visit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Visit #{visit_id} not found.")
@@ -122,7 +123,10 @@ def _get_active_record_or_fail(visit_id: int, db: Session, expected_rev: int) ->
             detail="Cannot modify a finalized clinical record. Finalized records are legally immutable."
         )
 
-    # Atomic Revision Check
+    if record.verification_status == "awaiting_extraction":
+        raise HTTPException(409, "Transcript replaced. Extract the current transcript before review.")
+
+    # Revision check
     if record.record_revision != expected_rev:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -366,6 +370,7 @@ def preview_conversational_correction(
     Parses conversational voice or text command and displays the proposed diff.
     Rejects unsupported or ambiguous commands without mutating the record.
     """
+    lock_visit(db, visit_id)
     visit = db.query(Visit).filter(Visit.id == visit_id).first()
     if not visit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Visit not found")
@@ -379,6 +384,9 @@ def preview_conversational_correction(
     record = visit.clinical_record
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+
+    if record.verification_status in ("awaiting_extraction", "finalized"):
+        raise HTTPException(409, "Record unavailable for correction.")
 
     preview = parse_conversational_correction(payload.command_text, record.__dict__)
     if not preview.is_valid:
@@ -526,7 +534,11 @@ def apply_conversational_correction(
     flags = []
     flags.extend(evaluate_vitals_thresholds(vitals_dict, record.measurement_units))
     flags.extend(evaluate_unit_ambiguities(vitals_dict, record.measurement_units))
-    record.flagged_ambiguities = flags
+    related = {preview.target_field}
+    if preview.target_field == "blood_pressure":
+        related.update(("systolic_bp", "diastolic_bp"))
+    retained = [flag for flag in record.flagged_ambiguities or [] if flag.get("field") not in related]
+    record.flagged_ambiguities = retained + [flag for flag in flags if flag.get("field") in related]
     flag_modified(record, "flagged_ambiguities")
 
     # Log audit entry
@@ -719,6 +731,11 @@ def complete_care_task(
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Care task not found for this visit.")
 
+    if not task.is_verified:
+        raise HTTPException(409, "Verify the care task before completing it.")
+    if task.is_completed:
+        return {"status": "care_task_completed", "task_id": task.id, "visit_id": visit.id,
+                "is_verified": True, "is_completed": True}
     task.is_completed = True
     audit = AuditLog(
         visit_id=visit.id,

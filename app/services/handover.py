@@ -8,13 +8,11 @@ or fabricated clinical explanations.
 """
 
 from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 
 from app.models.patient import Patient
 from app.models.visit import Visit
 from app.models.clinical_record import ClinicalRecord
-from app.models.care_task import CareTask
 from app.schemas.handover import SBARHandoverRead, SBARSection
 
 
@@ -24,49 +22,62 @@ DISCLAIMER_TEXT = (
 )
 
 
-def _format_vitals_summary(record: ClinicalRecord) -> List[str]:
-    """Formats verified vital measurements with preserved units and status distinction."""
-    vitals = []
+def measurements(record):
+    """Project stored measurements without inferring values, units or verification."""
     units = record.measurement_units or {}
-
+    bp = None
     if record.systolic_bp is not None and record.diastolic_bp is not None:
-        unit = units.get("bp") or "mmHg"
-        vitals.append(f"Blood Pressure: {record.systolic_bp}/{record.diastolic_bp} {unit}")
-    elif (record.not_measured_fields or {}).get("blood_pressure"):
-        vitals.append("Blood Pressure: Not Measured")
+        bp = f"{record.systolic_bp}/{record.diastolic_bp}"
+    rows = []
+    for field, label, value, unit_key in (
+        ("blood_pressure", "Blood Pressure", bp, "bp"), ("pulse", "Pulse", record.pulse, "pulse"),
+        ("spo2", "SpO2", record.spo2, "spo2"), ("temperature", "Temperature", record.temperature, "temperature"),
+        ("blood_glucose", "Blood Glucose", record.blood_glucose, "glucose"),
+        ("respiratory_rate", "Respiratory Rate", record.respiratory_rate, "respiratory_rate"),
+    ):
+        status = "Not Recorded"
+        display = status
+        unit = units.get(unit_key)
+        context = record.glucose_context if field == "blood_glucose" else None
+        if (record.not_measured_fields or {}).get(field):
+            display = status = "Not Measured"
+        elif value is not None:
+            status = "Verified" if (record.verified_vitals or {}).get(field) is True else "Unverified"
+            display = f"{value} {unit or '(unit unspecified)'}"
+            if context:
+                display += f" ({context})"
+            if status == "Unverified":
+                display = status
+        rows.append(dict(label=label, display=display, status=status, unit=unit, context=context))
+    return rows
 
-    if record.pulse is not None:
-        unit = units.get("pulse") or "bpm"
-        vitals.append(f"Pulse: {record.pulse} {unit}")
-    elif (record.not_measured_fields or {}).get("pulse"):
-        vitals.append("Pulse: Not Measured")
 
-    if record.spo2 is not None:
-        unit = units.get("spo2") or "%"
-        vitals.append(f"SpO2: {record.spo2} {unit}")
-    elif (record.not_measured_fields or {}).get("spo2"):
-        vitals.append("SpO2: Not Measured")
+def allergy_text(patient):
+    return ", ".join(patient.allergies or []) or "Allergy status not recorded"
 
-    if record.temperature is not None:
-        unit = units.get("temperature") or "°F"
-        vitals.append(f"Temperature: {record.temperature} {unit}")
-    elif (record.not_measured_fields or {}).get("temperature"):
-        vitals.append("Temperature: Not Measured")
 
-    if record.blood_glucose is not None:
-        unit = units.get("glucose") or "mg/dL"
-        ctx = f" ({record.glucose_context})" if record.glucose_context else ""
-        vitals.append(f"Blood Glucose: {record.blood_glucose} {unit}{ctx}")
-    elif (record.not_measured_fields or {}).get("blood_glucose"):
-        vitals.append("Blood Glucose: Not Measured")
+def verified(items):
+    return [item for item in items or [] if item.get("verified") is True]
 
-    if record.respiratory_rate is not None:
-        unit = units.get("respiratory_rate") or "breaths/min"
-        vitals.append(f"Respiratory Rate: {record.respiratory_rate} {unit}")
-    elif (record.not_measured_fields or {}).get("respiratory_rate"):
-        vitals.append("Respiratory Rate: Not Measured")
 
-    return vitals
+def task_detail(task, completed=None):
+    if completed is None:
+        completed = task.is_completed
+    state = "Completed" if completed else "Pending"
+    due = f"; due {task.due_date}" if task.due_date else ""
+    return f"{state} [{task.priority}]: {task.description}{due}"
+
+
+def finalized_task_states(visit):
+    """Recover each task's completion state before its first history update."""
+    initial = {}
+    for event in visit.audit_logs:
+        detail = event.details or {}
+        if event.action == "task_completion_updated":
+            initial.setdefault(detail["task_id"], detail["previous"])
+        elif event.action == "care_task_toggled" and "is_completed" in detail:
+            initial.setdefault(detail["task_id"], not detail["is_completed"])
+    return [(task, initial.get(task.id, task.is_completed)) for task in visit.care_tasks if task.is_verified]
 
 
 def generate_visit_sbar(visit_id: int, db: Session) -> SBARHandoverRead:
@@ -89,6 +100,9 @@ def generate_visit_sbar(visit_id: int, db: Session) -> SBARHandoverRead:
     if not record:
         raise ValueError(f"Clinical record for visit #{visit_id} not found.")
 
+    if not record.confirmed_by_nurse or record.verification_status != "finalized":
+        raise ValueError("Record must be finalized and nurse-confirmed.")
+
     # 1. Situation
     encounter_type = "Quick Nursing Dictation" if visit.mode == "quick_dictation" else "Bedside Consultation Dialogue"
     time_str = visit.visit_date.strftime("%d %b %Y at %I:%M %p")
@@ -108,8 +122,7 @@ def generate_visit_sbar(visit_id: int, db: Session) -> SBARHandoverRead:
     # 2. Background
     conditions = patient.conditions or []
     cond_text = ", ".join(conditions) if conditions else "No chronic conditions recorded"
-    allergies = patient.allergies or ["None Known"]
-    alg_text = ", ".join(allergies) if allergies != ["None Known"] else "No known allergies"
+    alg_text = allergy_text(patient)
 
     background_summary = f"Active medical history includes: {cond_text}. Allergy alert: {alg_text}."
     background_points = [
@@ -118,69 +131,45 @@ def generate_visit_sbar(visit_id: int, db: Session) -> SBARHandoverRead:
     ]
 
     # 3. Assessment (Strictly verified facts)
-    vitals_points = _format_vitals_summary(record)
+    rows = measurements(record)
+    vitals_points = [f"{row['label']}: {row['display']}" for row in rows if row["status"] in ("Verified", "Not Measured")]
     assessment_points = list(vitals_points)
 
-    if record.symptoms:
-        for s in record.symptoms:
-            sev = f" (Severity: {s.get('severity').capitalize()})" if s.get("severity") else ""
-            src = f" [Source: {s.get('source').replace('_', ' ').capitalize()}]" if s.get("source") else " [Source unspecified]"
-            assessment_points.append(f"Documented Complaint: {s.get('description')}{sev}{src}")
+    for s in verified(record.symptoms):
+        sev = f" (Severity: {s.get('severity').capitalize()})" if s.get("severity") else ""
+        src = f" [Source: {s.get('source').replace('_', ' ').capitalize()}]" if s.get("source") else " [Source unspecified]"
+        assessment_points.append(f"Documented Complaint: {s.get('description')}{sev}{src}")
 
-    if record.observations:
-        for o in record.observations:
-            cat = f" [{o.get('category').capitalize()}]" if o.get("category") else ""
-            assessment_points.append(f"Clinical Observation: {o.get('text')}{cat}")
+    for o in verified(record.observations):
+        cat = f" [{o.get('category').capitalize()}]" if o.get("category") else ""
+        assessment_points.append(f"Clinical Observation: {o.get('text')}{cat}")
 
-    if record.procedures:
-        for p in record.procedures:
-            notes = f" - {p.get('notes')}" if p.get("notes") else ""
-            assessment_points.append(f"Completed Procedure: {p.get('name')}{notes}")
+    for p in verified(record.procedures):
+        notes = f" - {p.get('notes')}" if p.get("notes") else ""
+        assessment_points.append(f"Completed Procedure: {p.get('name')}{notes}")
 
-    if record.medications_administered:
-        for m in record.medications_administered:
-            dose = f" {m.get('dosage')}" if m.get("dosage") else ""
-            route = f" via {m.get('route')}" if m.get("route") else ""
-            assessment_points.append(f"Administered On-Site: {m.get('name')}{dose}{route}")
+    for m in verified(record.medications_administered):
+        dose = f" {m.get('dosage')}" if m.get("dosage") else ""
+        route = f" via {m.get('route')}" if m.get("route") else ""
+        assessment_points.append(f"Administered On-Site: {m.get('name')}{dose}{route}")
 
-    if record.medication_instructions:
-        for mi in record.medication_instructions:
-            dose = f" {mi.get('dosage')}" if mi.get("dosage") else ""
-            freq = f" ({mi.get('frequency')})" if mi.get("frequency") else ""
-            assessment_points.append(f"Self-Care Instruction: {mi.get('name')}{dose}{freq}")
+    for mi in verified(record.medication_instructions):
+        dose = f" {mi.get('dosage')}" if mi.get("dosage") else ""
+        freq = f" ({mi.get('frequency')})" if mi.get("frequency") else ""
+        assessment_points.append(f"Self-Care Instruction: {mi.get('name')}{dose}{freq}")
 
-    vitals_count = len(vitals_points)
+    vitals_count = sum(row["status"] == "Verified" for row in rows)
     assessment_summary = (
         f"Verified {vitals_count} physiological vital measurements. "
-        f"{len(record.symptoms or [])} documented complaint(s), "
-        f"{len(record.procedures or [])} procedure(s) completed, and "
-        f"{len(record.medications_administered or [])} medication(s) administered on-site."
+        f"{len(verified(record.symptoms))} documented complaint(s), "
+        f"{len(verified(record.procedures))} procedure(s) completed, and "
+        f"{len(verified(record.medications_administered))} medication(s) administered on-site."
     )
 
     # 4. Recommendation (Documented care tasks and follow-ups only)
-    tasks = db.query(CareTask).filter(CareTask.visit_id == visit_id).all()
-    rec_points = []
-    pending_tasks = [t for t in tasks if not t.is_completed]
-    completed_tasks = [t for t in tasks if t.is_completed]
-
-    for pt in pending_tasks:
-        due = f" (Due: {pt.due_date})" if pt.due_date else " (Due: Next visit / Unspecified)"
-        rec_points.append(f"Pending Care Task [{pt.priority.upper()}]: {pt.description}{due}")
-
-    for ct in completed_tasks:
-        rec_points.append(f"Completed Task: {ct.description}")
-
-    if record.medication_instructions:
-        for mi in record.medication_instructions:
-            rec_points.append(f"Medication Follow-up: Ensure patient adherence to {mi.get('name')}")
-
-    if not rec_points:
-        rec_points.append("Continue routine scheduled nursing visits; no outstanding care tasks noted.")
-
-    rec_summary = (
-        f"{len(pending_tasks)} pending nursing care task(s) scheduled for follow-up. "
-        "Strictly reflects documented action items."
-    )
+    tasks = finalized_task_states(visit)
+    rec_points = [task_detail(task, completed) for task, completed in tasks]
+    rec_summary = f"{sum(not completed for task, completed in tasks)} pending documented care task(s)."
 
     return SBARHandoverRead(
         modality="single_visit",
@@ -199,7 +188,7 @@ def generate_visit_sbar(visit_id: int, db: Session) -> SBARHandoverRead:
 
 def generate_patient_longitudinal_sbar(patient_id: int, db: Session) -> SBARHandoverRead:
     """
-    Generates a deterministic longitudinal multi-visit SBAR handover across all finalized visits.
+    Generates a deterministic longitudinal multi-visit SBAR handover across the five most recent eligible visits.
     Only finalized visits contribute to the handover.
     """
     patient = db.query(Patient).filter(Patient.id == patient_id).first()
@@ -208,8 +197,10 @@ def generate_patient_longitudinal_sbar(patient_id: int, db: Session) -> SBARHand
 
     finalized_visits = (
         db.query(Visit)
-        .filter(Visit.patient_id == patient_id, Visit.status == "finalized")
-        .order_by(Visit.visit_date.desc())
+        .join(ClinicalRecord)
+        .filter(Visit.patient_id == patient_id, Visit.status == "finalized",
+                ClinicalRecord.confirmed_by_nurse.is_(True), ClinicalRecord.verification_status == "finalized")
+        .order_by(Visit.visit_date.desc(), Visit.id.desc()).limit(5)
         .all()
     )
 
@@ -217,7 +208,6 @@ def generate_patient_longitudinal_sbar(patient_id: int, db: Session) -> SBARHand
         raise ValueError(f"No finalized clinical documentation exists for patient {patient.name} ({patient.patient_uid}).")
 
     latest_visit = finalized_visits[0]
-    latest_record = latest_visit.clinical_record
 
     # 1. Situation
     visit_count = len(finalized_visits)
@@ -238,8 +228,7 @@ def generate_patient_longitudinal_sbar(patient_id: int, db: Session) -> SBARHand
     # 2. Background
     conditions = patient.conditions or []
     cond_text = ", ".join(conditions) if conditions else "No chronic conditions recorded"
-    allergies = patient.allergies or ["None Known"]
-    alg_text = ", ".join(allergies) if allergies != ["None Known"] else "No known allergies"
+    alg_text = allergy_text(patient)
     bg_summary = f"Longitudinal medical profile: {cond_text}. Allergy alert: {alg_text}."
     bg_points = [
         f"Chronic Conditions: {cond_text}",
@@ -248,64 +237,27 @@ def generate_patient_longitudinal_sbar(patient_id: int, db: Session) -> SBARHand
 
     # 3. Assessment & Comparable Trajectories
     ass_points = []
-    if latest_record:
-        latest_vitals = _format_vitals_summary(latest_record)
-        for lv in latest_vitals:
-            ass_points.append(f"Latest Measurement ({latest_visit_date}): {lv}")
-
-    # Longitudinal Trend analysis for BP and Glucose (only when comparable)
-    bp_history = []
-    pulse_history = []
-    for v in reversed(finalized_visits):
-        r = v.clinical_record
-        if r:
-            if r.systolic_bp is not None and r.diastolic_bp is not None:
-                unit = (r.measurement_units or {}).get("bp") or "mmHg"
-                bp_history.append((v.visit_date.strftime("%d %b"), f"{r.systolic_bp}/{r.diastolic_bp}", unit))
-            if r.pulse is not None:
-                pulse_history.append((v.visit_date.strftime("%d %b"), r.pulse))
-
-    if len(bp_history) > 1:
-        trajectory_str = " -> ".join([f"{val} ({dt})" for dt, val, u in bp_history])
-        ass_points.append(f"Blood Pressure Trajectory: {trajectory_str} mmHg")
-
-    if len(pulse_history) > 1:
-        p_trajectory = " -> ".join([f"{val} ({dt})" for dt, val in pulse_history])
-        ass_points.append(f"Pulse Trajectory: {p_trajectory} bpm")
-
-    # Add active symptoms from most recent visits
-    recent_symptoms = []
-    for v in finalized_visits[:2]:
-        r = v.clinical_record
-        if r and r.symptoms:
-            for s in r.symptoms:
-                recent_symptoms.append(f"{s.get('description')} ({v.visit_date.strftime('%d %b')})")
-    if recent_symptoms:
-        ass_points.append(f"Active Complaints: {'; '.join(recent_symptoms)}")
-
-    ass_summary = (
-        f"Synthesized clinical assessment across {visit_count} visit(s). "
-        f"Latest vitals recorded on {latest_visit_date}."
-    )
-
-    # 4. Recommendation (Pending care tasks across all visits)
-    all_tasks = (
-        db.query(CareTask)
-        .join(Visit, CareTask.visit_id == Visit.id)
-        .filter(Visit.patient_id == patient_id)
-        .all()
-    )
-    pending_tasks = [t for t in all_tasks if not t.is_completed]
-    rec_points = []
-
-    for pt in pending_tasks:
-        due = f" (Due: {pt.due_date})" if pt.due_date else " (Due: Next visit / Unspecified)"
-        rec_points.append(f"Pending Care Task [{pt.priority.upper()}]: {pt.description}{due}")
-
-    if not rec_points:
-        rec_points.append("All scheduled care tasks completed. Continue regular follow-up schedule.")
-
-    rec_summary = f"{len(pending_tasks)} active nursing follow-up task(s) currently open for patient care."
+    trends = {}
+    for visit in reversed(finalized_visits):
+        record = visit.clinical_record
+        date = visit.visit_date.strftime("%d %b %Y")
+        for row in measurements(record):
+            if row["status"] != "Verified":
+                continue
+            if visit == latest_visit:
+                ass_points.append(f"Latest {row['label']}: {row['display']} ({date})")
+            if row["unit"] and (row["label"] != "Blood Glucose" or row["context"]):
+                key = (row["label"], row["unit"], row["context"])
+                trends.setdefault(key, []).append(f"{row['display']} ({date})")
+        for symptom in verified(record.symptoms):
+            ass_points.append(f"Historical documented finding ({date}): {symptom['description']}")
+    for (label, _, _), points in trends.items():
+        if len(points) >= 2:
+            ass_points.append(f"{label} Trajectory: " + " -> ".join(points))
+    ass_summary = f"Verified observations across {visit_count} finalized clinical visits."
+    rec_points = [task_detail(task) for visit in finalized_visits for task in visit.care_tasks
+                  if task.is_verified and not task.is_completed]
+    rec_summary = f"{len(rec_points)} pending documented care task(s)."
 
     return SBARHandoverRead(
         modality="longitudinal_patient",

@@ -1,50 +1,34 @@
-"""
-Care Task Management Routes.
-
-Provides:
-- POST /api/care-tasks/{task_id}/toggle: Toggle care task completion status (is_completed) with audit logging.
-"""
-
-from fastapi import APIRouter, Depends, HTTPException, status
+"""Current care task completion, independent of the signed-off clinical fields."""
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, StrictBool
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.models.care_task import CareTask
+from app.database import get_db, lock_visit
 from app.models.audit_log import AuditLog
+from app.models.care_task import CareTask
 
-router = APIRouter(prefix="/api/care-tasks", tags=["Care Tasks"])
+router = APIRouter(prefix="/api/patients", tags=["Care Tasks"])
 
 
-@router.post("/{task_id}/toggle")
-def toggle_care_task_completion(task_id: int, db: Session = Depends(get_db)):
-    """
-    Toggles completion state of a nursing care task independently of finalized clinical notes.
-    """
-    task = db.query(CareTask).filter(CareTask.id == task_id).first()
-    if not task:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Care task #{task_id} not found.")
+class TaskCompletion(BaseModel):
+    is_completed: StrictBool
 
-    new_state = not task.is_completed
-    task.is_completed = new_state
 
-    audit = AuditLog(
-        visit_id=task.visit_id,
-        action="care_task_toggled",
-        actor="Visiting Nurse",
-        revision=1,
-        details={
-            "task_id": task.id,
-            "description": task.description,
-            "is_completed": task.is_completed
-        }
-    )
-    db.add(audit)
+@router.put("/{patient_id}/visits/{visit_id}/care-tasks/{task_id}/completion")
+def set_completion(patient_id: int, visit_id: int, task_id: int, payload: TaskCompletion,
+                   db: Session = Depends(get_db)):
+    lock_visit(db, visit_id)
+    task = db.get(CareTask, task_id)
+    if not task or task.visit_id != visit_id or task.visit.patient_id != patient_id:
+        raise HTTPException(404, "Care task not found for this encounter.")
+    visit = task.visit
+    record = visit.clinical_record
+    if not task.is_verified or visit.status != "finalized" or not record or not record.confirmed_by_nurse or record.verification_status != "finalized":
+        raise HTTPException(409, "Completion requires a verified task from a finalized record.")
+    if task.is_completed != payload.is_completed:
+        db.add(AuditLog(visit_id=visit.id, action="task_completion_updated", actor="Patient history workspace",
+                        revision=record.record_revision, details={"task_id": task.id, "patient_id": patient_id,
+                        "previous": task.is_completed, "is_completed": payload.is_completed}))
+        task.is_completed = payload.is_completed
     db.commit()
-    db.refresh(task)
-
-    return {
-        "status": "success",
-        "task_id": task.id,
-        "is_completed": task.is_completed,
-        "description": task.description
-    }
+    return {"status": "success", "task_id": task.id, "is_completed": task.is_completed}

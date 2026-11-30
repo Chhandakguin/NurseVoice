@@ -81,6 +81,9 @@ async def import_consultation(payload: ConsultationImportRequest, db: Session = 
     if not visit:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Visit {payload.visit_id} not found")
 
+    if visit.status == "finalized":
+        raise HTTPException(409, "Finalized documentation is locked.")
+
     # 1. Backend Consent Enforcement (Correction 1)
     if visit.mode == "full_consultation" and visit.consent_status != "given":
         raise HTTPException(
@@ -136,6 +139,11 @@ async def import_consultation(payload: ConsultationImportRequest, db: Session = 
 
     else:
         raise HTTPException(status_code=400, detail=f"Unsupported source_type: {payload.source_type}")
+
+    from app.database import lock_visit
+    from app.routes.transcripts import invalidate_extraction
+    lock_visit(db, visit.id)
+    invalidate_extraction(visit)
 
     # Prevent duplicate external meeting ID
     if external_meeting_id:

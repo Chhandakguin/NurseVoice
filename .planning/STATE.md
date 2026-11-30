@@ -2,12 +2,16 @@
 
 **Project:** NurseVoice — Multilingual Voice-First Nursing Documentation Assistant  
 **Workspace:** `India Runs On Voice`  
-**Current Milestone:** Phase 5 Completed — Ready for Phase 6  
+**Current Milestone:** Phase 5 remediation complete — independent review pending
 **Current Phase:** Phase 5 (Completed)  
-**Status:** Phase 5 Completed & Verified; Ready for Phase 6 upon instruction  
-**Last Updated:** 2026-11-30T05:58:00+05:30  
+**Status:** Phase 5 acceptance passed on isolated synthetic records; awaiting independent review
+**Last Updated:** 2026-11-30
 
 ---
+
+## Final Phase 5 acceptance
+
+The offline suite passed on Windows and in the Python 3.11.18 deployment image (127 passed, one live test deselected). The isolated Compose service returned HTTP 200 for health, history, SBAR and PDF export. Chromium acceptance passed at 1280px and 390px. Phase 5 uses a five-visit handover window, explicit task completion, and verified-only clinical output. Historical finalization times missing from the audit log display as unavailable. Live services and audible speech playback were outside this run.
 
 ## Roadmap & Milestones
 
@@ -41,6 +45,6 @@
 ---
 
 ## Explicit Non-Goals Preserved
-- Phase 5 not executed until explicitly instructed.
+- Phase 6 remains pending.
 - No unnecessary external frameworks or dependencies added.
 - Existing clinical verification design system and UI structure strictly preserved.

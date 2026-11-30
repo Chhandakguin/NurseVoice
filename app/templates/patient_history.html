@@ -10,7 +10,7 @@
                     <i class="ph-bold ph-arrow-left"></i>
                     <span>Back to Dashboard</span>
                 </a>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <h1 class="heading-4 mb-0">Longitudinal Patient Care History</h1>
                     <span class="nv-badge nv-badge-navy font-mono">{{ patient.patient_uid }}</span>
                 </div>
@@ -38,7 +38,7 @@
                     {{ patient.name[:1] }}
                 </div>
                 <div>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <span class="title-3 text-heading">{{ patient.name }}</span>
                         <span class="caption-4 font-mono text-muted">({{ patient.patient_uid }})</span>
                         <span class="caption-4 text-secondary">&bull; {{ patient.age }} yrs &bull; {{ patient.gender }}</span>
@@ -59,15 +59,15 @@
                     <span class="nv-badge nv-badge-danger"><i class="ph-bold ph-warning-circle"></i> Allergy: {{ a }}</span>
                     {% endfor %}
                 {% else %}
-                    <span class="nv-badge nv-badge-secondary">Allergies: None Known</span>
+                    <span class="nv-badge nv-badge-secondary">Allergies: {{ 'None Known' if patient.allergies else 'Not recorded' }}</span>
                 {% endif %}
             </div>
         </div>
 
         <!-- Latest Finalized Physiological Vitals (All 6 Measurements) -->
         <div class="nv-card mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <h2 class="title-3 text-heading mb-0">Latest Physiological Baseline</h2>
                     {% if finalized_visits %}
                     <span class="nv-badge nv-badge-success caption-5"><i class="ph-bold ph-check-circle"></i> Verified Finalized</span>
@@ -81,124 +81,13 @@
             </div>
 
             {% if latest_record %}
-            {% set units = latest_record.measurement_units or {} %}
             <div class="row g-3">
-                <!-- 1. Blood Pressure -->
-                <div class="col-md-4 col-sm-6">
-                    <div class="p-3 border rounded-3 bg-white h-100">
-                        <span class="caption-4 text-muted d-block mb-1">Blood Pressure</span>
-                        <div class="d-flex align-items-baseline gap-2">
-                            <span class="heading-4 font-mono text-heading">
-                                {% if latest_record.systolic_bp and latest_record.diastolic_bp %}
-                                    {{ latest_record.systolic_bp ~ "/" ~ latest_record.diastolic_bp }}
-                                {% elif (latest_record.not_measured_fields or {}).get("blood_pressure") %}
-                                    <span class="text-muted fs-6">Not Measured</span>
-                                {% else %}
-                                    <span class="text-muted fs-6">Not Recorded</span>
-                                {% endif %}
-                            </span>
-                            <span class="caption-5 text-secondary">{{ units.get("bp") or "mmHg" }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 2. Pulse / Heart Rate -->
-                <div class="col-md-4 col-sm-6">
-                    <div class="p-3 border rounded-3 bg-white h-100">
-                        <span class="caption-4 text-muted d-block mb-1">Pulse / Heart Rate</span>
-                        <div class="d-flex align-items-baseline gap-2">
-                            <span class="heading-4 font-mono text-heading">
-                                {% if latest_record.pulse %}
-                                    {{ latest_record.pulse }}
-                                {% elif (latest_record.not_measured_fields or {}).get("pulse") %}
-                                    <span class="text-muted fs-6">Not Measured</span>
-                                {% else %}
-                                    <span class="text-muted fs-6">Not Recorded</span>
-                                {% endif %}
-                            </span>
-                            <span class="caption-5 text-secondary">{{ units.get("pulse") or "bpm" }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. Oxygen Saturation (SpO2) -->
-                <div class="col-md-4 col-sm-6">
-                    <div class="p-3 border rounded-3 bg-white h-100">
-                        <span class="caption-4 text-muted d-block mb-1">Oxygen Saturation (SpO2)</span>
-                        <div class="d-flex align-items-baseline gap-2">
-                            <span class="heading-4 font-mono text-heading">
-                                {% if latest_record.spo2 %}
-                                    {{ latest_record.spo2 }}
-                                {% elif (latest_record.not_measured_fields or {}).get("spo2") %}
-                                    <span class="text-muted fs-6">Not Measured</span>
-                                {% else %}
-                                    <span class="text-muted fs-6">Not Recorded</span>
-                                {% endif %}
-                            </span>
-                            <span class="caption-5 text-secondary">{{ units.get("spo2") or "%" }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4. Body Temperature -->
-                <div class="col-md-4 col-sm-6">
-                    <div class="p-3 border rounded-3 bg-white h-100">
-                        <span class="caption-4 text-muted d-block mb-1">Body Temperature</span>
-                        <div class="d-flex align-items-baseline gap-2">
-                            <span class="heading-4 font-mono text-heading">
-                                {% if latest_record.temperature %}
-                                    {{ latest_record.temperature }}
-                                {% elif (latest_record.not_measured_fields or {}).get("temperature") %}
-                                    <span class="text-muted fs-6">Not Measured</span>
-                                {% else %}
-                                    <span class="text-muted fs-6">Not Recorded</span>
-                                {% endif %}
-                            </span>
-                            <span class="caption-5 text-secondary">{{ units.get("temperature") or "°F" }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 5. Blood Glucose -->
-                <div class="col-md-4 col-sm-6">
-                    <div class="p-3 border rounded-3 bg-white h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="caption-4 text-muted">Blood Glucose</span>
-                            <span class="caption-5 text-secondary font-mono">{{ latest_record.glucose_context or "Unspecified" }}</span>
-                        </div>
-                        <div class="d-flex align-items-baseline gap-2">
-                            <span class="heading-4 font-mono text-heading">
-                                {% if latest_record.blood_glucose %}
-                                    {{ latest_record.blood_glucose }}
-                                {% elif (latest_record.not_measured_fields or {}).get("blood_glucose") %}
-                                    <span class="text-muted fs-6">Not Measured</span>
-                                {% else %}
-                                    <span class="text-muted fs-6">Not Recorded</span>
-                                {% endif %}
-                            </span>
-                            <span class="caption-5 text-secondary">{{ units.get("glucose") or "mg/dL" }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 6. Respiratory Rate -->
-                <div class="col-md-4 col-sm-6">
-                    <div class="p-3 border rounded-3 bg-white h-100">
-                        <span class="caption-4 text-muted d-block mb-1">Respiratory Rate</span>
-                        <div class="d-flex align-items-baseline gap-2">
-                            <span class="heading-4 font-mono text-heading">
-                                {% if latest_record.respiratory_rate %}
-                                    {{ latest_record.respiratory_rate }}
-                                {% elif (latest_record.not_measured_fields or {}).get("respiratory_rate") %}
-                                    <span class="text-muted fs-6">Not Measured</span>
-                                {% else %}
-                                    <span class="text-muted fs-6">Not Recorded</span>
-                                {% endif %}
-                            </span>
-                            <span class="caption-5 text-secondary">breaths/min</span>
-                        </div>
-                    </div>
-                </div>
+                {% for row in measurements(latest_record) %}
+                <div class="col-md-4 col-6"><div class="p-3 border rounded-3 bg-white h-100">
+                    <span class="caption-4 text-muted d-block">{{ row.label }}</span>
+                    <strong class="font-mono text-navy">{{ row.display }}</strong>
+                </div></div>
+                {% endfor %}
             </div>
             {% else %}
             <p class="body-5 text-muted mb-0">No finalized baseline vitals available. Finalize a clinical visit record to view verified measurements here.</p>
@@ -207,10 +96,10 @@
 
         <!-- Active Follow-up Care Tasks Across All Visits -->
         <div class="nv-card mb-4" id="careTasksCard">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <h2 class="title-3 text-heading mb-0">Pending Nursing Follow-up Tasks</h2>
-                    <span class="nv-badge nv-badge-navy">{{ all_tasks | selectattr("is_completed", "equalto", False) | list | length }} active</span>
+                    <span id="activeTasks" class="nv-badge nv-badge-navy">{{ all_tasks | selectattr("is_completed", "equalto", False) | list | length }} active</span>
                 </div>
                 <span class="caption-4 text-muted">Click checkmark to toggle completion</span>
             </div>
@@ -220,7 +109,7 @@
                 {% for task in all_tasks %}
                 <div class="p-3 border rounded-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 task-row {% if task.is_completed %}opacity-75{% endif %}" id="task-card-{{ task.id }}">
                     <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                             <strong class="body-4 text-navy {% if task.is_completed %}text-decoration-line-through{% endif %}" id="task-desc-{{ task.id }}">
                                 {{ task.description }}
                             </strong>
@@ -233,11 +122,11 @@
                         </div>
                         <span class="caption-4 text-secondary">
                             Due: <span class="fw-semibold">{{ task.due_date or 'Unspecified timing' }}</span> &bull; 
-                            Origin: Visit #{{ task.visit_id }} &bull; Provenance: {{ task.provenance | capitalize }}
+                            Origin: Visit #{{ task.visit_id }} &bull; Provenance: {{ task.provenance | replace("_", " ") | capitalize }}
                         </span>
                     </div>
                     <div>
-                        <button type="button" class="nv-btn {% if task.is_completed %}nv-btn-success{% else %}nv-btn-outline{% endif %} button-xsm task-toggle-btn" data-task-id="{{ task.id }}">
+                        <button type="button" class="nv-btn {% if task.is_completed %}nv-btn-success{% else %}nv-btn-outline{% endif %} button-xsm task-toggle-btn" data-task-id="{{ task.id }}" data-completed="{{ task.is_completed | lower }}" data-endpoint="/api/patients/{{ patient.id }}/visits/{{ task.visit_id }}/care-tasks/{{ task.id }}/completion">
                             <i class="ph-bold {% if task.is_completed %}ph-check-circle{% else %}ph-circle{% endif %}"></i>
                             <span>{% if task.is_completed %}Completed{% else %}Mark Complete{% endif %}</span>
                         </button>
@@ -254,7 +143,7 @@
 
         <!-- Chronological Visits Timeline (Expandable Cards & Read-only View) -->
         <div class="nv-card mb-5">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                 <h2 class="title-3 text-heading mb-0">Documented Visits Timeline</h2>
                 <span class="caption-4 text-muted">{{ visits | length }} total visit(s)</span>
             </div>
@@ -266,17 +155,17 @@
                     <!-- Card Summary Header -->
                     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
                         <div>
-                            <div class="d-flex align-items-center gap-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
                                 <h3 class="title-4 text-heading mb-0">
                                     {{ "Post-Visit Nursing Dictation" if v.mode == "quick_dictation" else "Bedside Consultation Dialogue" }}
                                 </h3>
                                 <span class="nv-badge font-mono caption-5 nv-badge-navy">Visit #{{ v.id }}</span>
                                 <span class="nv-badge {% if v.status == 'finalized' %}nv-badge-success{% elif v.status == 'verified' %}nv-badge-teal{% else %}nv-badge-warning{% endif %} caption-5">
-                                    {{ v.status | capitalize }}
+                                    {{ v.status | replace("_", " ") | capitalize }}
                                 </span>
                             </div>
                             <span class="caption-4 text-secondary">
-                                {{ v.visit_date.strftime("%d %b %Y, %I:%M %p") }} &bull; Nurse: {{ v.nurse_name }} &bull; Consent: {{ v.consent_status | capitalize }}
+                                {{ v.visit_date.strftime("%d %b %Y, %I:%M %p") }} &bull; Nurse: {{ v.nurse_name }} &bull; Consent: {{ v.consent_status | replace("_", " ") | capitalize }}
                             </span>
                         </div>
                         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -294,93 +183,53 @@
                                 <span>Record Details</span>
                             </button>
                             {% else %}
-                            <a href="/visit/{{ v.id }}/verify" class="nv-btn nv-btn-teal button-xsm">
+                            <a href="{{ '/visit/' ~ v.id ~ '/verify' if v.clinical_record and v.clinical_record.verification_status != 'awaiting_extraction' else '/documentation?visit_id=' ~ v.id ~ '&patient_id=' ~ v.patient_id ~ '&mode=' ~ v.mode }}" class="nv-btn nv-btn-teal button-xsm">
                                 <i class="ph-bold ph-arrow-right"></i>
-                                <span>Resume Verification</span>
+                                <span>Resume {{ 'verification' if v.clinical_record and v.status != 'draft' else 'documentation' }}</span>
                             </a>
                             {% endif %}
                         </div>
                     </div>
 
                     <!-- Expandable Clinical Record Details (Read-only) -->
-                    {% if v.clinical_record %}
+                    {% if v.status == 'finalized' and v.clinical_record %}
                     {% set rec = v.clinical_record %}
                     <div id="visit-details-{{ v.id }}" class="mt-3 pt-3 border-top visit-details-drawer {% if v.status == 'finalized' and not loop.first %}d-none{% endif %}">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                             <span class="caption-4 text-muted font-mono">
-                                Clinical Record Revision #{{ rec.record_revision }} &bull; Verification Status: <span class="fw-semibold text-teal">{{ rec.verification_status | capitalize }}</span>
+                                Clinical Record Revision #{{ rec.record_revision }} &bull; Verification Status: <span class="fw-semibold text-teal">{{ rec.verification_status | replace("_", " ") | capitalize }}</span>
                             </span>
                             {% if v.status == 'finalized' %}
                             <span class="nv-badge nv-badge-success caption-5"><i class="ph-bold ph-lock"></i> Read-Only Finalized</span>
                             {% endif %}
                         </div>
 
-                        <!-- Read-only Vitals Grid for Visit -->
                         <div class="row g-2 mb-3">
-                            <div class="col-md-2 col-4">
-                                <div class="p-2 border rounded bg-subtle">
-                                    <span class="caption-5 text-muted d-block">BP</span>
-                                    <span class="body-5 font-mono fw-semibold">
-                                        {{ rec.systolic_bp ~ "/" ~ rec.diastolic_bp if rec.systolic_bp else "—" }}
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="col-md-2 col-4">
-                                <div class="p-2 border rounded bg-subtle">
-                                    <span class="caption-5 text-muted d-block">Pulse</span>
-                                    <span class="body-5 font-mono fw-semibold">{{ rec.pulse or "—" }} bpm</span>
-                                </div>
-                            </div>
-                            <div class="col-md-2 col-4">
-                                <div class="p-2 border rounded bg-subtle">
-                                    <span class="caption-5 text-muted d-block">SpO2</span>
-                                    <span class="body-5 font-mono fw-semibold">{{ rec.spo2 or "—" }}%</span>
-                                </div>
-                            </div>
-                            <div class="col-md-2 col-4">
-                                <div class="p-2 border rounded bg-subtle">
-                                    <span class="caption-5 text-muted d-block">Temp</span>
-                                    <span class="body-5 font-mono fw-semibold">{{ rec.temperature or "—" }}°F</span>
-                                </div>
-                            </div>
-                            <div class="col-md-2 col-4">
-                                <div class="p-2 border rounded bg-subtle">
-                                    <span class="caption-5 text-muted d-block">Glucose</span>
-                                    <span class="body-5 font-mono fw-semibold">{{ rec.blood_glucose or "—" }}</span>
-                                </div>
-                            </div>
-                            <div class="col-md-2 col-4">
-                                <div class="p-2 border rounded bg-subtle">
-                                    <span class="caption-5 text-muted d-block">Resp Rate</span>
-                                    <span class="body-5 font-mono fw-semibold">{{ rec.respiratory_rate or "—" }}</span>
-                                </div>
-                            </div>
+                            {% for row in measurements(rec) %}
+                            <div class="col-md-2 col-4"><div class="p-2 border rounded bg-subtle h-100">
+                                <span class="caption-5 text-muted d-block">{{ row.label }}</span>{{ row.display }}
+                            </div></div>
+                            {% endfor %}
                         </div>
-
-                        <!-- Procedures & Symptoms -->
-                        <div class="row g-2 caption-4 text-secondary mb-2">
-                            <div class="col-md-6">
-                                <strong class="text-navy d-block mb-1">Symptoms Documented:</strong>
-                                {% if rec.symptoms %}
-                                    {% for s in rec.symptoms %}
-                                    <div>&bull; {{ s.description }}{% if s.severity %} ({{ s.severity }}){% endif %}</div>
-                                    {% endfor %}
-                                {% else %}
-                                    <span class="text-muted">None noted</span>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-6">
-                                <strong class="text-navy d-block mb-1">Procedures Completed:</strong>
-                                {% if rec.procedures %}
-                                    {% for p in rec.procedures %}
-                                    <div>&bull; {{ p.name }}</div>
-                                    {% endfor %}
-                                {% else %}
-                                    <span class="text-muted">None performed</span>
-                                {% endif %}
-                            </div>
-                        </div>
-
+                        {% for label, items, fields in [
+                            ('Symptoms', rec.symptoms, ['description', 'severity']),
+                            ('Nursing observations', rec.observations, ['text', 'category']),
+                            ('Procedures', rec.procedures, ['name', 'notes']),
+                            ('Administered medications', rec.medications_administered, ['name', 'dosage', 'route', 'time']),
+                            ('Medication instructions', rec.medication_instructions, ['name', 'dosage', 'frequency', 'route', 'time', 'instructions'])] %}
+                            {% for item in verified(items) %}
+                            <p class="caption-4"><strong>{{ label }}</strong>
+                            {% for key in fields if item.get(key) %} {{ item[key] }}{% endfor %}</p>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for label, evidence in [('Original evidence', rec.field_evidence), ('Correction evidence', rec.correction_evidence)] %}
+                            {% for field, entry in (evidence or {}).items() if field not in ['source_transcript_text','pending_preview'] %}
+                            <p class="caption-4"><strong>{{ label }} · {{ field | replace('_',' ') }}</strong>
+                            {% if entry is mapping %}{{ entry.excerpt }} {{ entry.speaker or '' }} {{ entry.timestamp or '' }}
+                            {% if entry.revision %} · Revision {{ entry.revision }}{% endif %}
+                            {% else %}{{ entry }}{% endif %}</p>
+                            {% endfor %}
+                        {% endfor %}
                         <!-- Transcript Snippet -->
                         {% if v.transcript %}
                         <div class="caption-5 text-muted fst-italic pt-2 border-top">
@@ -409,11 +258,12 @@
 </div>
 
 <!-- SBAR Clinical Handover Modal -->
+<p id="historyFeedback" role="status" class="text-danger text-center"></p>
 <div class="modal fade" id="sbarModal" tabindex="-1" aria-labelledby="sbarModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-subtle border-bottom py-3">
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <i class="ph-bold ph-chats-circle text-teal fs-4"></i>
                     <div>
                         <h3 class="title-3 text-heading mb-0" id="sbarModalTitle">SBAR Clinical Handover</h3>
@@ -424,8 +274,8 @@
             </div>
             <div class="modal-body p-4">
                 <!-- Audio Narrator & Action Row -->
-                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
-                    <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <button type="button" id="listenSbarBtn" class="nv-btn nv-btn-outline button-xsm">
                             <i class="ph-bold ph-speaker-high text-teal"></i>
                             <span id="listenSbarText">Listen to SBAR</span>

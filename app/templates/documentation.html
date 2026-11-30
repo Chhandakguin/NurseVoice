@@ -24,7 +24,7 @@
             <div class="row g-3 align-items-center">
                 <div class="col-md-5">
                     <label class="form-label caption-1 text-secondary mb-1">Visiting Patient</label>
-                    <select class="form-select form-select-sm" id="sessionPatientSelect">
+                    <select class="form-select form-select-sm" id="sessionPatientSelect" {% if draft %}data-visit-id="{{ draft.id }}" disabled{% endif %}>
                         <option value="">-- Select Patient --</option>
                         {% for p in patients %}
                         <option value="{{ p.id }}" 
@@ -41,14 +41,14 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label caption-1 text-secondary mb-1">Documentation Workflow</label>
-                    <select class="form-select form-select-sm" id="sessionWorkflowMode">
+                    <select class="form-select form-select-sm" id="sessionWorkflowMode" {% if draft %}disabled{% endif %}>
                         <option value="quick_dictation">Mode 1: Quick Dictation (Post-Visit Observations)</option>
                         <option value="full_consultation">Mode 2: Full Consultation (Bedside Dialogue)</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label caption-1 text-secondary mb-1">Attending Nurse</label>
-                    <input type="text" id="attendingNurseInput" class="form-control form-control-sm" value="Staff Nurse Ananya" placeholder="Nurse name">
+                    <input type="text" id="attendingNurseInput" class="form-control form-control-sm" value="{{ draft.nurse_name if draft else 'Staff Nurse Ananya' }}" {% if draft %}readonly{% endif %} placeholder="Nurse name">
                 </div>
             </div>
 
@@ -173,7 +173,7 @@
                           class="form-control font-sans body-4" 
                           rows="6" 
                           style="border-color: var(--nv-border-strong); border-radius: var(--radius-md);"
-                          placeholder="Spoken observations appear here in real time... (e.g. Ramesh ji blood pressure 138/86 mmHg, pulse 82 bpm, right foot dressing changed with povidone iodine, administered 10 units Lantus insulin)."></textarea>
+                          placeholder="Spoken observations appear here in real time... (e.g. Ramesh ji blood pressure 138/86 mmHg, pulse 82 bpm, right foot dressing changed with povidone iodine, administered 10 units Lantus insulin).">{{ draft.transcript.raw_text if draft and draft.transcript and draft.mode == 'quick_dictation' else '' }}</textarea>
                 
                 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-3 pt-2 border-top">
                     <div class="caption-4 text-muted">
@@ -236,7 +236,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label caption-1 text-secondary">Or Paste Diarized Conversation</label>
-                        <textarea id="manualTranscriptTextarea" class="form-control font-mono body-6" rows="8" placeholder="Speaker 1: Namaste Ramesh ji...&#10;Speaker 2: Namaste sister. Thoda dard hai..."></textarea>
+                        <textarea id="manualTranscriptTextarea" class="form-control font-mono body-6" rows="8" placeholder="Speaker 1: Namaste Ramesh ji...&#10;Speaker 2: Namaste sister. Thoda dard hai...">{{ draft.transcript.raw_text if draft and draft.transcript and draft.mode == 'full_consultation' else '' }}</textarea>
                     </div>
                 </div>
 
