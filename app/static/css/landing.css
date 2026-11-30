@@ -1,0 +1,309 @@
+/*
+================================================================================
+  NURSEVOICE — DEDICATED LANDING PAGE STYLESHEET
+  Exclusive to public landing page (landing.html).
+  Strict 60-30-10 Palette:
+    - Sage Green:    #9CAF88 (60% Dominant brand, hero mesh, badges, borders)
+    - Concrete Grey: #A7A7A7 (30% Structural neutral, cards, table borders)
+    - Burnt Amber:   #CC5500 (10% Controlled primary CTA & accent)
+    - Neutrals:      #FFFFFF & #1A1A1A
+================================================================================
+*/
+
+/* --- 1. Hero Stage & Vanta Canvas --- */
+.nv-landing-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #F4F6F2 0%, #FFFFFF 100%);
+  border-bottom: 1px solid var(--nv-concrete-subtle);
+  padding: 4.5rem 0 3.5rem;
+}
+
+.nv-vanta-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.65;
+}
+
+.nv-hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.nv-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  background: rgba(156, 175, 136, 0.15);
+  border: 1px solid var(--nv-sage);
+  border-radius: 999px;
+  color: var(--nv-sage-deep);
+  font-family: var(--nv-font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+}
+
+.nv-hero-title {
+  font-family: var(--nv-font-serif);
+  font-size: clamp(2.25rem, 4.5vw, 3.65rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--nv-black);
+  margin-bottom: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.nv-hero-subtitle {
+  font-family: var(--nv-font-sans);
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-weight: 400;
+  line-height: 1.6;
+  color: #4A4A4A;
+  margin-bottom: 2rem;
+  max-width: 580px;
+}
+
+/* --- 2. Interactive CSS 3D Device Visualization --- */
+.nv-3d-stage {
+  perspective: 1200px;
+  perspective-origin: center center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.5rem 0;
+}
+
+.nv-3d-device {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.12s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.nv-device-body {
+  position: relative;
+  background: #FFFFFF;
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: 20px;
+  box-shadow: 0 20px 45px rgba(26, 26, 26, 0.08), 0 4px 12px rgba(156, 175, 136, 0.15);
+  padding: 1.5rem;
+  transform-style: preserve-3d;
+}
+
+.nv-device-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--nv-concrete-subtle);
+  padding-bottom: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+/* 3D Transform Layers (Hardware-Accelerated translateZ) */
+.nv-layer-card {
+  background: #FFFFFF;
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 0.85rem;
+  transform-style: preserve-3d;
+  box-shadow: 0 4px 15px rgba(26, 26, 26, 0.04);
+}
+
+.nv-layer-1 {
+  transform: translateZ(25px);
+  border-left: 4px solid var(--nv-sage);
+}
+
+.nv-layer-2 {
+  transform: translateZ(50px);
+  background: var(--nv-sage-light);
+  border-color: var(--nv-sage-border);
+}
+
+.nv-layer-3 {
+  transform: translateZ(75px);
+  background: #FFFFFF;
+  border: 1px dashed var(--nv-amber);
+  box-shadow: 0 8px 24px rgba(204, 85, 0, 0.1);
+}
+
+/* --- 3. Clinical Metrics Bar --- */
+.nv-proof-bar {
+  background: var(--nv-sage);
+  color: #FFFFFF;
+  padding: 1.75rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.nv-metric-item {
+  text-align: center;
+  padding: 0.5rem 1rem;
+}
+
+.nv-metric-value {
+  font-family: var(--nv-font-mono);
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.1;
+  margin-bottom: 0.35rem;
+}
+
+.nv-metric-label {
+  font-family: var(--nv-font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* --- 4. Interactive Workflow Steps --- */
+.nv-workflow-section {
+  padding: 5rem 0;
+  background: #FFFFFF;
+}
+
+.nv-step-card {
+  position: relative;
+  background: #FFFFFF;
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: 16px;
+  padding: 2rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.nv-step-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--nv-sage);
+  box-shadow: 0 12px 30px rgba(156, 175, 136, 0.12);
+}
+
+.nv-step-number {
+  font-family: var(--nv-font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--nv-amber);
+  background: var(--nv-amber-light);
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+/* --- 5. Security & Trust Grid (Spotlight Cards) --- */
+.nv-trust-section {
+  padding: 5rem 0;
+  background: var(--nv-bg-canvas);
+  border-top: 1px solid var(--nv-concrete-subtle);
+}
+
+.nv-spotlight-card {
+  position: relative;
+  background: #FFFFFF;
+  border: 1px solid var(--nv-concrete-border);
+  border-radius: 14px;
+  padding: 1.75rem;
+  overflow: hidden;
+  height: 100%;
+}
+
+.nv-spotlight-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(400px circle at var(--mouse-x, -500px) var(--mouse-y, -500px), rgba(156, 175, 136, 0.12), transparent 40%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.nv-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* --- 6. CTA Banner --- */
+.nv-cta-banner {
+  background: linear-gradient(135deg, #9CAF88 0%, #82956E 100%);
+  border-radius: 20px;
+  padding: 3.5rem 2.5rem;
+  color: #FFFFFF;
+  text-align: center;
+  margin: 2rem 0;
+  box-shadow: 0 15px 35px rgba(130, 149, 110, 0.25);
+}
+
+/* --- 7. Mobile & Touch Screen Overrides (< 768px) --- */
+@media (max-width: 768px) {
+  .nv-landing-hero {
+    padding: 2.5rem 0 2rem;
+  }
+
+  .nv-3d-stage {
+    perspective: none;
+    padding: 0.5rem 0;
+  }
+
+  .nv-3d-device {
+    transform: none !important;
+    max-width: 100%;
+  }
+
+  .nv-layer-1, .nv-layer-2, .nv-layer-3 {
+    transform: none !important;
+  }
+
+  .nv-vanta-backdrop {
+    display: none !important;
+  }
+}
+
+/* --- 8. Strict Accessibility: prefers-reduced-motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .nv-vanta-backdrop {
+    display: none !important;
+  }
+
+  .nv-3d-stage {
+    perspective: none !important;
+  }
+
+  .nv-3d-device {
+    transform: none !important;
+  }
+
+  .nv-layer-1, .nv-layer-2, .nv-layer-3 {
+    transform: none !important;
+  }
+
+  .nv-spotlight-card:hover {
+    transform: none !important;
+  }
+}

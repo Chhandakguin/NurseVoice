@@ -1,6 +1,323 @@
 {% extends "base.html" %}
+
+{% block page_styles %}
+<link rel="stylesheet" href="/static/css/landing.css?v=2.2.1">
+{% endblock %}
+
 {% block content %}
-<section class="container py-5"><h1>NurseVoice</h1>
-<p>Voice-first nursing documentation for home healthcare.</p>
-<a class="btn btn-primary" href="/login">Sign in to your workspace</a></section>
+<!-- 1. Hero Stage with Vanta Canvas & 3D Interactive Device -->
+<section class="nv-landing-hero">
+    <div id="heroVantaCanvas" class="nv-vanta-backdrop" aria-hidden="true"></div>
+    <div class="container nv-hero-content">
+        <div class="row align-items-center g-5">
+            <!-- Left: Hero Messaging -->
+            <div class="col-lg-6">
+                <div class="nv-hero-badge">
+                    <i class="ph-bold ph-shield-check text-success"></i>
+                    <span>Institutional Clinical Governance</span>
+                </div>
+                <h1 class="nv-hero-title">
+                    Less paperwork.<br>
+                    <span style="color: var(--nv-sage-deep);">More patient care.</span>
+                </h1>
+                <p class="nv-hero-subtitle">
+                    Voice-first clinical documentation built for Indian home healthcare. Converts bedside Hindi and English dialogues into verified, structured medical records with immutable audit trails.
+                </p>
+                <div class="d-flex flex-wrap align-items-center gap-3 nv-hero-actions">
+                    <a href="/login" class="nv-btn nv-btn-amber button-md shadow-sm">
+                        <i class="ph-bold ph-sign-in"></i>
+                        <span>Sign in to Workspace</span>
+                    </a>
+                    <a href="/clinical-safety" class="nv-btn nv-btn-outline button-md">
+                        <i class="ph-bold ph-shield-plus"></i>
+                        <span>Clinical Safety &amp; Rules</span>
+                    </a>
+                </div>
+                <div class="d-flex align-items-center gap-4 mt-4 pt-2 caption-4 text-muted">
+                    <span class="d-flex align-items-center gap-1">
+                        <i class="ph-bold ph-check text-success"></i> Conservative Extraction
+                    </span>
+                    <span class="d-flex align-items-center gap-1">
+                        <i class="ph-bold ph-check text-success"></i> Universal Human Review
+                    </span>
+                    <span class="d-flex align-items-center gap-1">
+                        <i class="ph-bold ph-check text-success"></i> Patient Portal Isolation
+                    </span>
+                </div>
+            </div>
+
+            <!-- Right: Interactive CSS 3D Product Visualization -->
+            <div class="col-lg-6">
+                <div class="nv-3d-stage">
+                    <div class="nv-3d-device" id="interactiveProductStage" role="region" aria-label="Interactive NurseVoice Interface Preview">
+                        <div class="nv-device-body">
+                            <!-- Device Header Bar -->
+                            <div class="nv-device-header">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="p-1 rounded-circle bg-success" style="width: 8px; height: 8px;"></div>
+                                    <span class="caption-4 fw-semibold font-mono text-muted">PATIENT: SYN-PAT-101</span>
+                                </div>
+                                <span class="nv-badge nv-badge-sage caption-5">Encounter Active</span>
+                            </div>
+
+                            <!-- Layer 1: Ambient Transcript Stream (Z = 25px) -->
+                            <div class="nv-layer-card nv-layer-1">
+                                <div class="caption-5 text-secondary mb-1">
+                                    <i class="ph-bold ph-waveform"></i> Bedside Audio Ingestion
+                                </div>
+                                <p class="body-6 text-navy mb-0" style="font-size: 13px;">
+                                    "Patient Ramesh Sharma ka BP 138/86 mmHg hai. Pulse 82 bpm, SpO2 97 percent hai. Mild foot pain reported. Dressing completed."
+                                </p>
+                            </div>
+
+                            <!-- Layer 2: 6-Vital Physiological Matrix (Z = 50px) -->
+                            <div class="nv-layer-card nv-layer-2">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="caption-4 fw-semibold text-dark">Physiological Telemetry</span>
+                                    <span class="badge bg-white text-success border caption-5">Verified</span>
+                                </div>
+                                <div class="row g-2 text-center font-mono" style="font-size: 12px;">
+                                    <div class="col-4 p-1 bg-white rounded border">
+                                        <div class="text-muted caption-5">BP</div>
+                                        <strong class="text-dark">138/86</strong> <span class="text-muted">mmHg</span>
+                                    </div>
+                                    <div class="col-4 p-1 bg-white rounded border">
+                                        <div class="text-muted caption-5">PULSE</div>
+                                        <strong class="text-dark">78</strong> <span class="text-muted">bpm</span>
+                                    </div>
+                                    <div class="col-4 p-1 bg-white rounded border">
+                                        <div class="text-muted caption-5">SPO2</div>
+                                        <strong class="text-dark">97%</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Layer 3: Two-Phase Signed Voice Correction (Z = 75px) -->
+                            <div class="nv-layer-card nv-layer-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="ph-bold ph-pencil-simple text-danger"></i>
+                                        <span class="caption-4 fw-semibold text-dark">Signed Correction Preview</span>
+                                    </div>
+                                    <span class="badge bg-danger text-white caption-5">Revision #2</span>
+                                </div>
+                                <div class="caption-4 text-muted mt-1">
+                                    Spoken command: <em>"Change pulse to 78 bpm"</em> &bull; Applied
+                                </div>
+                            </div>
+
+                            <!-- Layer 4: SBAR Clinical Handover Notice -->
+                            <div class="p-2 border rounded-2 bg-light d-flex justify-content-between align-items-center">
+                                <span class="caption-4 text-secondary">
+                                    <i class="ph-bold ph-file-text me-1"></i> SBAR Handover Card Generated
+                                </span>
+                                <span class="nv-badge nv-badge-concrete font-mono caption-5">Locked</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. Clinical Metrics Assurance Bar -->
+<section class="nv-proof-bar">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <div class="col-6 col-md-3">
+                <div class="nv-metric-item">
+                    <div class="nv-metric-value">Clause-Local</div>
+                    <div class="nv-metric-label">Context Separation</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="nv-metric-item">
+                    <div class="nv-metric-value">100%</div>
+                    <div class="nv-metric-label">Nurse Verified</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="nv-metric-item">
+                    <div class="nv-metric-value">Dual Mode</div>
+                    <div class="nv-metric-label">Dictation &amp; Consult</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="nv-metric-item">
+                    <div class="nv-metric-value">Role-Isolated</div>
+                    <div class="nv-metric-label">Staff &amp; Patient Portals</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. Four-Step Clinical Workflow -->
+<section class="nv-workflow-section">
+    <div class="container">
+        <div class="text-center max-w-700 mx-auto mb-5">
+            <span class="nv-badge nv-badge-sage mb-2">Operational Pipeline</span>
+            <h2 class="title-1 mb-3" style="font-family: var(--nv-font-serif);">From Bedside Speech to Finalized Record</h2>
+            <p class="body-5 text-secondary">
+                Designed for high-intensity home care environments. NurseVoice maintains strict boundaries between capture, machine extraction, human review, and record release.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-step-card">
+                    <div>
+                        <span class="nv-step-number">Step 01</span>
+                        <h3 class="title-3 mb-2">Ambient Voice Capture</h3>
+                        <p class="body-6 text-muted mb-0">
+                            Hands-free bedside dictation or patient consultation with explicit consent tracking. Captures multilingual dialogues without workflow friction.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-top caption-5 text-secondary">
+                        <i class="ph-bold ph-microphone me-1"></i> Web Speech API &amp; Wispr
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-step-card">
+                    <div>
+                        <span class="nv-step-number">Step 02</span>
+                        <h3 class="title-3 mb-2">Conservative Extraction</h3>
+                        <p class="body-6 text-muted mb-0">
+                            Strict clause-local extraction isolates vital signs and symptoms. Eliminates guessing; unmentioned clinical values remain strictly unrecorded.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-top caption-5 text-secondary">
+                        <i class="ph-bold ph-shield-check me-1"></i> Clause-Local Boundaries
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-step-card">
+                    <div>
+                        <span class="nv-step-number">Step 03</span>
+                        <h3 class="title-3 mb-2">Universal Verification</h3>
+                        <p class="body-6 text-muted mb-0">
+                            Visiting nurse reviews every item. Extreme physiological warnings require explicit review. Spoken voice corrections are cryptographically bound before application.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-top caption-5 text-secondary">
+                        <i class="ph-bold ph-check-square-offset me-1"></i> Item-Level Confirmation
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-step-card">
+                    <div>
+                        <span class="nv-step-number">Step 04</span>
+                        <h3 class="title-3 mb-2">SBAR Handover &amp; PDF</h3>
+                        <p class="body-6 text-muted mb-0">
+                            Generates structured SBAR shift handovers synthesized strictly from verified facts. Produces signed clinical PDFs and releases verified notes to the patient portal.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-top caption-5 text-secondary">
+                        <i class="ph-bold ph-file-pdf me-1"></i> Sealed Record Release
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4. Security & Patient Isolation Grid -->
+<section class="nv-trust-section">
+    <div class="container">
+        <div class="text-center max-w-700 mx-auto mb-5">
+            <span class="nv-badge nv-badge-concrete mb-2">Security Architecture</span>
+            <h2 class="title-1 mb-3" style="font-family: var(--nv-font-serif);">Clinical Safeguards by Design</h2>
+            <p class="body-5 text-secondary">
+                Rigorous access controls ensure patient information is never exposed to unassigned staff or unauthenticated external networks.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-spotlight-card">
+                    <div class="p-2 rounded-2 bg-light d-inline-flex mb-3" style="border: 1px solid var(--nv-concrete-border);">
+                        <i class="ph-bold ph-lock-key fs-4" style="color: var(--nv-sage-deep);"></i>
+                    </div>
+                    <h3 class="title-3 mb-2">Role Isolation</h3>
+                    <p class="body-6 text-muted mb-0">
+                        Strict projection separation between clinical staff and patient portal users. Patients can only access released, finalized visits.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-spotlight-card">
+                    <div class="p-2 rounded-2 bg-light d-inline-flex mb-3" style="border: 1px solid var(--nv-concrete-border);">
+                        <i class="ph-bold ph-fingerprint fs-4" style="color: var(--nv-sage-deep);"></i>
+                    </div>
+                    <h3 class="title-3 mb-2">Session CSRF</h3>
+                    <p class="body-6 text-muted mb-0">
+                        Session-bound cryptographic tokens validate origin on all clinical state-changing mutations. HttpOnly SameSite=Lax cookies prevent session hijacking.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-spotlight-card">
+                    <div class="p-2 rounded-2 bg-light d-inline-flex mb-3" style="border: 1px solid var(--nv-concrete-border);">
+                        <i class="ph-bold ph-clipboard-text fs-4" style="color: var(--nv-sage-deep);"></i>
+                    </div>
+                    <h3 class="title-3 mb-2">Immutable Audit</h3>
+                    <p class="body-6 text-muted mb-0">
+                        Every vital edit, voice correction, verification check, and transcript import records nurse actor identity and timestamps in an append-only audit trail.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="nv-spotlight-card">
+                    <div class="p-2 rounded-2 bg-light d-inline-flex mb-3" style="border: 1px solid var(--nv-concrete-border);">
+                        <i class="ph-bold ph-shield-check fs-4" style="color: var(--nv-sage-deep);"></i>
+                    </div>
+                    <h3 class="title-3 mb-2">Privacy Principles</h3>
+                    <p class="body-6 text-muted mb-0">
+                        Designed around Indian healthcare data privacy guidelines. Features informed recording consent gates and verified local demonstration accounts.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. CTA Banner -->
+        <div class="nv-cta-banner mt-5">
+            <h2 class="title-1 text-white mb-2" style="font-family: var(--nv-font-serif);">Ready for Bedside Documentation?</h2>
+            <p class="body-5 text-white-50 mb-4 max-w-600 mx-auto">
+                Sign in to your institutional workspace or review our clinical governance and safety architecture.
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/login" class="nv-btn nv-btn-amber button-md shadow">
+                    <i class="ph-bold ph-sign-in"></i>
+                    <span>Access Clinical Portal</span>
+                </a>
+                <a href="/user-guide" class="btn btn-light button-md fw-semibold" style="color: var(--nv-sage-deep);">
+                    <i class="ph-bold ph-book-open"></i>
+                    <span>Nurse User Guide</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<!-- Pinned & Locally Vendored Client Motion Libraries (Exclusive to Landing Page) -->
+<script src="/static/vendor/p5/p5.min.js"></script>
+<script src="/static/vendor/vanta/vanta.topology.min.js"></script>
+<script src="/static/vendor/gsap/gsap.min.js"></script>
+<script src="/static/vendor/gsap/ScrollTrigger.min.js"></script>
+<script src="/static/vendor/lenis/lenis.min.js"></script>
+
+<!-- Dedicated Landing Controller -->
+<script src="/static/js/landing.js?v=2.2.1"></script>
 {% endblock %}
