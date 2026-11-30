@@ -75,6 +75,7 @@ const NurseVoice = (function () {
         }
       });
     }
+  }
 
   /**
    * Dashboard: Patient Directory Real-Time Search Filter

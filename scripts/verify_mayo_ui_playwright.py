@@ -232,10 +232,17 @@ def run_verification():
         desktop_ctx.grant_permissions(["clipboard-read", "clipboard-write"])
         page = desktop_ctx.new_page()
 
+        # Track browser JavaScript errors across desktop session
+        js_errors = []
+        page.on("pageerror", lambda err: js_errors.append(str(err)))
+
         # 1. Dashboard Desktop
         print("\n[STEP 1] Testing Dashboard (Desktop 1440x900)...")
         page.goto(f"{base_url}/")
         page.wait_for_load_state("networkidle")
+
+        # Verify no JavaScript runtime errors occurred during load
+        assert len(js_errors) == 0, f"Browser JavaScript error detected on Dashboard load: {js_errors}"
 
         # Verify Headline & Subtext
         content = page.content()
@@ -271,20 +278,52 @@ def run_verification():
         assert "2026 NurseVoice. All rights reserved." in content, "Copyright missing from footer"
         print("  -> Footer developer contact & copyright verified.")
 
-        # Test Cookie Preferences Modal
-        cookie_pref_btn = page.locator("#cookiePreferencesBtn")
-        if cookie_pref_btn.count() > 0:
-            cookie_pref_btn.click()
-            time.sleep(0.5)
-            modal = page.locator("#cookiePreferencesModal")
-            assert modal.is_visible(), "Cookie preferences modal failed to open"
-            save_btn = page.locator("#saveCookiePreferencesBtn")
-            save_btn.click()
-            time.sleep(0.5)
-            # Check localStorage
-            cookie_pref = page.evaluate("() => localStorage.getItem('nursevoice_cookie_preferences')")
-            assert cookie_pref is not None, "Cookie preference was not saved to localStorage"
-            print(f"  -> Cookie Preferences modal and localStorage persistence verified: {cookie_pref}")
+        # Test Dashboard Patient Directory Real-Time Search Filter
+        search_input = page.locator("#patientSearchInput")
+        assert search_input.count() > 0, "Patient search input not found in dashboard"
+        initial_visible_rows = page.locator("#patientDirectoryTable tbody tr.patient-row:not(.d-none)").count()
+        assert initial_visible_rows > 0, f"Expected initial patient rows, found {initial_visible_rows}"
+
+        # 1. Filter by known existing name
+        search_input.fill("Sunita")
+        page.wait_for_timeout(300)
+        sunita_rows = page.locator("#patientDirectoryTable tbody tr.patient-row:not(.d-none)").count()
+        assert sunita_rows > 0 and sunita_rows <= initial_visible_rows, f"Expected matching rows for 'Sunita', got {sunita_rows}"
+
+        # 2. Filter by nonexistent query to test empty state
+        search_input.fill("XYZ_NONEXISTENT_999")
+        page.wait_for_timeout(300)
+        empty_rows = page.locator("#patientDirectoryTable tbody tr.patient-row:not(.d-none)").count()
+        assert empty_rows == 0, f"Expected 0 matching rows for nonexistent query, got {empty_rows}"
+        empty_notice = page.locator("#patientSearchEmpty")
+        assert empty_notice.is_visible(), "Expected #patientSearchEmpty notice to be visible"
+
+        # 3. Clear search and verify restored rows
+        search_input.fill("")
+        page.wait_for_timeout(300)
+        restored_rows = page.locator("#patientDirectoryTable tbody tr.patient-row:not(.d-none)").count()
+        assert restored_rows == initial_visible_rows, f"Expected {initial_visible_rows} restored rows, got {restored_rows}"
+        print(f"  -> Patient directory search filter verified (all: {initial_visible_rows}, filtered: {sunita_rows}, empty: ok, restored: {restored_rows}).")
+
+        # Test Cookie Preferences Modal (Mandatory, Non-Skippable)
+        cookie_pref_btn = page.locator("#cookiePreferencesBtn, a[data-bs-target='#cookiePreferencesModal']").first
+        assert cookie_pref_btn.count() > 0, "Cookie preferences trigger link not found in footer"
+        cookie_pref_btn.scroll_into_view_if_needed()
+        cookie_pref_btn.click()
+        page.wait_for_timeout(500)
+        modal = page.locator("#cookiePreferencesModal")
+        assert modal.is_visible(), "Cookie preferences modal failed to open upon click"
+        save_btn = page.locator("#saveCookiePreferencesBtn")
+        assert save_btn.count() > 0, "Save preferences button not found in cookie preferences modal"
+        save_btn.click()
+        page.wait_for_timeout(500)
+        # Check localStorage persistence
+        cookie_pref = page.evaluate("() => localStorage.getItem('nursevoice_cookie_preferences')")
+        assert cookie_pref is not None, "Cookie preference was not saved to localStorage"
+        print(f"  -> Cookie Preferences modal and localStorage persistence verified: {cookie_pref}")
+
+        # Ensure no JavaScript errors occurred during search and modal operations
+        assert len(js_errors) == 0, f"Browser JavaScript errors detected during interactions: {js_errors}"
 
         # Verify Informational Pages
         info_routes = [
@@ -375,6 +414,9 @@ def run_verification():
         )
         mobile_page = mobile_ctx.new_page()
 
+        mobile_errors = []
+        mobile_page.on("pageerror", lambda err: mobile_errors.append(str(err)))
+
         # Dashboard Mobile
         mobile_page.goto(f"{base_url}/")
         mobile_page.wait_for_load_state("networkidle")
@@ -403,6 +445,7 @@ def run_verification():
         mobile_page.screenshot(path=str(history_mobile_path), full_page=True)
         print(f"  -> Mobile Patient History screenshot saved: {history_mobile_path}")
 
+        assert len(mobile_errors) == 0, f"Mobile Browser JavaScript errors detected: {mobile_errors}"
         mobile_ctx.close()
         browser.close()
 
