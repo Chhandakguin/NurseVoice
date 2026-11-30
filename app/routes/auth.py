@@ -37,7 +37,7 @@ def login_form(request: Request):
 
 def reserve_attempt(db, username, address, now):
     db.query(LoginThrottle).filter(LoginThrottle.expires_at <= now).delete()
-    for identifier, limit in ((f"user/{username}", 5), (f"ip/{address}", 30)):
+    for identifier, limit in ((f"user_ip/{username}@{address}", 5), (f"ip/{address}", 30)):
         key = digest(identifier)
         stmt = insert(LoginThrottle).values(key=key, attempts=1, expires_at=now + timedelta(minutes=10))
         result = db.execute(stmt.on_conflict_do_update(index_elements=["key"],
@@ -64,7 +64,7 @@ def login(request: Request, username: str = Form(max_length=100), password: str 
     if not valid or not user or (user.is_demo and not settings.DEMO_MODE):
         return templates.TemplateResponse(request=request, name="login.html", status_code=401,
                                          context={"error": "Invalid username or password.", "login_csrf": csrf_token})
-    db.query(LoginThrottle).filter_by(key=digest(f"user/{username}")).delete()
+    db.query(LoginThrottle).filter_by(key=digest(f"user_ip/{username}@{request.client.host if request.client else 'unknown'}")).delete()
     db.query(UserSession).filter(UserSession.expires_at <= now).delete()
     old = request.cookies.get("nv_session")
     if old:

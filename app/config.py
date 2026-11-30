@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     WISPR_MCP_URL: str = "https://api.wisprflow.ai/connect/mcp"
     WISPR_MCP_OAUTH_TOKEN: Optional[str] = None
 
+    # Reverse Proxy Trusted Origins (Exact scheme://host[:port], comma-separated or list)
+    TRUSTED_ORIGINS: list[str] = []
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
